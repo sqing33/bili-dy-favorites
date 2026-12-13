@@ -1,0 +1,14 @@
+# 构建上下文只包含代码与配置，绝不上传运行数据/凭据/导出。
+# 本方案不在本机存放模型权重（ASR/embedding 全部走 NAS 网关）。
+data/
+secrets/
+vault/
+out/
+.zcode/
+.git/
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+.env
+.env.*

@@ -1,0 +1,391 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+
+/* ============================================================
+   P2 · Bento × 织物缝纫 Textile / Stitched Fabric
+   ------------------------------------------------------------
+   signature 1  编织纹理：两组互相垂直的 repeating-linear-gradient
+   signature 2  虚线缝线内框：1px 实线边 + 内缩 4px 一圈 dashed 针脚
+   signature 3  布标签：布标底 + 四周缝线 + 轻微旋转
+   signature 4  拼布块：砖红 / 靛绿 / 芥末 三种布，缝线分隔
+   signature 5  毛边：clip-path 做 1–3px 不规则起伏
+   注意：以下全部是手写 CSS（不在 @layer 内），不会被 Tailwind purge。
+   ============================================================ */
+
+:root {
+  --linen:  #e8e0d0;
+  --canvas: #f2ece0;
+  --deep:   #ddd2bd;
+  --ink:    #3a352c;
+  --ink-2:  #6d6555;
+  --st-r:   #b8543f;
+  --st-g:   #4a7c6f;
+  --st-y:   #c69a3a;
+  --tag:    #d9c9a8;
+  /* 当前卡片的缝线色 / 缝线不透明度，由组件用内联 style 覆盖 */
+  --st:     #3a352c;
+  --st-o:   .42;
+}
+
+body {
+  background-color: var(--linen);
+  color: var(--ink);
+  /* 底布：粗麻 */
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.055) 0 3px, rgba(58,53,44,.055) 3px 6px),
+    repeating-linear-gradient(0deg,  rgba(255,255,255,.055) 0 3px, rgba(58,53,44,.055) 3px 6px);
+  background-attachment: fixed;
+}
+
+/* ============ signature 1 · 编织纹理（经纬交织）============ */
+
+.wv-fine {   /* 细棉：3px 一循环 */
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.085) 0 1.5px, rgba(58,53,44,.05) 1.5px 3px),
+    repeating-linear-gradient(0deg,  rgba(255,255,255,.085) 0 1.5px, rgba(58,53,44,.05) 1.5px 3px);
+}
+.wv-coarse { /* 粗麻：6px 一循环（3px 明 / 3px 暗）*/
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 3px, rgba(58,53,44,.055) 3px 6px),
+    repeating-linear-gradient(0deg,  rgba(255,255,255,.08) 0 3px, rgba(58,53,44,.055) 3px 6px);
+}
+.wv-twill {  /* 斜纹 */
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 2px, rgba(58,53,44,.05) 2px 4px),
+    repeating-linear-gradient(0deg,  rgba(255,255,255,.05) 0 1.5px, rgba(58,53,44,.03) 1.5px 3px);
+}
+
+/* 十字绣网格（媒体占位用，叠在布纹之上）*/
+.xstitch {
+  background-image:
+    repeating-linear-gradient(45deg,  rgba(58,53,44,.10) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(-45deg, rgba(58,53,44,.10) 0 1px, transparent 1px 8px);
+}
+
+/* ============ signature 2 · 卡片外壳：布底 + 缝线内框 ============ */
+
+.cloth {
+  position: relative;
+  background-color: var(--canvas);
+  border: 1px solid rgba(58,53,44,.30);
+  border-radius: 5px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 6px rgba(58,53,44,.12);
+  transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease;
+}
+.cloth::after {           /* 内缩 4px 的一圈针脚 */
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed var(--st);
+  border-radius: 3px;
+  opacity: var(--st-o);
+  pointer-events: none;
+  transition: opacity .18s ease;
+}
+.cloth-hov:hover {
+  transform: translateY(-2px);
+  border-color: rgba(58,53,44,.44);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 7px 16px rgba(58,53,44,.16);
+}
+.cloth-hov:hover::after { opacity: .78; }
+.cloth-hov:active { transform: translateY(0); }
+
+/* ============ signature 4 · 拼布块（砖红 / 靛绿 / 芥末 布色）============ */
+
+.patch-r { background-color: #e8d1c3; }
+.patch-g { background-color: #d4d8cc; }
+.patch-y { background-color: #eaddc2; }
+.patch-t { background-color: var(--tag); }
+
+/* ============ signature 5 · 毛边 / 布边 ============ */
+
+.fray-b {
+  clip-path: polygon(
+    0 0, 100% 0, 100% calc(100% - 2px),
+    96% 100%, 92% calc(100% - 3px), 88% 100%, 84% calc(100% - 1px),
+    80% 100%, 76% calc(100% - 3px), 72% 100%, 68% calc(100% - 2px),
+    64% 100%, 60% calc(100% - 1px), 56% 100%, 52% calc(100% - 3px),
+    48% 100%, 44% calc(100% - 2px), 40% 100%, 36% calc(100% - 1px),
+    32% 100%, 28% calc(100% - 3px), 24% 100%, 20% calc(100% - 2px),
+    16% 100%, 12% calc(100% - 1px), 8% 100%, 4% calc(100% - 3px), 0 100%
+  );
+}
+.fray-r {
+  clip-path: polygon(
+    0 0, calc(100% - 2px) 0,
+    100% 7%, calc(100% - 3px) 14%, 100% 22%, calc(100% - 1px) 30%,
+    100% 38%, calc(100% - 3px) 46%, 100% 54%, calc(100% - 2px) 62%,
+    100% 70%, calc(100% - 1px) 78%, 100% 86%, calc(100% - 3px) 93%,
+    100% 100%, 0 100%
+  );
+}
+
+/* ============ 不等长针脚线（横 / 竖）============ */
+
+.stitch-line {
+  display: block;
+  height: 1px;
+  min-width: 10px;
+  background-image: repeating-linear-gradient(90deg,
+    var(--st) 0 9px, transparent 9px 14px,
+    var(--st) 14px 18px, transparent 18px 24px,
+    var(--st) 24px 36px, transparent 36px 41px);
+  opacity: .42;
+}
+.stitch-line-v {
+  display: block;
+  width: 1px;
+  min-height: 10px;
+  background-image: repeating-linear-gradient(180deg,
+    var(--st) 0 9px, transparent 9px 14px,
+    var(--st) 14px 18px, transparent 18px 24px,
+    var(--st) 24px 36px, transparent 36px 41px);
+  opacity: .42;
+}
+
+/* ============ signature 3 · 布标签（缝上去的洗标）============ */
+
+.tag-cloth {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 3px;
+  background-color: var(--tag);
+  border: 1px solid rgba(58,53,44,.22);
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(58,53,44,.13);
+  white-space: nowrap;
+  line-height: 1.5;
+}
+.tag-cloth::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px dashed var(--st);
+  border-radius: 1px;
+  opacity: .5;
+  pointer-events: none;
+}
+
+/* 小布片（标签列表用，不旋转）*/
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px 2px;
+  background-color: rgba(217,201,168,.5);
+  border: 1px solid rgba(58,53,44,.18);
+  border-radius: 2px;
+  white-space: nowrap;
+  line-height: 1.55;
+}
+
+/* 缝线小方块（图例 / 状态）*/
+.sw {
+  position: relative;
+  display: block;
+  border: 1px solid rgba(58,53,44,.22);
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(58,53,44,.1);
+}
+.sw::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px dashed var(--st);
+  border-radius: 2px;
+  opacity: .45;
+  pointer-events: none;
+}
+
+/* 编号布片 */
+.badge-sew {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--canvas);
+  border: 1px solid rgba(58,53,44,.24);
+  border-radius: 3px;
+}
+.badge-sew::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px dashed var(--st);
+  border-radius: 2px;
+  opacity: .45;
+  pointer-events: none;
+}
+
+/* 绣孔扣眼（播放键）*/
+.eyelet {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid rgba(58,53,44,.28);
+  background-color: rgba(242,236,224,.92);
+  box-shadow: 0 2px 5px rgba(58,53,44,.16);
+  transition: transform .22s ease;
+}
+.eyelet::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed var(--st-r);
+  border-radius: 9999px;
+  opacity: .6;
+  pointer-events: none;
+}
+
+/* ============ 缝上去的按钮 ============ */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid rgba(58,53,44,.28);
+  border-radius: 4px;
+  background-color: rgba(255,255,255,.58);
+  color: var(--ink);
+  font-weight: 500;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease,
+              transform .1s ease, box-shadow .16s ease;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px dashed rgba(58,53,44,.28);
+  border-radius: 2px;
+  pointer-events: none;
+  transition: border-color .16s ease;
+}
+.btn:hover {
+  background-color: rgba(255,255,255,.88);
+  border-color: rgba(58,53,44,.52);
+  box-shadow: 0 2px 5px rgba(58,53,44,.12);
+}
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn-primary {
+  background-color: var(--st-r);
+  border-color: #9b4331;
+  color: #f7f0e5;
+  box-shadow: 0 2px 5px rgba(155,67,49,.26);
+}
+.btn-primary::after { border-color: rgba(247,240,229,.5); }
+.btn-primary:hover {
+  background-color: #a44a37;
+  border-color: #8d3c2c;
+  box-shadow: 0 3px 8px rgba(155,67,49,.3);
+}
+
+/* ============ 输入框（缝出来的口袋）============ */
+
+.inp {
+  background-color: rgba(255,255,255,.5);
+  border: 1px solid rgba(58,53,44,.26);
+  border-radius: 4px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+}
+.inp::placeholder { color: rgba(109,101,85,.72); }
+.inp:focus {
+  border-color: var(--st-r);
+  background-color: rgba(255,255,255,.8);
+  box-shadow: 0 0 0 3px rgba(184,84,63,.12);
+}
+
+/* ============ 侧栏：右侧一道缝线 ============ */
+
+.seam-r { position: relative; }
+.seam-r::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 3px;
+  border-right: 1px dashed rgba(58,53,44,.3);
+  pointer-events: none;
+}
+
+/* ============ 导航项 ============ */
+
+.nav-i {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--ink-2);
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.nav-i:hover { background-color: rgba(255,255,255,.42); color: var(--ink); }
+.nav-i-on {
+  background-color: var(--canvas);
+  border-color: rgba(58,53,44,.2);
+  color: var(--st-r);
+  font-weight: 500;
+  box-shadow: 0 1px 3px rgba(58,53,44,.12);
+}
+.nav-i-on::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed var(--st-r);
+  border-radius: 2px;
+  opacity: .55;
+  pointer-events: none;
+}
+
+/* ============ 缝线进度条 ============ */
+
+.sew-track {
+  position: relative;
+  height: 11px;
+  border: 1px dashed rgba(58,53,44,.3);
+  border-radius: 2px;
+  background-color: rgba(255,255,255,.4);
+  overflow: hidden;
+}
+.sew-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background-image: repeating-linear-gradient(90deg, var(--st) 0 6px, transparent 6px 10px);
+}
+.sew-fill-run { animation: sew-march 1.1s linear infinite; }
+@keyframes sew-march { from { background-position-x: 0; } to { background-position-x: 10px; } }
+.sew-fill-fail {
+  background-image: repeating-linear-gradient(45deg, var(--st-r) 0 3px, transparent 3px 7px);
+  opacity: .8;
+}
+
+/* ============ 杂项 ============ */
+
+mark {
+  background: rgba(198,154,58,.3);
+  color: var(--ink);
+  padding: 0 2px;
+  border-radius: 2px;
+  box-shadow: inset 0 -1px 0 var(--st-y);
+}
+
+::selection { background: rgba(184,84,63,.22); color: var(--ink); }
+
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: #e2d9c6; }
+::-webkit-scrollbar-thumb { background: #c3b69c; border: 2px solid #e2d9c6; border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: #ab9c7e; }

@@ -1,0 +1,182 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+
+:root{
+  --bg:#101a2e;
+  --deep:#0b1220;
+  --face:#16223a;
+  --face-hi:#1a2844;
+  --gold:#c9a227;
+  --gold-hi:#e8c766;
+  --line:rgba(201,162,39,.32);
+  --line-hi:rgba(232,199,102,.72);
+  --cream:#f2ede1;
+  --cream-2:#b8b19c;
+}
+
+/* 全站直角：Art Deco 不用圆角 */
+button, input, textarea, select { border-radius: 0; }
+
+body{
+  background-color:#101a2e;
+  color:#f2ede1;
+  background-image:
+    radial-gradient(1180px 400px at 50% -160px, rgba(201,162,39,.075), transparent 72%),
+    linear-gradient(180deg,#101a2e 0%,#0e1728 55%,#0b1220 100%);
+  background-attachment:fixed;
+}
+
+/* ============================================================
+   signature 1 · 双金线边框（全站每张卡片）
+   外框 1px 暗金 + 内缩 3px 再一条 1px 亮金
+   ============================================================ */
+.plate{
+  position:relative;
+  --face:#16223a;
+  background:var(--face);
+  border:1px solid var(--line);
+  box-shadow:inset 0 0 0 3px var(--face), inset 0 0 0 4px rgba(232,199,102,.40);
+  transition:border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.plate-hi{ --face:#1a2844; }
+.plate:hover{
+  border-color:rgba(232,199,102,.70);
+  box-shadow:inset 0 0 0 3px var(--face), inset 0 0 0 4px rgba(232,199,102,.88);
+}
+/* 内含卡片的容器：自己不响应 hover，避免双层同时提亮 */
+.plate-static:hover{
+  border-color:var(--line);
+  box-shadow:inset 0 0 0 3px var(--face), inset 0 0 0 4px rgba(232,199,102,.40);
+}
+/* 金线色（配合 tailwind 的 border / border-b / border-t 使用） */
+.bd-gold{ border-color:rgba(201,162,39,.32); }
+.bd-gold-hi{ border-color:rgba(232,199,102,.66); }
+
+/* ============================================================
+   signature 3 · 阶梯装饰角（双层平行阶梯，替代圆角）
+   ============================================================ */
+.step{
+  position:absolute;
+  width:14px; height:14px;
+  color:rgba(201,162,39,.58);
+  pointer-events:none;
+  transition:color .18s ease;
+}
+.step-sm{ width:10px; height:10px; }
+.step-tl{ top:6px; left:6px; }
+.step-tr{ top:6px; right:6px; transform:scaleX(-1); }
+.step-bl{ bottom:6px; left:6px; transform:scaleY(-1); }
+.step-br{ bottom:6px; right:6px; transform:scale(-1,-1); }
+.step-sm.step-tl{ top:5px; left:5px; }
+.step-sm.step-tr{ top:5px; right:5px; }
+.step-sm.step-bl{ bottom:5px; left:5px; }
+.step-sm.step-br{ bottom:5px; right:5px; }
+.plate:hover .step{ color:rgba(232,199,102,.92); }
+
+/* ============================================================
+   signature 2 · 放射扇形（几何对称的金色放射线 / 扇形色块）
+   ============================================================ */
+/* 半扇（大尺寸）：圆心在元素底边中点，射线向上发散，左右对称。
+   径向遮罩让扇形边缘淡出，避免出现生硬的矩形纹理块。 */
+.fan{
+  --ray:rgba(201,162,39,.44);
+  background-image:repeating-conic-gradient(from 270deg at 50% 100%,
+    var(--ray) 0deg .5deg, transparent .5deg 4.5deg);
+  -webkit-mask-image:radial-gradient(118% 104% at 50% 100%,
+    #000 0%, rgba(0,0,0,.62) 46%, transparent 88%);
+  mask-image:radial-gradient(118% 104% at 50% 100%,
+    #000 0%, rgba(0,0,0,.62) 46%, transparent 88%);
+}
+/* 弱化档：文字区域的扇形用这个，保证正文对比度 */
+.fan-soft{ --ray:rgba(201,162,39,.28); }
+/* 扇形辉光：柔和的金色光晕，垫在放射线下面（替代硬边色带） */
+.fan-fill{
+  background-image:radial-gradient(74% 100% at 50% 100%,
+    rgba(201,162,39,.22), rgba(201,162,39,.07) 44%, transparent 78%);
+}
+
+/* ============================================================
+   signature 4 · 菱形分隔线
+   ============================================================ */
+.rule{ display:flex; align-items:center; gap:7px; }
+.rule-line{ flex:1 1 0; height:1px; min-width:8px; }
+.rule-line.l{ background:linear-gradient(90deg,rgba(201,162,39,0),rgba(201,162,39,.5)); }
+.rule-line.r{ background:linear-gradient(90deg,rgba(201,162,39,.5),rgba(201,162,39,0)); }
+.rule-dia{ flex:none; width:4px; height:4px; transform:rotate(45deg); background:rgba(201,162,39,.72); }
+.rule-dia.hollow{ background:transparent; box-shadow:inset 0 0 0 1px rgba(201,162,39,.85); }
+.rule-dia.big{ width:7px; height:7px; background:#e8c766; }
+.rule-dia.tiny{ width:3px; height:3px; opacity:.7; }
+
+/* ============================================================
+   signature 5 · 几何大写标题：宽字距 + 上下双金线夹住
+   ============================================================ */
+.deco-h{ font-weight:300; letter-spacing:.14em; color:#f2ede1; }
+.deco-cap{
+  font-size:10px; font-weight:400; line-height:1.4;
+  text-transform:uppercase; letter-spacing:.24em; color:#8a8471;
+}
+.deco-label{ font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:#b8b19c; }
+/* 双金线（1px 亮 + 1px 暗，中间 2px 空） */
+.dbl{
+  background-image:linear-gradient(rgba(201,162,39,.58) 0 1px, transparent 1px 3px, rgba(201,162,39,.26) 3px 4px);
+}
+
+/* 空心菱形 / 实心菱形小件 */
+.dia-hollow{ box-shadow:inset 0 0 0 1px rgba(201,162,39,.85); }
+.dia-hollow-hi{ box-shadow:inset 0 0 0 1px rgba(232,199,102,.9); }
+
+/* 菱形格纹装饰带 */
+.band{
+  background-image:
+    linear-gradient(45deg, transparent 46%, rgba(201,162,39,.40) 46% 54%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, rgba(201,162,39,.40) 46% 54%, transparent 54%);
+  background-size:11px 11px;
+}
+
+/* 导航当前项 */
+.nav-on{
+  color:#e8c766;
+  background:rgba(201,162,39,.07);
+  box-shadow:inset 0 0 0 1px rgba(201,162,39,.30);
+}
+.nav-off{ color:#b8b19c; }
+.nav-off:hover{ color:#f2ede1; background:rgba(201,162,39,.045); }
+
+/* 输入框 */
+.field{
+  background:rgba(11,18,32,.62);
+  border:1px solid rgba(201,162,39,.32);
+  color:#f2ede1;
+  outline:none;
+  transition:border-color .16s ease, background-color .16s ease;
+}
+.field::placeholder{ color:#8a8471; }
+.field:focus{ border-color:rgba(232,199,102,.72); background:rgba(11,18,32,.85); }
+
+/* 进度条 */
+.bar{ position:relative; height:7px; border:1px solid rgba(201,162,39,.30); background:#0b1220; overflow:hidden; }
+.bar-fill{ background:linear-gradient(90deg,rgba(201,162,39,.45),rgba(232,199,102,.95)); }
+.bar-run{
+  background-image:repeating-linear-gradient(90deg,rgba(232,199,102,.9) 0 4px,rgba(201,162,39,.16) 4px 8px);
+  animation:march .9s linear infinite;
+}
+.bar-fail{ background-image:repeating-linear-gradient(45deg,rgba(201,162,39,.55) 0 1px,transparent 1px 6px); }
+@keyframes march{ from{ background-position-x:0 } to{ background-position-x:8px } }
+
+/* 检索命中 */
+mark{
+  background:rgba(201,162,39,.20);
+  color:#f2ede1;
+  padding:0 2px;
+  box-shadow:inset 0 -1px 0 rgba(232,199,102,.9);
+}
+
+::selection{ background:rgba(201,162,39,.32); color:#f2ede1; }
+
+::-webkit-scrollbar{ width:11px; height:11px; }
+::-webkit-scrollbar-track{ background:#0b1220; }
+::-webkit-scrollbar-thumb{ background:#33405c; border:2px solid #0b1220; }
+::-webkit-scrollbar-thumb:hover{ background:#8a6f1c; }

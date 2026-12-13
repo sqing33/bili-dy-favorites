@@ -1,0 +1,295 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #d9d8d2;
+  }
+
+  body {
+    background-color: #d9d8d2;
+    color: #1b1c1e;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+      "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* 机身拉丝铝：极细横向丝纹 + 一层柔和顶光，密度低，不抢卡片 */
+    background-image:
+      repeating-linear-gradient(90deg, rgba(27, 28, 30, 0.035) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 11px),
+      radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, 0.55), transparent 62%);
+    background-size: 4px 100%, 11px 100%, auto;
+  }
+
+  ::selection {
+    background-color: #e3b795;
+    color: #1b1c1e;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c2571a;
+    outline-offset: 2px;
+  }
+
+  mark {
+    background: #f7e7da;
+    color: #1b1c1e;
+    box-shadow: inset 0 -2px 0 #c2571a;
+  }
+}
+
+@layer components {
+  /* ---------- 机身外壳：卡片用的塑料/铝面 ---------- */
+  .shell {
+    background-color: #eeece6;
+    background-image: linear-gradient(178deg, #f4f2ec 0%, #e9e7e0 58%, #e0ded6 100%);
+    border-radius: 4px;
+    box-shadow:
+      inset 0 0 0 1px rgba(27, 28, 30, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 6px 14px -12px rgba(27, 28, 30, 0.55);
+  }
+
+  /* 交互态卡片：抬起 + 内环加深 */
+  .shell-int {
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .shell-int:hover,
+  .shell-int:focus-within {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 1px rgba(27, 28, 30, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 16px 26px -18px rgba(27, 28, 30, 0.7);
+  }
+
+  /* 磁带盒的注塑分模线：上缘一道极浅的凸棱 */
+
+  /* ---------- 磁带窗（深色） ---------- */
+  .tape-window {
+    background-color: #191a1c;
+    background-image:
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 38%),
+      linear-gradient(to bottom, #212327 0%, #17181a 100%);
+    border-radius: 3px;
+    box-shadow:
+      inset 0 1px 3px rgba(0, 0, 0, 0.75),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.5),
+      0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  /* 窗玻璃上的斜向反光（很淡，不压内容） */
+  .window-glare {
+    background-image: linear-gradient(
+      104deg,
+      transparent 0 34%,
+      rgba(255, 255, 255, 0.07) 34% 40%,
+      transparent 40% 100%
+    );
+  }
+
+  /* 带基（磁带本体）：深棕黑，带极细横向纹 */
+  .tape-band {
+    background-color: #2a2118;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.05) 0 1px,
+      transparent 1px 3px
+    );
+  }
+
+  /* 卷盘：深色带盘 + 中心毂 */
+  .reel {
+    background-color: #121315;
+    background-image:
+      repeating-conic-gradient(
+        from 0deg,
+        rgba(232, 130, 58, 0.13) 0deg 7deg,
+        rgba(255, 255, 255, 0.05) 7deg 14deg,
+        transparent 14deg 30deg
+      ),
+      radial-gradient(circle at 50% 50%, #4c4f54 0 20%, #2a2c30 21% 34%, #17181a 35% 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+
+  /* 卷盘上的绕带螺纹（绕带纹路，压在带盘上） */
+  .reel-spoke {
+    background-image: repeating-radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 255, 255, 0.1) 0 1px,
+      transparent 1px 4px
+    );
+  }
+
+  /* 中心轴毂（六齿，像磁带的卷轴） */
+  .reel-hub {
+    background-image:
+      repeating-conic-gradient(from 0deg, #5c5f65 0deg 18deg, #2a2c30 18deg 60deg),
+      radial-gradient(circle at 50% 50%, #6c6f75 0 38%, transparent 39%);
+  }
+
+  /* ---------- 计数轮 ---------- */
+  .counter-wheel {
+    background-color: #d7d4cb;
+    background-image:
+      radial-gradient(circle at 38% 30%, #f2efe7 0%, #cbc7bc 58%, #a9a49a 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(27, 28, 30, 0.45),
+      inset 0 1px 1px rgba(255, 255, 255, 0.8),
+      0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  /* 计数轮内部刻度环 */
+  .counter-tick {
+    background-image: repeating-conic-gradient(
+      from 0deg,
+      rgba(27, 28, 30, 0.62) 0deg 2.4deg,
+      transparent 2.4deg 30deg
+    );
+  }
+
+  /* 计数轮中央轴孔 */
+  .counter-hub {
+    background-color: #1b1c1e;
+    background-image: radial-gradient(circle at 40% 34%, #4c4f54 0%, #17181a 62%);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9);
+  }
+
+  /* ---------- 电平表 ---------- */
+  .vu-cell {
+    border-radius: 1px;
+    box-shadow: inset 0 0 0 1px rgba(27, 28, 30, 0.22);
+  }
+
+  /* 未点亮的格子：仪表底槽 */
+  .vu-off {
+    background-color: #cbc8bf;
+    background-image: linear-gradient(to bottom, #d2cfc6 0%, #bfbcb3 100%);
+  }
+
+  .vu-green { background-color: #3f8f4f; background-image: linear-gradient(to bottom, #4ba05c 0%, #3a8449 100%); }
+  .vu-yellow { background-color: #d6a01a; background-image: linear-gradient(to bottom, #e2ae26 0%, #c69113 100%); }
+  .vu-red { background-color: #c8351f; background-image: linear-gradient(to bottom, #d4402a 0%, #b32d19 100%); }
+
+  /* ---------- 卡座面板（侧栏） ---------- */
+  .deck-panel {
+    background-color: #2f3134;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+      linear-gradient(176deg, #3c3e42 0%, #2f3134 46%, #24262a 100%);
+  }
+
+  .deck-plate {
+    background-color: #33353a;
+    background-image: linear-gradient(to bottom, #3d3f45 0%, #2b2d31 100%);
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 1px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  /* 走带按键：底色与渐变同色系，纯色回落保证任何环境下文字都可读 */
+  .deck-key {
+    background-color: #3c3e43;
+    background-image: linear-gradient(to bottom, #55585e 0%, #3c3e43 52%, #303236 100%);
+    border-radius: 2px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 2px 3px -2px rgba(0, 0, 0, 0.7),
+      0 1px 0 rgba(0, 0, 0, 0.5);
+  }
+
+  /* 按下态：内凹 */
+  .deck-key-down {
+    background-color: #26282b;
+    background-image: linear-gradient(to bottom, #26282b 0%, #303236 60%, #383a3e 100%);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.09);
+  }
+
+  /* 旋钮：同心圆 + 金属边 */
+  .knob {
+    background-color: #3a3c40;
+    background-image:
+      repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.07) 0deg 3deg, transparent 3deg 9deg),
+      radial-gradient(circle at 38% 30%, #5c5f65 0%, #3a3c40 52%, #24262a 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.55),
+      0 2px 4px -2px rgba(0, 0, 0, 0.7);
+  }
+
+  /* 旋钮刻度弧 */
+  .knob-scale {
+    background-image: repeating-conic-gradient(
+      from 215deg,
+      rgba(255, 255, 255, 0.3) 0deg 1.6deg,
+      transparent 1.6deg 14deg
+    );
+  }
+
+  /* 指示灯 */
+  .lamp-on {
+    background-color: #c2571a;
+    background-image: radial-gradient(circle at 42% 36%, #f0a668 0%, #c2571a 55%, #8f3d0f 100%);
+    box-shadow: 0 0 6px 1px rgba(194, 87, 26, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  }
+
+  .lamp-off {
+    background-color: #4a4c51;
+    background-image: radial-gradient(circle at 42% 36%, #62656a 0%, #43454a 60%, #303236 100%);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+  }
+
+  /* 绿色状态灯（网关在线，非强调色） */
+  .lamp-green {
+    background-color: #3f8f4f;
+    background-image: radial-gradient(circle at 42% 36%, #74c183 0%, #3f8f4f 58%, #2c6a39 100%);
+    box-shadow: 0 0 5px 1px rgba(63, 143, 79, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+  }
+
+  /* ---------- 标签纸（磁带盒的印刷标签） ---------- */
+  .label-paper {
+    background-color: #f8f6ef;
+    background-image: linear-gradient(to bottom, #fbf9f3 0%, #f1eee4 100%);
+  }
+
+  /* 标签纸的印刷色带 */
+  .label-band {
+    background-color: #ece8dc;
+    background-image: linear-gradient(to bottom, #f0ece1 0%, #e6e1d3 100%);
+    box-shadow: inset 0 -1px 0 rgba(27, 28, 30, 0.14);
+  }
+
+  /* 螺丝 */
+  .screw {
+    background-image: radial-gradient(circle at 36% 32%, #e6e5e0 0%, #9b9da2 46%, #5a5c60 100%);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+  }
+
+  /* 小号大写等宽标签字 */
+  .cap {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    line-height: 1.7;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* 走带轨：磁带经过的浅槽 */
+  .tape-slot {
+    background-color: #d2cfc6;
+    background-image: linear-gradient(to bottom, #bfbcb3 0%, #dcd9d1 42%, #eeece6 100%);
+    box-shadow: inset 0 1px 2px rgba(27, 28, 30, 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

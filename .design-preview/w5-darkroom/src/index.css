@@ -1,0 +1,155 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   W5 · Bento × 暗房接触印相（Darkroom Contact Sheet）
+   signature：35mm 齿孔胶片条 + 红蜡笔标记 + 画幅编号
+   - 底色黑 #0b0b0b，相纸 #f2efe9，安全灯红 #c0392b/#e05a4e
+   - 照片一律内联 SVG 灰阶，没有外链图片/字体
+   ============================================================ */
+
+:root {
+  --room: #0b0b0b;
+  --paper: #f2efe9;
+  --ink: #1c1b19;
+  --red: #c0392b;
+  --red-bright: #e05a4e;
+  --cream: #eae5db;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--room);
+    color: var(--cream);
+    font-size: 13px;
+    line-height: 1.75;
+  }
+
+  ::selection {
+    background: rgba(192, 57, 43, 0.45);
+    color: #fff;
+  }
+
+  mark {
+    background: rgba(192, 57, 43, 0.14);
+    color: inherit;
+    padding: 0 2px;
+    box-shadow: inset 0 -1px 0 rgba(192, 57, 43, 0.5);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(224, 90, 78, 0.55);
+    outline-offset: 2px;
+  }
+
+  input,
+  button {
+    font: inherit;
+  }
+}
+
+@layer components {
+  /* 相纸：暖白、轻微不匀，内环用 inset shadow 不留圆角白缝 */
+  .paper-card {
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(120% 80% at 18% -10%, rgba(255, 255, 255, 0.72), transparent 55%),
+      linear-gradient(180deg, #f4f1eb 0%, #eee9df 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.6),
+      0 18px 40px -24px rgba(0, 0, 0, 0.95);
+    color: var(--ink);
+  }
+
+  /* 暗房里的黑卡 / 胶片盒 */
+  .room-card {
+    background-color: #111111;
+    background-image: linear-gradient(180deg, #171717 0%, #101010 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 16px 36px -26px #000;
+    color: var(--cream);
+  }
+
+  .film-strip {
+    background-color: #181818;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+
+  /* 颗粒只做背景叠层，不套滤镜 */
+  .grain-bg {
+    background-image:
+      radial-gradient(rgba(255, 255, 255, 0.1) 0.5px, transparent 0.7px),
+      radial-gradient(rgba(0, 0, 0, 0.16) 0.5px, transparent 0.7px);
+    background-size: 3px 3px, 4px 4px;
+    background-position: 0 0, 1px 2px;
+  }
+
+  .darkroom-bg {
+    background-image:
+      radial-gradient(52% 36% at 86% -6%, rgba(192, 57, 43, 0.2), transparent 72%),
+      radial-gradient(38% 30% at 8% -2%, rgba(224, 90, 78, 0.07), transparent 65%);
+    background-repeat: no-repeat;
+  }
+
+  .tape {
+    background: rgba(214, 204, 184, 0.55);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  }
+
+  .page-in {
+    animation: page-in 0.28s ease-out both;
+  }
+
+  .stamp {
+    border: 1px solid rgba(192, 57, 43, 0.72);
+    color: #a73326;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .rule-dashed {
+    background-image: linear-gradient(90deg, rgba(28, 27, 25, 0.28) 0 3px, transparent 3px 7px);
+    background-size: 7px 1px;
+    background-repeat: repeat-x;
+  }
+
+  .rule-dashed-dark {
+    background-image: linear-gradient(90deg, rgba(234, 229, 219, 0.22) 0 3px, transparent 3px 7px);
+    background-size: 7px 1px;
+    background-repeat: repeat-x;
+  }
+}
+
+@keyframes page-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 滚动条也留在暗房里 */
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0b0b;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2a2a;
+  border: 3px solid #0b0b0b;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3a3a;
+}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{%- import "_ui.html" as ui %}
+{% block title %}登录 · 收藏夹知识库{% endblock %}
+{% block content %}
+
+{{ ui.head('登录', '输入访问密码后，采集、同步和任务操作才会开放。') }}
+
+{% if error %}{{ ui.notice('密码不对，请重试。') }}{% endif %}
+
+{% call ui.sheet(rot=-0.25, seed='b', tape='y', cls='setup-wrap') %}
+  <form method="post" action="/login" style="padding:24px">
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="form-row">
+      <label for="password">访问密码</label>
+      {{ ui.field('password', placeholder='输入访问密码', type='password', id='password', autofocus=True) }}
+    </div>
+    <button class="btn btn-md btn-primary btn-block" type="submit">登录</button>
+    <p class="hand" style="margin-top:14px;color:var(--pencil);font-size:12px">
+      忘记密码？见 README 的「安全」一节（在服务器上重置）。
+    </p>
+  </form>
+{% endcall %}
+
+{% endblock %}

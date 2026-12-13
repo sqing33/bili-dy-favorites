@@ -1,0 +1,47 @@
+{%- import "_ui.html" as ui %}
+{%- if err %}{{ ui.notice('问答失败：' ~ err) }}{% endif %}
+
+{%- if result %}
+<div class="msg">
+  <div class="avatar me"><span class="who hand">我</span><span aria-hidden="true" class="ring ring-p"></span></div>
+  <div class="msg-body">
+    {% call ui.sheet(rot=0.3, seed='b', cls='msg-q') %}
+      <p>{{ question }}</p>
+    {% endcall %}
+  </div>
+</div>
+
+<div class="msg">
+  <div class="avatar"><span class="bg" aria-hidden="true"></span><span class="who hand">AI</span><span aria-hidden="true" class="ring ring-y"></span></div>
+  <div class="msg-body">
+    <div class="msg-a">
+      {{ ui.vrule('vrule', '#4a90d9', 1.6) }}
+      {%- for para in result.answer_md.split('\n\n') %}
+      {%- if para.strip() %}<p>{{ para }}</p>{% endif %}
+      {%- endfor %}
+
+      {%- if result.citations %}
+      <div class="cites">
+        {%- for c in result.citations %}
+        <a class="cite" href="/items/{{ c.item_id }}">
+          {{ ui.frame('b', 'soft') }}
+          {% call ui.ring('b') %}<span class="n hand">{{ c.n }}</span>{% endcall %}
+          <span class="t">{{ c.title }}</span>
+          <span class="tm hand">{{ c.time_label }}</span>
+          {{ ui.icon('chevron-right', 'ico-13') }}
+        </a>
+        {%- endfor %}
+      </div>
+      {%- else %}
+      <div class="nocite">{{ ui.frame('c', 'soft dash') }}<i></i><span>无出处 · 资料里没有</span></div>
+      {%- endif %}
+
+      <div class="ask-meta">confidence={{ result.confidence }} · grounded={{ result.grounded }}{% if result.degraded %} · degraded={{ result.degraded }}{% endif %}{% if result.model %} · model={{ result.model }}{% endif %}</div>
+    </div>
+  </div>
+</div>
+{%- elif question %}
+{{ ui.empty_box('没有找到可用的资料') }}
+{%- else %}
+{{ ui.empty_box('问点什么 —— 答案只会来自你的收藏夹，每段都标出处') }}
+{%- endif %}

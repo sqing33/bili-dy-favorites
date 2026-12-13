@@ -1,0 +1,324 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   X1 · 青花瓷 Porcelain
+   白瓷釉面为底，钴蓝只做缠枝纹样与强调，朱砂只做极小款印。
+   signature：
+     ① 缠枝莲 / 宝相花 SVG 边饰（VineBand / VineCorner）
+     ② 双圈青花线 + 圈足式底边（CobaltRule / FootBand / 圆盘双环）
+     ③ 方形朱砂款印（当前导航 / 关键标签 / 任务款识）
+   ============================================================ */
+
+@layer base {
+  :root {
+    --crackle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280' viewBox='0 0 280 280'%3E%3Cg fill='none' stroke='%231e4f8f' stroke-opacity='.06' stroke-width='.8'%3E%3Cpath d='M18 24l22 18-8 26 30 12'/%3E%3Cpath d='M40 42l26-6 16 18'/%3E%3Cpath d='M96 20l14 22-6 20'/%3E%3Cpath d='M214 36l-18 24 14 22-24 18'/%3E%3Cpath d='M196 60l-28-2-16 16'/%3E%3Cpath d='M252 118l-20 16 6 26-18 14'/%3E%3Cpath d='M38 120l24 10-4 28 22 16'/%3E%3Cpath d='M62 130l-20 14'/%3E%3Cpath d='M118 92l16 20-10 24 24 20'/%3E%3Cpath d='M134 112l26 6'/%3E%3Cpath d='M178 174l22 14-6 26'/%3E%3Cpath d='M96 196l18 16-8 26 20 14'/%3E%3Cpath d='M214 224l-16 20 8 22'/%3E%3Cpath d='M38 236l16-18 24 6'/%3E%3Cpath d='M154 232l-12 20 18 16'/%3E%3Cpath d='M242 172l12 14'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+  body {
+    min-height: 100vh;
+    background-color: #f4f8fb;
+    background-image:
+      radial-gradient(1100px 620px at 88% -12%, rgba(127, 168, 201, .20), transparent 62%),
+      radial-gradient(820px 520px at -8% 108%, rgba(30, 79, 143, .07), transparent 65%),
+      linear-gradient(180deg, #f7f9fb 0%, #eef5f9 52%, #eaf2f7 100%);
+    background-attachment: fixed;
+    color: #22394d;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+
+  ::selection { background: rgba(127, 168, 201, .32); color: #14325a; }
+
+  mark {
+    background: rgba(127, 168, 201, .30);
+    color: #22394d;
+    border-radius: 3px;
+    padding: 0 2px;
+    box-shadow: inset 0 -1px 0 rgba(30, 79, 143, .12);
+  }
+}
+
+@layer components {
+  /* 白瓷釉面卡片：釉光渐变 + 极淡冰裂 + 内描边 */
+  .glaze-card {
+    background-color: #fbfdfe;
+    background-image:
+      var(--crackle),
+      linear-gradient(155deg, rgba(255, 255, 255, .97) 0%, rgba(250, 252, 254, .96) 44%, rgba(238, 245, 250, .94) 100%);
+    background-size: 280px 280px, auto;
+    border-radius: 16px;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .10),
+      inset 0 1px 0 rgba(255, 255, 255, .92),
+      0 18px 40px -32px rgba(30, 79, 143, .45);
+    color: #22394d;
+  }
+
+  .glaze-hover {
+    transition: transform .35s cubic-bezier(.2, .7, .25, 1), box-shadow .35s ease;
+  }
+  .glaze-hover:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .24),
+      inset 0 1px 0 rgba(255, 255, 255, .95),
+      0 26px 48px -30px rgba(30, 79, 143, .48);
+  }
+  .glaze-hover:active { transform: translateY(0) scale(.997); }
+
+  /* 侧栏：整面白瓷，不封边，靠竖向青花双线分隔 */
+  .glaze-panel {
+    background-color: #f9fbfd;
+    background-image:
+      var(--crackle),
+      linear-gradient(180deg, rgba(255, 255, 255, .98) 0%, rgba(248, 251, 253, .96) 58%, rgba(238, 245, 249, .94) 100%);
+    background-size: 280px 280px, auto;
+    box-shadow: inset -1px 0 0 rgba(30, 79, 143, .07);
+  }
+
+  /* 内嵌白瓷片：封面 / 代表帧的位置 */
+  .glaze-inset {
+    background-color: #f5fafc;
+    background-image:
+      var(--crackle),
+      radial-gradient(120% 100% at 30% 8%, rgba(255, 255, 255, .96) 0%, rgba(238, 245, 250, .78) 62%, rgba(228, 239, 247, .9) 100%);
+    background-size: 280px 280px, auto;
+    border-radius: 12px;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .12),
+      inset 0 8px 22px rgba(30, 79, 143, .05);
+  }
+
+  /* 问答里的白瓷板：双圈内框 */
+  .glaze-board {
+    background-color: #fbfdfe;
+    background-image:
+      var(--crackle),
+      linear-gradient(160deg, #ffffff 0%, #fafcfe 52%, #f1f7fb 100%);
+    background-size: 280px 280px, auto;
+    border-radius: 16px;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .14),
+      inset 0 0 0 5px rgba(255, 255, 255, .72),
+      inset 0 0 0 6px rgba(30, 79, 143, .08),
+      0 20px 42px -32px rgba(30, 79, 143, .42);
+  }
+
+  /* 青花签：用户提问 */
+  .cobalt-sign {
+    background-color: rgba(246, 250, 253, .92);
+    background-image:
+      var(--crackle),
+      radial-gradient(130% 150% at 0% 0%, rgba(30, 79, 143, .14) 0%, rgba(30, 79, 143, .05) 58%, rgba(30, 79, 143, .02) 100%);
+    background-size: 280px 280px, auto;
+    border-radius: 14px 4px 14px 14px;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .22),
+      inset 0 1px 0 rgba(255, 255, 255, .85),
+      0 10px 22px -20px rgba(30, 79, 143, .45);
+    color: #14325a;
+  }
+
+  /* 淡青釉笺：建议 / 提醒 */
+  .celadon-note {
+    background-image: linear-gradient(90deg, rgba(127, 168, 201, .17), rgba(127, 168, 201, .05));
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px rgba(90, 129, 156, .16);
+    color: #3d617a;
+  }
+
+  /* 青花小签：标签 */
+  .cobalt-chip {
+    background-color: rgba(30, 79, 143, .055);
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px rgba(30, 79, 143, .17);
+    color: #193f72;
+  }
+
+  /* 输入：白釉内凹 */
+  .porcelain-input {
+    background-color: rgba(255, 255, 255, .84);
+    border-radius: 10px;
+    color: #22394d;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .16),
+      inset 0 2px 5px rgba(30, 79, 143, .04);
+    transition: box-shadow .22s ease, background-color .22s ease;
+  }
+  .porcelain-input::placeholder { color: #95a9ba; }
+  .porcelain-input:focus {
+    outline: none;
+    background-color: #ffffff;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .42),
+      0 0 0 3px rgba(30, 79, 143, .08);
+  }
+
+  /* 主按钮：钴蓝釉 */
+  .cobalt-btn {
+    background-image: linear-gradient(180deg, #2f6fb0 0%, #1e4f8f 82%);
+    border-radius: 9px;
+    color: #ffffff;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .24),
+      0 8px 16px -10px rgba(30, 79, 143, .75);
+    transition: filter .2s ease, box-shadow .2s ease, transform .15s ease;
+  }
+  .cobalt-btn:hover {
+    filter: brightness(1.06);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .28),
+      0 12px 20px -10px rgba(30, 79, 143, .85);
+  }
+
+  /* 次按钮：白瓷描边 */
+  .ghost-btn {
+    background-color: rgba(255, 255, 255, .74);
+    border-radius: 9px;
+    color: #3d5a72;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .18),
+      0 1px 0 rgba(255, 255, 255, .9);
+    transition: background-color .2s ease, box-shadow .2s ease, color .2s ease;
+  }
+  .ghost-btn:hover {
+    background-color: #ffffff;
+    color: #193f72;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .34),
+      0 3px 8px -4px rgba(30, 79, 143, .25);
+  }
+
+  /* 当前导航：一道青花料 */
+  .nav-active {
+    background-image: linear-gradient(90deg, rgba(30, 79, 143, .115), rgba(30, 79, 143, .03));
+    border-radius: 8px;
+    color: #193f72;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .16),
+      inset 0 1px 0 rgba(255, 255, 255, .9);
+  }
+
+  /* 方形朱砂款印 / 钴蓝款 / 白文款 */
+  .seal {
+    background-color: #b23a2a;
+    border-radius: 2px;
+    color: #fdf6f4;
+    font-family: "Noto Serif CJK SC", "Source Han Serif SC", Songti SC, serif;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .25),
+      0 1px 2px rgba(143, 42, 29, .30);
+  }
+  .seal-cobalt {
+    background-color: #1e4f8f;
+    border-radius: 2px;
+    color: #f5faff;
+    font-family: "Noto Serif CJK SC", "Source Han Serif SC", Songti SC, serif;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .22),
+      0 1px 2px rgba(30, 79, 143, .28);
+  }
+  .seal-ghost {
+    background-color: rgba(255, 255, 255, .78);
+    border-radius: 2px;
+    color: #1e4f8f;
+    font-family: "Noto Serif CJK SC", "Source Han Serif SC", Songti SC, serif;
+    box-shadow: inset 0 0 0 1px rgba(30, 79, 143, .38);
+  }
+
+  /* 青花小圈数字：双圈 */
+  .point-seal {
+    background-color: #fdfefe;
+    border-radius: 9999px;
+    color: #1e4f8f;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .38),
+      inset 0 0 0 4px #ffffff,
+      inset 0 0 0 5px rgba(30, 79, 143, .16);
+  }
+  .step-seal {
+    background-color: #fbfdfe;
+    border-radius: 9999px;
+    color: #1e4f8f;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .42),
+      inset 0 0 0 3px #ffffff,
+      inset 0 0 0 4px rgba(30, 79, 143, .14);
+  }
+
+  /* 封面播放钮：白瓷双圈 */
+  .play-ring {
+    background-color: rgba(255, 255, 255, .84);
+    border-radius: 9999px;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .30),
+      inset 0 0 0 4px rgba(255, 255, 255, .92),
+      inset 0 0 0 5px rgba(30, 79, 143, .12),
+      0 10px 20px -12px rgba(30, 79, 143, .55);
+    transition: transform .3s ease, box-shadow .3s ease;
+  }
+  .play-ring:hover {
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .42),
+      inset 0 0 0 4px #ffffff,
+      inset 0 0 0 5px rgba(30, 79, 143, .18),
+      0 14px 24px -12px rgba(30, 79, 143, .6);
+  }
+
+  /* 小瓷盘（归纳 / 指标装饰） */
+  .plate-disc {
+    background-image: radial-gradient(circle at 38% 30%, #ffffff 0%, #f9fcfe 55%, #e8f1f8 100%);
+    border-radius: 9999px;
+    box-shadow:
+      inset 0 0 0 1px rgba(30, 79, 143, .22),
+      inset 0 0 0 5px rgba(255, 255, 255, .9),
+      inset 0 0 0 6px rgba(30, 79, 143, .14),
+      0 16px 30px -22px rgba(30, 79, 143, .55);
+  }
+
+  /* 步骤之间的缠枝线（重复的背景纹样） */
+  .vine-thread {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='30' viewBox='0 0 12 30'%3E%3Cg fill='none' stroke='%231e4f8f' stroke-opacity='.42' stroke-width='.9' stroke-linecap='round'%3E%3Cpath d='M6 0C2 7 10 12 6 17C2 22 10 26 6 30'/%3E%3C/g%3E%3Cpath d='M6 6C8 3 11 4 10 7C8 8 7 7 6 6Z' fill='%231e4f8f' fill-opacity='.22'/%3E%3Cpath d='M6 20C4 23 1 22 2 19C4 18 5 19 6 20Z' fill='%231e4f8f' fill-opacity='.20'/%3E%3C/svg%3E");
+    background-repeat: repeat-y;
+    background-size: 12px 30px;
+  }
+
+  /* 青花料水进度 */
+  .progress-track {
+    background-color: rgba(127, 168, 201, .18);
+    border-radius: 9999px;
+    box-shadow:
+      inset 0 1px 2px rgba(30, 79, 143, .12),
+      inset 0 0 0 1px rgba(30, 79, 143, .06);
+  }
+  .progress-fill {
+    background-image: linear-gradient(90deg, #7fa8c9 0%, #2f6fb0 55%, #1e4f8f 100%);
+    border-radius: 9999px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .35),
+      inset 0 -1px 0 rgba(15, 39, 68, .25);
+  }
+  .progress-shine {
+    background-image: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, .55) 50%, transparent 100%);
+  }
+
+  /* 冰裂纹叠加层（hero / 局部增亮） */
+  .crackle {
+    background-image: var(--crackle);
+    background-size: 280px 280px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

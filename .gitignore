@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# 运行时数据（可重建，不进版本库）
+/data/
+
+# 密钥（绝不入库）
+/secrets/
+
+# 前端预览：保留变体源码，忽略依赖与产物
+node_modules/
+.vite-cache/
+.design-preview/shots/
+.design-preview/**/package-lock.json
+
+# zcode 工作流运行记录
+.zcode/workflow-runs/
+
+# 编辑器 / 系统
+.DS_Store
+*.swp
+.claude/worktrees/
+node_modules
+.design-preview/**/.vite-cache/
+.design-preview/**/.shot-index.png
+/config/local.env

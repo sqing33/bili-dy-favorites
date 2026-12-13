@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+
+/* 窗玻璃：极浅的冷蓝白，中心略亮。根 div 不给背景。 */
+body {
+  background:
+    radial-gradient(1100px 640px at 70% -12%, rgba(255,255,255,.95), transparent 62%),
+    radial-gradient(760px 520px at 4% 104%, rgba(190,220,238,.42), transparent 70%),
+    linear-gradient(172deg, #f5fafd 0%, #e9f2f8 52%, #e2edf5 100%);
+  background-attachment: fixed;
+  color: #16242f;
+}
+
+::selection { background: #cfe4f1; color: #16242f; }
+
+/* ============ 冷玻璃卡片 ============ */
+/* 三层叠加：中心干净的冷玻璃渐变 + 边缘霜粒 + 四角向内渐深的冷色，
+   做出「玻璃上结了一层霜、中间被擦干净」的观感。
+   不用 backdrop-filter；内环用 inset box-shadow 避免圆角白边接缝。 */
+.frost-card {
+  background-image:
+    /* 四角冷色积霜 */
+    radial-gradient(150% 130% at 0% 0%, rgba(176,208,230,.55) 0%, rgba(176,208,230,0) 40%),
+    radial-gradient(150% 130% at 100% 0%, rgba(176,208,230,.55) 0%, rgba(176,208,230,0) 40%),
+    radial-gradient(150% 130% at 0% 100%, rgba(176,208,230,.5) 0%, rgba(176,208,230,0) 40%),
+    radial-gradient(150% 130% at 100% 100%, rgba(176,208,230,.5) 0%, rgba(176,208,230,0) 40%),
+    /* 冷玻璃本体：中间干净、略亮 */
+    linear-gradient(163deg, #fdfefe 0%, #f4fafd 46%, #eaf3f9 100%);
+  background-size: auto;
+  background-position: 0 0;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 1px rgba(122,163,192,.34),
+    inset 0 1px 0 rgba(255,255,255,.9),
+    inset 0 0 26px rgba(150,190,216,.22),
+    0 1px 2px rgba(30,60,85,.05),
+    0 12px 26px -20px rgba(30,60,85,.45);
+}
+
+/* 霜粒遮罩：白点为主、淡蓝点交错；只在四周 40px 内可见，中间完全干净（不压正文）。
+   0.8px 圆点在 6px 网格上占 4.5% 面积，视觉上仍是「细粒」而不是「白块」。 */
+.frost-grain {
+  background-image:
+    radial-gradient(rgba(255,255,255,.9) .8px, transparent 1.1px),
+    radial-gradient(rgba(116,166,200,.5) .8px, transparent 1.1px);
+  background-size: 6px 6px, 11px 11px;
+  background-position: 0 0, 4px 6px;
+  -webkit-mask-image:
+    linear-gradient(to right, #000 0, transparent 40px),
+    linear-gradient(to left, #000 0, transparent 40px),
+    linear-gradient(to bottom, #000 0, transparent 34px),
+    linear-gradient(to top, #000 0, transparent 34px);
+  -webkit-mask-composite: source-over;
+  mask-image:
+    linear-gradient(to right, #000 0, transparent 40px),
+    linear-gradient(to left, #000 0, transparent 40px),
+    linear-gradient(to bottom, #000 0, transparent 34px),
+    linear-gradient(to top, #000 0, transparent 34px);
+  mask-composite: add;
+  border-radius: 14px;
+  opacity: .8;
+}
+
+/* 悬停：卡片抬起一点，霜晶从四角向外生长 */
+.frost-hover { transition: transform .28s ease, box-shadow .28s ease; }
+.frost-hover:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 1px rgba(94,147,183,.5),
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 0 26px rgba(150,190,216,.2),
+    0 2px 4px rgba(30,60,85,.06),
+    0 20px 38px -22px rgba(30,60,85,.5);
+}
+
+/* 霜晶枝：从角上生长，transform-origin 落在角点 */
+.fern {
+  transform-origin: var(--o, 0 0);
+  transition: transform .34s cubic-bezier(.22,.8,.3,1), opacity .34s ease;
+  opacity: var(--fern-op, .3);
+}
+.frost-hover:hover .fern { transform: scale(1.04); opacity: calc(var(--fern-op, .3) + .16); }
+
+/* ============ 侧栏：玻璃条 ============ */
+.frost-side {
+  background:
+    radial-gradient(220px 180px at 100% 0%, rgba(190,218,236,.5), transparent 70%),
+    linear-gradient(180deg, #f8fcfe 0%, #f1f8fc 60%, #ecf4fa 100%);
+  box-shadow: inset -1px 0 0 rgba(122,163,192,.3);
+}
+
+/* 侧栏顶部的大霜花：只做装饰，压得很淡 */
+.fern-hero { opacity: .34; }
+
+/* ============ 分隔线：霜线 ============ */
+.rime { background: linear-gradient(90deg, rgba(122,163,192,.42), rgba(122,163,192,.1) 70%, transparent); }
+
+/* 标题：冷灰到冰蓝的极浅渐变（保持高对比，不牺牲可读性） */
+.frost-title {
+  background-image: linear-gradient(to top, #16242f, #33556e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 2px;
+}
+
+mark { background: #cfe6f4; color: #16242f; padding: 0 3px; border-radius: 2px; }
+
+/* 冰蓝主按钮 */
+.ice-btn {
+  background: linear-gradient(178deg, #4a7fa8, #35617f);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 1px 2px rgba(30,60,85,.22);
+}
+.ice-btn:hover { background: linear-gradient(178deg, #35617f, #2f5877); }
+.ice-btn:active { background: linear-gradient(178deg, #2f5877, #35617f); }
+
+/* 次级按钮：霜白 */
+.rime-btn {
+  background: linear-gradient(178deg, #ffffff, #f1f8fc);
+  box-shadow: inset 0 0 0 1px rgba(122,163,192,.42), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.rime-btn:hover { background: linear-gradient(178deg, #ffffff, #e7f2f9); box-shadow: inset 0 0 0 1px rgba(94,147,183,.6), inset 0 1px 0 rgba(255,255,255,.9); }
+.rime-btn:active { background: linear-gradient(178deg, #e7f2f9, #f1f8fc); }
+
+/* 输入框 */
+.rime-input {
+  background: linear-gradient(178deg, #ffffff, #f7fbfd);
+  box-shadow: inset 0 0 0 1px rgba(122,163,192,.45);
+}
+.rime-input:focus {
+  box-shadow: inset 0 0 0 1px rgba(74,127,168,.75), 0 0 0 3px rgba(74,127,168,.14);
+}
+
+/* 进度槽 */
+.rime-track { background: rgba(122,163,192,.2); box-shadow: inset 0 0 0 1px rgba(122,163,192,.22); }

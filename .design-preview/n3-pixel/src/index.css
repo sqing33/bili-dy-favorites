@@ -1,0 +1,251 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   N3 · Bento × 像素游戏机 (Pixel / Retro CRT)
+   signature 1 像素阶梯边框（clip-path 切 4px 像素角 + 4px 厚边）
+   signature 2 扫描线 scanlines（全屏固定层）
+   signature 3 8-bit 分段进度条（独立小方块）
+   signature 4 像素图形（CSS grid 小方块拼图）
+   signature 5 等宽点阵排版（mono + .08em + 2px 像素描边）
+   全站：零圆角、零模糊
+   ============================================================ */
+
+html { -webkit-font-smoothing: antialiased; }
+
+body {
+  background: #1b1033;
+  color: #f2e9ff;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}
+
+/* ---------- signature 1 · 像素阶梯边框 ----------
+   外层 = 边框色，clip-path 切掉四角 4px（像素角）
+   内层 = 面板色，padding 4px 天然形成 4px 厚边
+   drop-shadow 跟随 clip-path 形状 → 硬像素投影 */
+.pix {
+  --edge: #5b3fa6;
+  --fill: #2a1b4a;
+  display: flex;
+  flex-direction: column;
+  background: var(--edge);
+  padding: 4px;
+  clip-path: polygon(
+    0 4px, 4px 4px, 4px 0,
+    calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)
+  );
+  filter: drop-shadow(4px 4px 0 rgba(9, 4, 24, .6));
+  transition: transform 90ms steps(2, end), background-color 90ms linear, filter 90ms linear;
+}
+.pix-in {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--fill);
+  box-shadow: inset 4px 4px 0 rgba(255, 255, 255, .05), inset -4px -4px 0 rgba(0, 0, 0, .32);
+}
+
+.pix-blue   { --edge: #4cc9f0; }
+.pix-yellow { --edge: #ffd166; }
+.pix-green  { --edge: #06d6a0; }
+.pix-pink   { --edge: #ef476f; }
+.pix-dim    { --edge: #46327a; }
+.pix-hi     { --fill: #35215c; }
+.pix-flat   { filter: none; }
+
+/* 实色格子：边框色 = 面板色，整块纯色 + 像素高光/暗角 */
+.pix-solid { --fill: var(--edge); }
+.pix-solid > .pix-in {
+  box-shadow: inset 4px 4px 0 rgba(255, 255, 255, .34), inset -4px -4px 0 rgba(0, 0, 0, .18);
+}
+
+/* hover：边框换色 + 被「顶起」2px，投影同步变长 */
+.pix-lift:hover {
+  --edge: #ffd166;
+  transform: translate(-2px, -2px);
+  filter: drop-shadow(6px 6px 0 rgba(9, 4, 24, .6));
+}
+.pix-lift:active {
+  transform: translate(0, 0);
+  filter: drop-shadow(2px 2px 0 rgba(9, 4, 24, .6));
+}
+
+/* ---------- 按钮：3px 像素边框 ---------- */
+.pix-btn {
+  --edge: #5b3fa6;
+  --fill: #2a1b4a;
+  --fg: #f2e9ff;
+  display: inline-flex;
+  background: var(--edge);
+  padding: 3px;
+  color: var(--fg);
+  cursor: pointer;
+  text-decoration: none;
+  clip-path: polygon(
+    0 3px, 3px 3px, 3px 0,
+    calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
+    100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%,
+    3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)
+  );
+  filter: drop-shadow(3px 3px 0 rgba(9, 4, 24, .55));
+  transition: transform 90ms steps(2, end), background-color 90ms linear, filter 90ms linear;
+}
+.pix-btn-in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  background: var(--fill);
+  padding: 7px 13px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.pix-btn-sm > .pix-btn-in { padding: 5px 9px; font-size: 11.5px; }
+.pix-btn:hover {
+  --edge: #ffd166;
+  transform: translate(-2px, -2px);
+  filter: drop-shadow(5px 5px 0 rgba(9, 4, 24, .55));
+}
+.pix-btn:active {
+  transform: translate(1px, 1px);
+  filter: drop-shadow(1px 1px 0 rgba(9, 4, 24, .55));
+}
+.pix-btn-primary { --edge: #ffd166; --fill: #ffd166; --fg: #1b1033; }
+.pix-btn-primary > .pix-btn-in {
+  box-shadow: inset 3px 3px 0 rgba(255, 255, 255, .45), inset -3px -3px 0 rgba(0, 0, 0, .2);
+}
+.pix-btn-primary:hover { --edge: #ffe49b; --fill: #ffe49b; }
+.pix-btn-pink { --edge: #ef476f; --fill: #ef476f; --fg: #1b1033; }
+.pix-btn-blue { --edge: #4cc9f0; --fill: #4cc9f0; --fg: #1b1033; }
+.pix-btn-pink > .pix-btn-in,
+.pix-btn-blue > .pix-btn-in {
+  box-shadow: inset 3px 3px 0 rgba(255, 255, 255, .42), inset -3px -3px 0 rgba(0, 0, 0, .2);
+}
+.pix-btn-pink:hover { --edge: #ff6b8f; --fill: #ff6b8f; }
+.pix-btn-blue:hover { --edge: #7ad8f7; --fill: #7ad8f7; }
+
+/* ---------- 输入框：像素凹槽 ---------- */
+.pix-field {
+  --edge: #3b2a6b;
+  display: flex;
+  background: var(--edge);
+  padding: 3px;
+  clip-path: polygon(
+    0 3px, 3px 3px, 3px 0,
+    calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
+    100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%,
+    3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)
+  );
+  transition: background-color 90ms linear;
+}
+.pix-field-in {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  background: #1b1033;
+  padding: 8px 12px;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, .45);
+}
+.pix-field:focus-within { --edge: #ffd166; }
+.pix-field input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  outline: none;
+  color: #f2e9ff;
+  font-size: 13px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace;
+  letter-spacing: .04em;
+}
+.pix-field input::placeholder { color: #7d6ba3; }
+
+/* ---------- signature 3 · 8-bit 分段进度条 ---------- */
+.seg i { display: block; width: 8px; }
+.seg i:not(.on) { background: #1b1033; box-shadow: inset 0 0 0 2px #35215c; }
+.seg i.on { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .3); }
+.seg-solid i:not(.on) { background: rgba(27, 16, 51, .25); box-shadow: none; }
+
+/* ---------- signature 5 · 等宽点阵排版 ---------- */
+.pix-title { text-shadow: 2px 2px 0 #150c2b; }
+.pix-title-lg { text-shadow: 3px 3px 0 #150c2b, 6px 6px 0 rgba(9, 4, 24, .45); }
+
+/* ---------- CRT 屏幕（封面 / 代表帧） ---------- */
+.pix-screen {
+  position: relative;
+  overflow: hidden;
+  background: #150c2b;
+  box-shadow: inset 0 0 0 4px #35215c, inset 6px 6px 0 rgba(0, 0, 0, .4);
+}
+
+/* ---------- 像素纹理 ---------- */
+.pix-checker {
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, .05) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .05) 75%),
+    linear-gradient(45deg, rgba(255, 255, 255, .05) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .05) 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+}
+.pix-grid {
+  background-image:
+    linear-gradient(rgba(91, 63, 166, .2) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(91, 63, 166, .2) 2px, transparent 2px);
+  background-size: 16px 16px;
+}
+.pix-scan {
+  background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, .34) 0 2px, transparent 2px 4px);
+}
+.pix-rule {
+  background-image: repeating-linear-gradient(90deg, #35215c 0 4px, transparent 4px 8px);
+}
+.pix-dither {
+  background-image: radial-gradient(rgba(255, 255, 255, .12) 1px, transparent 1px);
+  background-size: 4px 4px;
+}
+
+/* ---------- signature 2 · 扫描线 + CRT 暗角 + 换页扫描 ---------- */
+.scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, .22) 0 1px, transparent 1px 3px);
+}
+.crt {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  pointer-events: none;
+  background-image: radial-gradient(ellipse 130% 110% at 50% 45%, transparent 52%, rgba(0, 0, 0, .45) 100%);
+}
+.sweep {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 8px;
+  z-index: 58;
+  pointer-events: none;
+  background-image: linear-gradient(90deg, transparent, rgba(76, 201, 240, .5) 22%, rgba(255, 209, 102, .55) 50%, rgba(76, 201, 240, .5) 78%, transparent);
+}
+
+mark {
+  background: #ffd166;
+  color: #1b1033;
+  font-weight: 700;
+  padding: 0 3px;
+}
+
+::selection { background: #06d6a0; color: #1b1033; }
+
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: #1b1033; }
+::-webkit-scrollbar-thumb { background: #35215c; border: 2px solid #1b1033; }
+::-webkit-scrollbar-thumb:hover { background: #5b3fa6; }

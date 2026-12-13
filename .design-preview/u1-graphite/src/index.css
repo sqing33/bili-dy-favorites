@@ -1,0 +1,396 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   U1 · Bento × 铅笔素描 Graphite Sketch
+   ------------------------------------------------------------
+   纸：暖白素描纸 #faf7f0 + feTurbulence 纸纹颗粒
+   墨：石墨灰阶 g900→g100，全部内容只用铅笔画出来
+   红：#c0392b 红铅笔 —— 全站只出现在三处
+       ① 主按钮 ② 当前导航 ③ 关键数字
+   ------------------------------------------------------------
+   signature（全站每一张卡片都贯彻）：
+   S1 gph-line   手抖石墨勾边（feTurbulence + feDisplacementMap，
+                 描两遍：深线 + 浅偏移线 = 铅笔来回描过）
+   S2 gph-shade  排线阴影（repeating-linear-gradient，只在重叠处，
+                 clip-path 切出 L 形贴在卡片右下/左下）
+   S3 gph-tick   留在下面的浅色辅助线（四角定位角标 + 越界横线）
+   S4 gph-smudge 手指涂抹（低透明度 radial-gradient 灰晕）
+   S5 num-key    红铅笔批注（关键数字，唯一允许的红）
+   ============================================================ */
+
+:root {
+  --paper: #faf7f0;
+  --g-900: #2b2926;
+  --g-800: #3a3733;
+  --g-700: #4c4842;
+  --g-600: #5d5851;
+  --g-500: #736d64;
+  --g-400: #948d82;
+  --g-300: #b3ab9e;
+  --g-200: #cdc5b7;
+  --g-100: #e2dbcd;
+  --red: #c0392b;
+  --sh: 6px; /* 排线阴影偏移量 */
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+
+  body {
+    color: var(--g-700);
+    background-color: var(--paper);
+  }
+
+  /* 纸纹颗粒：整页一层极淡的 feTurbulence 噪点，做出素描纸的纸齿 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: .085;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='0.6'/></svg>");
+    mix-blend-mode: multiply;
+  }
+
+  /* 检索命中：铅笔加重的一道底纹（不是荧光笔，是石墨涂黑） */
+  mark {
+    background-color: rgba(253,251,245,.92);
+    background-image: repeating-linear-gradient(46deg, rgba(58,55,50,.30) 0 1.1px, transparent 1.1px 3.2px);
+    color: var(--g-900);
+    font-weight: 600;
+    padding: 0 3px;
+    border-radius: 2px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  ::selection { background: rgba(58,55,50,.16); color: var(--g-900); }
+
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--g-200); border: 3px solid var(--paper); border-radius: 7px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--g-400); }
+}
+
+@layer components {
+
+  /* ==========================================================
+     S1 · 手抖石墨勾边
+     绝对定位的描边层，套 SVG 位移滤镜；pointer-events:none
+     卡片间距 16px，描边溢出 ≤4px 不会撞邻居
+     ========================================================== */
+  .gph-line {
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid var(--g-600);
+    border-radius: 5px;
+    pointer-events: none;
+    filter: url(#gph-wob);
+  }
+  /* 第二遍：更浅、偏移 1.5px —— 铅笔来回描过同一条线 */
+  .gph-line2 {
+    position: absolute;
+    inset: 2px -1.5px -1.5px 2px;
+    border: 1px solid var(--g-300);
+    border-radius: 5px;
+    opacity: .48;
+    pointer-events: none;
+    filter: url(#gph-wob3);
+  }
+  .gph-line-soft { border-color: var(--g-400); border-width: 1.2px; }
+  .gph-line-faint { border-color: var(--g-300); border-width: 1px; }
+  .gph-line-dash { border-style: dashed; }
+  .gph-line-red { border-color: var(--red); border-width: 1.6px; }
+  .gph-line-in { inset: 3px; border-radius: 3px; }
+
+  /* 卡片基底：视觉上「不填色」，只是把纸色压实一点挡住身后的排线 */
+  .gph-paper { background-color: rgba(253,251,245,.82); }
+
+  /* ==========================================================
+     S2 · 排线阴影 —— 只在重叠处出现
+     与卡片同尺寸的排线块整体偏移 6px，再用 clip-path 切掉
+     被卡片盖住的部分，剩下贴在右下角的一条 L 形排线带
+     ========================================================== */
+  .gph-shade {
+    position: absolute;
+    top: var(--sh);
+    left: var(--sh);
+    right: calc(var(--sh) * -1);
+    bottom: calc(var(--sh) * -1);
+    border-radius: 5px;
+    pointer-events: none;
+    background-image: repeating-linear-gradient(46deg,
+      rgba(58,55,50,.38) 0 1px, rgba(58,55,50,0) 1px 4.4px);
+    clip-path: polygon(
+      calc(100% - var(--sh)) 0, 100% 0, 100% 100%, 0 100%,
+      0 calc(100% - var(--sh)), calc(100% - var(--sh)) calc(100% - var(--sh)));
+  }
+  /* 左下排线（换一只手涂的方向） */
+  .gph-shade-l {
+    left: calc(var(--sh) * -1);
+    right: var(--sh);
+    clip-path: polygon(0 0, var(--sh) 0, var(--sh) calc(100% - var(--sh)),
+      100% calc(100% - var(--sh)), 100% 100%, 0 100%);
+  }
+  .gph-shade-soft {
+    background-image: repeating-linear-gradient(46deg,
+      rgba(58,55,50,.22) 0 1px, rgba(58,55,50,0) 1px 5.4px);
+  }
+  /* 重叠更厚的地方排线更密 */
+  .gph-shade-dense {
+    background-image: repeating-linear-gradient(46deg,
+      rgba(58,55,50,.46) 0 1.2px, rgba(58,55,50,0) 1.2px 3.4px);
+  }
+
+  /* ---- 排线作为「填充语言」：进度条 / 占位图 / 空态 / 装饰带 ---- */
+  .hatch-a { background-image: repeating-linear-gradient(46deg, rgba(58,55,50,.22) 0 1px, transparent 1px 5.4px); }
+  .hatch-b { background-image: repeating-linear-gradient(-46deg, rgba(58,55,50,.30) 0 1px, transparent 1px 5px); }
+  .hatch-v { background-image: repeating-linear-gradient(90deg, rgba(58,55,50,.24) 0 1px, transparent 1px 4.2px); }
+  .hatch-h { background-image: repeating-linear-gradient(0deg, rgba(58,55,50,.24) 0 1px, transparent 1px 4.2px); }
+  .hatch-dense { background-image: repeating-linear-gradient(46deg, rgba(58,55,50,.34) 0 1.2px, transparent 1.2px 3.8px); }
+  .hatch-red { background-image: repeating-linear-gradient(46deg, rgba(192,57,43,.52) 0 1.3px, transparent 1.3px 3.5px); }
+  /* 排线末端渐隐，像手涂到一半抬笔 */
+  .hatch-fade-r { mask-image: linear-gradient(to right, #000 62%, transparent 100%); -webkit-mask-image: linear-gradient(to right, #000 62%, transparent 100%); }
+  .hatch-fade-b { mask-image: linear-gradient(to bottom, #000 58%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 100%); }
+
+  /* ==========================================================
+     S3 · 留在下面的浅色辅助线
+     四角定位角标（制图定位标记）+ 越出卡片边缘的浅色横线
+     ========================================================== */
+  .gph-tick {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    pointer-events: none;
+    opacity: .8;
+  }
+  .gph-tick-tl { top: -5px; left: -5px; border-top: 1px solid var(--g-200); border-left: 1px solid var(--g-200); }
+  .gph-tick-tr { top: -5px; right: -5px; border-top: 1px solid var(--g-200); border-right: 1px solid var(--g-200); }
+  .gph-tick-bl { bottom: -5px; left: -5px; border-bottom: 1px solid var(--g-200); border-left: 1px solid var(--g-200); }
+  .gph-tick-br { bottom: -5px; right: -5px; border-bottom: 1px solid var(--g-200); border-right: 1px solid var(--g-200); }
+
+  /* 越界辅助线：画在纸上、穿过卡片的浅色直线 */
+  .gph-guide {
+    position: absolute;
+    height: 1px;
+    background-color: var(--g-200);
+    pointer-events: none;
+    opacity: .8;
+  }
+  .gph-guide-v {
+    position: absolute;
+    width: 1px;
+    background-color: var(--g-200);
+    pointer-events: none;
+    opacity: .7;
+  }
+
+  /* ==========================================================
+     S4 · 手指涂抹 —— 低透明度 radial-gradient 灰晕
+     位置用内联 style 给（避免拼接类名被 purge）
+     ========================================================== */
+  .gph-smudge {
+    position: absolute;
+    inset: 0;
+    border-radius: 5px;
+    pointer-events: none;
+  }
+  .gph-smudge-free { position: absolute; pointer-events: none; border-radius: 999px; }
+
+  /* ==========================================================
+     S5 · 红铅笔批注（关键数字）—— 全站第 3 处、也是最后一处红
+     ========================================================== */
+  .num-key {
+    font-family: theme('fontFamily.hand');
+    color: var(--red);
+    letter-spacing: .01em;
+  }
+  /* 手写体：数字与拉丁标签 */
+  .hand {
+    font-family: theme('fontFamily.hand');
+    letter-spacing: .02em;
+  }
+  /* 手写体的轻微倾斜（标签像随手写的） */
+  .hand-tilt { display: inline-block; transform: rotate(-1.4deg); }
+  .hand-tilt-r { display: inline-block; transform: rotate(1.2deg); }
+
+  /* 铅笔字：给标题加一点笔压不均的抖动 */
+  .pencil-ink { filter: url(#gph-ink); }
+
+  /* ==========================================================
+     按钮
+     ========================================================== */
+  .gph-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    color: var(--g-800);
+    background-color: rgba(253,251,245,.72);
+    transition: transform .16s cubic-bezier(.2,.7,.3,1), background-color .16s ease, color .16s ease;
+  }
+  .gph-btn-md { padding: 7px 15px; font-size: 12.5px; }
+  .gph-btn-sm { padding: 4px 11px; font-size: 11.5px; }
+  .gph-btn:hover { transform: translateY(-1.5px) rotate(-.4deg); background-color: #fffdf7; color: var(--g-900); }
+  .gph-btn:active { transform: translateY(1px) rotate(0deg); }
+  .gph-btn:hover .gph-line { border-color: var(--g-900); }
+
+  /* 主按钮 —— 红铅笔涂实（红 #1） */
+  .gph-btn-red { color: #fdf8f0; background-color: rgba(192,57,43,.9); }
+  .gph-btn-red:hover { color: #fffaf2; background-color: var(--red); }
+  .gph-btn-red:hover .gph-line { border-color: var(--red2); }
+
+  /* ==========================================================
+     标签 / 平台章 / 进度条 / 输入框
+     ========================================================== */
+  .gph-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 3px;
+    font-size: 11px;
+    line-height: 1.65;
+    color: var(--g-500);
+    background-color: rgba(253,251,245,.55);
+    transition: color .16s ease, background-color .16s ease;
+  }
+  .gph-chip::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--g-300);
+    border-radius: 3px;
+    filter: url(#gph-wob2);
+    pointer-events: none;
+  }
+  .gph-chip:hover { color: var(--g-900); background-color: #fffdf7; }
+  .gph-chip:hover::after { border-color: var(--g-600); }
+
+  /* 平台章：用排线方向区分 B站 / 抖音，不引入第二种颜色 */
+  .gph-plat {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border-radius: 3px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    white-space: nowrap;
+    color: var(--g-700);
+  }
+  .gph-plat::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1.1px solid var(--g-500);
+    border-radius: 3px;
+    filter: url(#gph-wob2);
+    pointer-events: none;
+  }
+  .gph-plat-bili { background-image: repeating-linear-gradient(46deg, rgba(58,55,50,.20) 0 1px, transparent 1px 4px); }
+  .gph-plat-dy { background-image: repeating-linear-gradient(-46deg, rgba(58,55,50,.20) 0 1px, transparent 1px 4px); }
+
+  /* 进度条：槽 + 石墨排线填充 */
+  .gph-track {
+    position: relative;
+    height: 9px;
+    border-radius: 2px;
+    background-color: rgba(58,55,50,.05);
+    overflow: hidden;
+  }
+  .gph-track::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--g-300);
+    border-radius: 2px;
+    filter: url(#gph-wob2);
+    pointer-events: none;
+  }
+  .gph-fill {
+    height: 100%;
+    background-image: repeating-linear-gradient(46deg,
+      rgba(58,55,50,.58) 0 1.2px, rgba(58,55,50,0) 1.2px 3.5px);
+    transition: width .4s cubic-bezier(.2,.7,.3,1);
+  }
+
+  /* 输入框 */
+  .gph-input {
+    width: 100%;
+    border-radius: 4px;
+    background-color: rgba(253,251,245,.6);
+    color: var(--g-800);
+    transition: background-color .16s ease;
+  }
+  .gph-input::placeholder { color: var(--g-400); }
+  .gph-input:focus { background-color: #fffdf7; outline: none; }
+
+  /* ==========================================================
+     侧栏导航 —— 当前项 = 红铅笔批注（红 #2）
+     ========================================================== */
+  .gph-nav {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 9px;
+    border-radius: 4px;
+    text-align: left;
+    color: var(--g-600);
+    transition: color .16s ease, background-color .16s ease, transform .16s ease;
+  }
+  .gph-nav:hover { color: var(--g-900); background-color: rgba(58,55,50,.05); transform: translateX(2px); }
+  .gph-nav:active { transform: translateX(0); }
+  .gph-nav-on { color: var(--red); }
+  .gph-nav-on:hover { color: var(--red); background-color: transparent; transform: none; }
+  /* 当前项底下的红排线批注带 */
+  .gph-nav-band {
+    position: absolute;
+    inset: 0 -4px;
+    border-radius: 4px;
+    pointer-events: none;
+    background-color: rgba(192,57,43,.07);
+    background-image: repeating-linear-gradient(46deg,
+      rgba(192,57,43,.42) 0 1.1px, rgba(192,57,43,0) 1.1px 4.2px);
+    mask-image: linear-gradient(to right, #000 0%, #000 74%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 74%, transparent 100%);
+  }
+
+  /* ==========================================================
+     交互反馈
+     ========================================================== */
+  .gph-lift { transition: transform .2s cubic-bezier(.2,.7,.3,1); }
+  .gph-lift:hover { transform: translate(-1px, -2.5px) rotate(-.22deg); }
+  .gph-lift:active { transform: translate(0, 0) rotate(0deg); }
+  .gph-lift:hover .gph-line { border-color: var(--g-900); }
+  .gph-lift:hover .gph-shade { opacity: 1; }
+  .gph-shade { opacity: .82; transition: opacity .2s ease; }
+
+  /* 列表行 hover：铅笔在行底划一道 */
+  .gph-row { transition: background-color .16s ease; }
+  .gph-row:hover { background-color: rgba(58,55,50,.045); }
+
+  /* 可点的引用 / 结果块 */
+  .gph-pick { transition: background-color .16s ease, transform .16s ease; }
+  .gph-pick:hover { background-color: rgba(253,251,245,.95); transform: translateX(2px); }
+  .gph-pick:active { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    transition-duration: .001ms !important;
+  }
+}

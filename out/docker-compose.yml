@@ -1,0 +1,705 @@
+# =============================================================================
+# B 站 / 抖音收藏夹 AI 分析工具 · docker compose 拓扑（2026-11-20 变更版）
+# -----------------------------------------------------------------------------
+# 运行形态（与 out/bili-dy-favorites-ai-plan.md 第 3~4 章一致）：
+#   - 本机只跑无状态应用容器：api、worker-media、worker-index、两个采集器、mcp。
+#   - Postgres 17（pg_trgm 1.6；pgvector 属 P2，见方案 §18）在 NAS 192.168.1.100:5433，
+#     Redis（逻辑库 DB 3）在 NAS 192.168.1.100:6379，
+#     OpenAI 兼容模型网关在 NAS 192.168.1.100:16487。
+#   - 本文件不包含任何数据库、缓存或本地模型推理服务；ASR/Chat/视觉都调 NAS 网关，
+#     本机容器不加载任何模型权重（镜像里没有 torch / 推理权重文件）。
+#   - embedding 属 P2（方案 §18）：本期不探测、不调用、不设 EMBED_* 变量。
+#   - 本文件不依赖 env_file / .env，所有变量都写成 ${VAR:-默认值}，可直接 config 校验。
+#
+# 常用命令（在仓库根目录执行）：
+#   docker compose --project-directory . -f out/docker-compose.yml config --quiet
+#   docker compose --project-directory . -f out/docker-compose.yml run --rm preflight
+#   docker compose --project-directory . -f out/docker-compose.yml run --rm migrate
+#   docker compose --project-directory . -f out/docker-compose.yml up -d --build
+#   docker compose --project-directory . -f out/docker-compose.yml --profile login up douyin-login
+#   docker compose --project-directory . -f out/docker-compose.yml --profile ops run --rm backup
+#
+# 关于 --project-directory .：**必带**。compose 把相对路径（build.context 与所有 bind mount）
+# 解析到 project directory；不带该参数时基准是本文件所在的 out/，./data 会变成 out/data。
+# 因此 build.context 写 .（= 仓库根），不是 ..（= 仓库根的上一级；实测 build api 会报
+# "resolve : lstat /home/sqing/Codes/docker: no such file or directory"）。
+# 自检（必须解析到仓库根）：
+#   docker compose --project-directory . -f out/docker-compose.yml config --format json \
+#     | jq -r '.services.api.build.context'
+#
+# 首次部署顺序见文档 §11.3；密钥写入 ./secrets 对应文件（0600），不要放进环境变量。
+# =============================================================================
+
+name: bili-dy-kb
+
+# -----------------------------------------------------------------------------
+# 公共片段
+# -----------------------------------------------------------------------------
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app-image: &app-image
+  # context 用 .：配合 --project-directory .（仓库根）解析到仓库根，dockerfile 才落在
+  # docker/app.Dockerfile。写 .. 会落到仓库根的上一级，构建时报
+  # "lstat <parent-of-repo>/docker: no such file or directory"（已实测）。
+  build:
+    context: .
+    dockerfile: docker/app.Dockerfile
+  image: bdf/app:0.1.0
+  logging: *default-logging
+  user: "1000:1000"
+  init: true
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+
+# 所有连 NAS 的服务共用：PG / Redis / 网关 / 限额
+x-nas-env: &nas-env
+  TZ: ${TZ:-Asia/Shanghai}
+  PYTHONUNBUFFERED: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  # --- Postgres 17（NAS，仅专用库 bili_dy_fav / 专用角色 bdf）---
+  PGHOST: ${PGHOST:-192.168.1.100}
+  PGPORT: ${PGPORT:-5433}
+  PGDATABASE: ${PGDATABASE:-bili_dy_fav}
+  PGUSER: ${PGUSER:-bdf}
+  PGPASSFILE: /secrets/nas/pgpass
+  PGSSLMODE: ${PGSSLMODE:-prefer}
+  PG_CONNECT_TIMEOUT_S: ${PG_CONNECT_TIMEOUT_S:-5}
+  PG_STATEMENT_TIMEOUT_MS: ${PG_STATEMENT_TIMEOUT_MS:-15000}
+  PG_POOL_MIN: ${PG_POOL_MIN:-1}
+  PG_POOL_MAX: ${PG_POOL_MAX:-4}
+  # --- Redis 8.x（NAS 共享实例，只允许 DB 3 + bdf: 前缀）---
+  REDIS_URL: ${REDIS_URL:-redis://192.168.1.100:6379/3}
+  REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-bdf:}
+  RQ_KEY_PREFIX: ${RQ_KEY_PREFIX:-bdf:rq}
+  REDIS_SOCKET_TIMEOUT_S: ${REDIS_SOCKET_TIMEOUT_S:-5}
+  # --- 模型网关（OpenAI 兼容；不带 /v1，代码内部拼）---
+  GATEWAY_BASE_URL: ${GATEWAY_BASE_URL:-http://192.168.1.100:16487}
+  # 网关 key 不走 *_FILE 变量：app/config.py 的 Settings.gateway_key 读的是
+  # SECRETS_DIR/gateway/api_key（见下面的 SECRETS_DIR）。这里曾有
+  # GATEWAY_API_KEY_FILE / INTERNAL_TOKEN_FILE / SESSION_KEY_FILE 三个变量，app/ 里没有
+  # 任何代码读它们，留着只会让人以为密钥是从环境变量注入的 —— 已删除。
+  GATEWAY_CONNECT_TIMEOUT_S: ${GATEWAY_CONNECT_TIMEOUT_S:-5}
+  # --- 模型名（网关侧已实测存在）---
+  # embedding 属 P2（方案 §18）：本期不读取 EMBED_*，也不调用 /v1/embeddings。
+  ASR_MODEL: ${ASR_MODEL:-asr-1.0}
+  ASR_LANGUAGE: ${ASR_LANGUAGE:-zh}
+  ASR_MAX_BYTES: ${ASR_MAX_BYTES:-4194304}
+  ASR_TIMEOUT_S: ${ASR_TIMEOUT_S:-300}
+  CHAT_MODEL: ${CHAT_MODEL:-MiniMax-M3.1-Flash}
+  VISION_MODEL: ${VISION_MODEL:-MiniMax-M3.1-Flash}
+  VISION_CALLS_PER_ITEM: ${VISION_CALLS_PER_ITEM:-4}
+  VISION_CALLS_PER_DAY: ${VISION_CALLS_PER_DAY:-200}
+  # --- 检索与问答 ---
+  # 本期只有词法检索；RRF/ef_search 属 P2（方案 §18），不读这两个变量。
+  SEARCH_CACHE_ENABLED: ${SEARCH_CACHE_ENABLED:-0}
+  LLM_ENABLED: ${LLM_ENABLED:-1}
+  ASK_TOP_K: ${ASK_TOP_K:-8}
+  ASK_MAX_CONTEXT_CHARS: ${ASK_MAX_CONTEXT_CHARS:-6000}
+  ASK_MAX_OUTPUT_TOKENS: ${ASK_MAX_OUTPUT_TOKENS:-1200}
+  ASK_TIMEOUT_S: ${ASK_TIMEOUT_S:-120}
+  # --- 容器内路径 ---
+  # app/config.py 的四个路径设置项。SECRETS_DIR 之前缺失：默认 ./secrets 在容器里解析成
+  # /app/secrets（不存在）→ 网关 key 读不到、session.key 退化成每进程随机、internal_token
+  # 恒假。secrets 以只读方式挂在 /secrets，所以这里必须显式指过去。
+  DATA_DIR: /data
+  SECRETS_DIR: /secrets
+  PROMPTS_DIR: /app/prompts
+  MIGRATIONS_DIR: /app/migrations
+  # --- 磁盘与保留 ---
+  MEDIA_BUDGET_GB: ${MEDIA_BUDGET_GB:-10}
+  MIN_FREE_GB: ${MIN_FREE_GB:-10}
+  WORK_RETENTION_DAYS: ${WORK_RETENTION_DAYS:-3}
+  ASR_AUDIO_RETENTION_DAYS: ${ASR_AUDIO_RETENTION_DAYS:-7}
+  COMMENTS_RETENTION_DAYS: ${COMMENTS_RETENTION_DAYS:-30}
+  KEEP_VIDEO: ${KEEP_VIDEO:-0}
+  # --- 禁止继承宿主代理 ---
+  # 宿主 shell 实测设了 http_proxy/https_proxy；若不显式清空，容器会继承，
+  # 导致平台请求、cookie 与 NAS 网关流量全部经代理，出口 IP 变化并放大泄露面。
+  # preflight 的第 5 项检查的就是这组变量（为空才通过）。
+  HTTP_PROXY: ""
+  HTTPS_PROXY: ""
+  ALL_PROXY: ""
+  http_proxy: ""
+  https_proxy: ""
+  all_proxy: ""
+  # --- 内部服务间认证 ---
+  # internal_token 与 session.key 同样由 app/config.py 从 SECRETS_DIR 下读取
+  # （internal/internal_token、internal/session.key），由 init-perms 首次生成。
+  API_BASE_URL: http://api:8088
+
+  # --- 关于本文件里 app/ 尚未读取的变量 ---
+  # 下面这些是给 M1/M3 模块预留的（采集器 BILI_* / DOUYIN_*、流水线 WORK_DIR / CACHE_DIR /
+  # OCR_* / FFMPEG_THREADS、卡片 CARD_*、问答 ASK_*、导出 EXPORT_DIR / OBSIDIAN_VAULT_DIR、
+  # MCP_* 、调度 BACKUP_CRON / REPORT_CRON / DISPATCHER_ENABLED / SCHEDULER_ENABLED 等）。
+  # 已实现且确认被读取的：PG* / REDIS_URL / RQ_KEY_PREFIX / GATEWAY_* / ASR_MODEL /
+  # CHAT_MODEL / VISION_* / DATA_DIR / SECRETS_DIR / PROMPTS_DIR / MIGRATIONS_DIR /
+  # MEDIA_BUDGET_GB / MIN_FREE_GB / BILI_RATE_RPS / DOUYIN_*_DELAY_MS / COLLECT_WINDOW /
+  # APP_BIND / APP_PORT / LAN_MODE / ALLOWED_CIDRS / ALLOWED_HOSTS /
+  # WORKER_HEARTBEAT_PATH / LEASE_RENEW_S / JOB_LEASE_S / BACKUP_DIR / BACKUP_KEEP_LOCAL /
+  # BDF_HOST_IP / PREFLIGHT_STRICT / ALLOW_DOCKER_TCP_EXPOSED / ALLOW_EGRESS_PROXY。
+  # 其余保留而不是删除：删掉会在对应模块落地时变成静默的默认值偏差。
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # 1) init-perms：一次性。建目录、chown 1000:1000、生成内部 token / 会话密钥 /
+  #    VNC 密码；pgpass 与 gateway key 只在缺失时建空文件，绝不覆盖已有内容。
+  #    以 root 运行但仅做 mkdir/chown/chmod，不写业务数据。
+  # ---------------------------------------------------------------------------
+  init-perms:
+    # 只有这一步需要 root（mkdir/chown）。即便 root，也去掉全部 capabilities、
+    # 加 no-new-privileges，并把 alpine 固定到具体 digest（M0 构建时填写 sha256）。
+    image: alpine:3.20
+    user: "0:0"
+    init: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    command:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        mkdir -p /data/raw /data/media /data/work /data/cards /data/exports \
+                 /data/backup/pg /data/logs /data/state /data/state/auth \
+                 /data/spool/bilibili /data/spool/douyin /data/cache/vision \
+                 /secrets/nas /secrets/gateway /secrets/internal \
+                 /secrets/bilibili /secrets/douyin /secrets/douyin-profile /secrets/vnc \
+                 /vault /config
+        chown 1000:1000 /data /vault /config
+        chown -R 1000:1000 /data
+        chown -R 1000:1000 /secrets
+        chmod 750 /data /vault
+        chmod 700 /secrets /secrets/nas /secrets/gateway /secrets/internal \
+                   /secrets/bilibili /secrets/douyin /secrets/douyin-profile /secrets/vnc
+        # 内部密钥：仅在不存在时生成
+        if [ ! -f /secrets/internal/internal_token ]; then
+          head -c 32 /dev/urandom | base64 | tr -d '\n' > /secrets/internal/internal_token
+        fi
+        if [ ! -f /secrets/internal/session.key ]; then
+          head -c 32 /dev/urandom | base64 | tr -d '\n' > /secrets/internal/session.key
+        fi
+        if [ ! -f /secrets/vnc/password ]; then
+          head -c 12 /dev/urandom | base64 | tr -d '\n' > /secrets/vnc/password
+        fi
+        # NAS 凭据：只建空文件占位，内容由用户写入，init 不生成、不覆盖
+        for f in /secrets/nas/pgpass /secrets/gateway/api_key; do
+          if [ ! -f "$$f" ]; then : > "$$f"; fi
+        done
+        chown 1000:1000 /secrets/internal/internal_token /secrets/internal/session.key \
+                        /secrets/vnc/password /secrets/nas/pgpass /secrets/gateway/api_key
+        chmod 600 /secrets/internal/internal_token /secrets/internal/session.key \
+                   /secrets/vnc/password /secrets/nas/pgpass /secrets/gateway/api_key
+        echo "init-perms: ok"
+    volumes:
+      - "${BDF_DATA_DIR:-./data}:/data"
+      - "${BDF_SECRETS_DIR:-./secrets}:/secrets"
+      - "${BDF_VAULT_DIR:-./vault}:/vault"
+      - "${BDF_CONFIG_DIR:-./config}:/config"
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: "0.2"
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  # ---------------------------------------------------------------------------
+  # 2) preflight：一次性，host 网络（按真实源 IP 访问 NAS）。
+  #    检查：本机内存/磁盘、Docker 2375 是否裸奔、代理是否被继承、默认路由、
+  #          TCP 5433/6379/16487、PG 版本与 pg_trgm 扩展、Redis PING+DB3。
+  #          embedding 属 P2（方案 §18），本期不探测。
+  #    退出码：0=可用；2=PG/Redis 不可达；3=扩展缺失（pg_trgm）；4=网关鉴权失败。
+  # ---------------------------------------------------------------------------
+  preflight:
+    <<: *app-image
+    network_mode: host
+    command: ["python", "-m", "app.cli", "preflight", "--json", "--out", "/data/state/preflight.json"]
+    environment:
+      <<: *nas-env
+      BDF_HOST_IP: ${BDF_HOST_IP:-192.168.1.102}
+      PREFLIGHT_STRICT: ${PREFLIGHT_STRICT:-0}
+      ALLOW_DOCKER_TCP_EXPOSED: ${ALLOW_DOCKER_TCP_EXPOSED:-0}
+      ALLOW_EGRESS_PROXY: ${ALLOW_EGRESS_PROXY:-0}
+    volumes:
+      - "${BDF_DATA_DIR:-./data}:/data"
+      - "${BDF_SECRETS_DIR:-./secrets}:/secrets:ro"
+      - "${BDF_CONFIG_DIR:-./config}:/config:ro"
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: "0.5"
+    pids_limit: 64
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  # ---------------------------------------------------------------------------
+  # 3) migrate：一次性，唯一执行 DDL 的服务（迁移 0001 结构 / 0002 检索函数）。
+  #    只连 bili_dy_fav；不创建扩展（vector 需超级用户，由 NAS 管理员一次性安装）。
+  #    迁移前自动 pg_dump 到 /data/backup/pg；程序版本低于库版本时拒绝启动。
+  # ---------------------------------------------------------------------------
+  migrate:
+    <<: *app-image
+    command: ["python", "-m", "app.cli", "migrate", "--to", "${MIGRATE_TO:-latest}"]
+    environment:
+      <<: *nas-env
+      BACKUP_DIR: /data/backup/pg
+      MIGRATE_RETRIES: ${MIGRATE_RETRIES:-5}
+    volumes:
+      - "${BDF_DATA_DIR:-./data}:/data"
+      - "${BDF_SECRETS_DIR:-./secrets}:/secrets:ro"
+      - "${BDF_CONFIG_DIR:-./config}:/config:ro"
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+      preflight:
+        condition: service_completed_successfully
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: "1.0"
+    pids_limit: 128
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  # ---------------------------------------------------------------------------
+  # 4) api：Web UI（Jinja2 + HTMX 服务端渲染）、REST /api/v1、SSE、检索、问答、
+  #    任务查询，同时跑分发器/回收器（PG advisory lock 保证单实例分发）。
+  #    固定 --workers 1：进程内令牌桶、SSE、分发锁都依赖单进程。
+  #    /healthz 只报存活；/readyz 报 pg/redis/asr/chat 与降级原因。
+  # ---------------------------------------------------------------------------
+  api:
+    <<: *app-image
+    command:
+      - "uvicorn"
+      - "app.main:app"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8088"
+      - "--workers"
+      - "1"
+      - "--proxy-headers"
+      - "--forwarded-allow-ips"
+      - "127.0.0.1"
+    environment:
+      <<: *nas-env
+      APP_BIND: ${APP_BIND:-0.0.0.0}
+      APP_PORT: "8088"
+      APP_BASE_URL: ${APP_BASE_URL:-http://127.0.0.1:8088}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-127.0.0.1,localhost,api}
+      LAN_MODE: ${LAN_MODE:-0}
+      ALLOWED_CIDRS: ${ALLOWED_CIDRS:-192.168.1.0/24}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
+      EXPORT_DIR: /data/exports
+      OBSIDIAN_VAULT_DIR: ${OBSIDIAN_VAULT_DIR:-/vault}
+      BACKUP_DIR: /data/backup/pg
+      # 分发器 + 调度器都只在 api 里跑（--workers 1 + PG advisory lock 保证单实例）
+      DISPATCHER_ENABLED: ${DISPATCHER_ENABLED:-1}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-1}
+      BACKUP_CRON: ${BACKUP_CRON:-30 3 * * *}
+      REPORT_CRON: ${REPORT_CRON:-0 8 * * *}
+      # 全局归纳（§9.3）。build_overview 在没有卡片时会直接失败，调度器会先查 bdf.cards
+      # 再决定是否入队，所以空库阶段不会产出必然失败的 job。
+      OVERVIEW_CRON: ${OVERVIEW_CRON:-30 4 * * *}
+      # app/scheduler.py：api 内单实例（PG advisory lock），分发器 + 周期维护 + cron
+      SCHEDULER_TZ: ${SCHEDULER_TZ:-Asia/Shanghai}
+      DISPATCH_INTERVAL_S: ${DISPATCH_INTERVAL_S:-15}
+      DISPATCH_REBUILD_AGE_S: ${DISPATCH_REBUILD_AGE_S:-60}
+      # 周期维护 job 由 api 入队到 index 队列（worker-index 只负责执行）
+      MAINTENANCE_INTERVAL_S: ${MAINTENANCE_INTERVAL_S:-300}
+      # RQ 必须用 JSON 序列化：默认 pickle 在共享无认证 Redis 上等于 RCE（已实测）
+      RQ_SERIALIZER: ${RQ_SERIALIZER:-rq.serializers.JSONSerializer}
+      # 采集器只在内网 expose；api 用容器名代理登录/收藏夹/状态。
+      # 内部 token 走已挂载的 /secrets（SECRETS_DIR），不需要写进环境变量。
+      BILI_COLLECTOR_URL: http://collector-bili:8011
+      DOUYIN_COLLECTOR_URL: http://collector-douyin:8010
+    ports:
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-8088}:8088"
+    volumes:
+      - "${BDF_DATA_DIR:-./data}:/data"
+      - "${BDF_SECRETS_DIR:-./secrets}:/secrets:ro"
+      - "${BDF_CONFIG_DIR:-./config}:/config:ro"
+      - "${BDF_VAULT_DIR:-./vault}:/vault"
+    # 只等 init-perms；不等 preflight/migrate 成功——NAS 不可用时 api 仍要起来并以
+    # degraded 模式提供 /healthz，这样采集器与 spool 才能继续工作。schema 未就绪时
+    # /readyz 返回 503，分发器空转。
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+    mem_limit: 1024m
+    memswap_limit: 1024m
+    cpus: "1.5"
+    pids_limit: 256
+    stop_grace_period: 30s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -m app.health http http://127.0.0.1:8088/healthz --timeout 4"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  # ---------------------------------------------------------------------------
+  # 5) worker-media：下载、ffmpeg 转码/抽帧、RapidOCR、视觉调用、ASR（网关）调用。
+  #    重任务并发 1（HEAVY_CONCURRENCY=1），OCR 与抽帧不叠加抢 CPU。
+  #    不含任何本地 ASR 模型。
+  # ---------------------------------------------------------------------------
+  worker-media:
+    <<: *app-image
+    command: ["python", "-m", "app.worker", "--queue", "media", "--concurrency", "1"]
+    environment:
+      <<: *nas-env
+      WORKER_QUEUE: media
+      HEAVY_CONCURRENCY: ${HEAVY_CONCURRENCY:-1}
+      ITEM_CONCURRENCY: ${ITEM_CONCURRENCY:-2}
+      OCR_FULL_FRAME_LIMIT: ${OCR_FULL_FRAME_LIMIT:-12}
+      # 6 核配额对半分：OCR 3 + ffmpeg 3。两边都设 4 会让单帧 OCR 从 1.2s 涨到 2.2-2.8s（实测）
+      OCR_INTRA_THREADS: ${OCR_INTRA_THREADS:-3}
+      FFMPEG_THREADS: ${FFMPEG_THREADS:-3}
+      JOB_LEASE_S: ${JOB_LEASE_S:-1800}
+      LEASE_RENEW_S: ${LEASE_RENEW_S:-30}
+      WORKER_HEARTBEAT_PATH: /data/state/worker-media.hb
+      RQ_SERIALIZER: ${RQ_SERIALIZER:-rq.serializers.JSONSerializer}
+      WORK_DIR: /data/work
+      CACHE_DIR: /data/cache
+      DOUYIN_MEDIA_QUOTA_GB: ${DOUYIN_MEDIA_QUOTA_GB:-7}
+      LINK_EXTRACT: ${LINK_EXTRACT:-0}
+      VISION_ENABLED: ${VISION_ENABLED:-1}
+      ASR_ENABLED: ${ASR_ENABLED:-1}
+    volumes:
+      - "${BDF_DATA_DIR:-./data}:/data"
+      - "${BDF_SECRETS_DIR:-./secrets}:/secrets:ro"
+      - "${BDF_CONFIG_DIR:-./config}:/config:ro"
+    # 不等 preflight/migrate：schema/DB 未就绪时 worker 在循环里等待，不 crash-loop。
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+    mem_limit: 1920m
+    memswap_limit: 1920m
+    cpus: "6.0"
+    pids_limit: 512
+    ulimits:
+      nofile:
+        soft: 16384
+        hard: 16384
+      # 关闭 core dump：崩溃不落含原始素材的转储
+      core:
+        soft: 0
+        hard: 0
+    stop_grace_period: 120s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -m app.health worker --path /data/state/worker-media.hb --max-age 180"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  # ---------------------------------------------------------------------------
+  # 6) worker-index：卡片 LLM、全局归纳、导出、报告、维护任务。
+  #    纯 HTTP + DB，无 ffmpeg / OCR。embedding 属 P2（方案 §18），本期不调用。
+  # ---------------------------------------------------------------------------
+  worker-index:
+    <<: *app-image
+    command: ["python", "-m", "app.worker", "--queue", "index", "--concurrency", "1"]
+    environment:
+      <<: *nas-env
+      WORKER_QUEUE: index
+      JOB_LEASE_S: ${JOB_LEASE_S:-1800}
+      WORKER_HEARTBEAT_PATH: /data/state/worker-index.hb
+      CARD_INPUT_CHARS: ${CARD_INPUT_CHARS:-6000}
+      CARD_MAX_MAPS: ${CARD_MAX_MAPS:-8}
+      EXPORT_DIR: /data/exports
+      OBSIDIAN_VAULT_DIR: ${OBSIDIAN_VAULT_DIR:-/vault}
+      REPORT_TZ: ${REPORT_TZ:-Asia/Shanghai}
+      # 维护任务（pending 向量扫描、旧 revision 清理、每日备份触发）由 api 内的
+      # 单实例调度器入队到 index 队列；worker 本身不持有 cron。
+      MAINTENANCE_INTERVAL_S: ${MAINTENANCE_INTERVAL_S:-300}
+      RQ_SERIALIZER: ${RQ_SERIALIZER:-rq.serializers.JSONSerializer}
+    volumes:
+      - "${BDF_DATA_DIR:-./data}:/data"
+      - "${BDF_SECRETS_DIR:-./secrets}:/secrets:ro"
+      - "${BDF_CONFIG_DIR:-./config}:/config:ro"
+      - "${BDF_VAULT_DIR:-./vault}:/vault"
+    # 不等 preflight/migrate：schema/DB 未就绪时 worker 在循环里等待，不 crash-loop。
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+    mem_limit: 640m
+    memswap_limit: 640m
+    cpus: "2.0"
+    pids_limit: 256
+    stop_grace_period: 60s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -m app.health worker --path /data/state/worker-index.hb --max-age 180"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  # ---------------------------------------------------------------------------
+  # 7) collector-bili：B 站纯 HTTP 采集（httpx + WBI 签名 + 后端二维码）。
+  #    不装 Chromium；二维码由 segno 生成 PNG 交给前端渲染，服务器无需显示器。
+  #    只读自己写的 cookies.json；不直接建知识表，落 raw + 写 items/jobs。
+  #    8011 只在容器网络内 expose，不发布宿主端口。
+  # ---------------------------------------------------------------------------
+  collector-bili:
+    <<: *app-image
+    command: ["python", "-m", "app.collectors.bilibili", "--serve", "--worker", "--port", "8011"]
+    environment:
+      <<: *nas-env
+      BILI_CACHE_DIR: /data/cache/bilibili
+      BILI_COOKIE_FILE: /secrets/bilibili/cookies.json
+      BILI_RATE_RPS: ${BILI_RATE_RPS:-0.5}
+      BILI_DAILY_ITEMS: ${BILI_DAILY_ITEMS:-150}
+      BILI_DAILY_API_CALLS: ${BILI_DAILY_API_CALLS:-3000}
+      BILI_MAX_PARTS: ${BILI_MAX_PARTS:-20}
+      BILI_EXPAND_SEASON: ${BILI_EXPAND_SEASON:-0}
+      BILI_VIDEO_PROFILE: ${BILI_VIDEO_PROFILE:-480p}
+      BILI_KEEP_VIDEO: ${BILI_KEEP_VIDEO:-0}
+      COLLECT_WINDOW: ${COLLECT_WINDOW:-08:30-23:30}
+      RISK_MODE: ${RISK_MODE:-enforce}
+      # 采集器自己消费 collect 队列（唯一持有 cookie/state 的服务）
+      COLLECT_QUEUE: collect
+      RQ_SERIALIZER: ${RQ_SERIALIZER:-rq.serializers.JSONSerializer}
+    expose:
+      - "8011"
+    volumes:
+      - "${BDF_DATA_DIR:-./data}:/data"
+      # 最小挂载：只给自己写 cookies 的目录 + 只读凭据；不接触抖音 state.json
+      - "${BDF_SECRETS_DIR:-./secrets}/bilibili:/secrets/bilibili"
+      - "${BDF_SECRETS_DIR:-./secrets}/nas:/secrets/nas:ro"
+      - "${BDF_SECRETS_DIR:-./secrets}/internal:/secrets/internal:ro"
+      - "${BDF_CONFIG_DIR:-./config}:/config:ro"
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+    mem_limit: 320m
+    memswap_limit: 320m
+    cpus: "1.0"
+    pids_limit: 256
+    stop_grace_period: 30s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -m app.health http http://127.0.0.1:8011/healthz --timeout 4"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # 8) collector-douyin：唯一持有 Chrome 的服务。
+  #    Playwright 1.65.2 + 品牌 Chrome（无头新 headless，必要时 Xvfb），
+  #    从页面 webpack 上下文调用收藏夹接口；只读 state.json，不写回。
+  #    CDN 下载放在 worker-media，本服务只解析与落 raw JSON。
+  # ---------------------------------------------------------------------------
+  collector-douyin:
+    build:
+      context: .
+      dockerfile: docker/douyin.Dockerfile
+    image: bdf/douyin:0.1.0
+    logging: *default-logging
+    user: "1000:1000"
+    init: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    # headed Chrome 需要 X server。这里不自己起 Xvfb，交给 douyin 镜像的入口脚本：
+    # docker/douyin.Dockerfile 的 ENTRYPOINT 在检测到 DISPLAY 但无 X socket 时
+    # 会先拉起 Xvfb :99（read_only 下 socket 落在已声明的 /tmp tmpfs 内）。
+    # 启动自检 xdpyinfo 失败即退出，不允许静默退回 headless（会与登录态指纹不一致）。
+    command: ["python", "-m", "app.collectors.douyin", "--serve", "--worker", "--port", "8010"]
+    environment:
+      <<: *nas-env
+      DOUYIN_STATE_PATH: /secrets/douyin/state.json
+      DOUYIN_BROWSER_CHANNEL: ${DOUYIN_BROWSER_CHANNEL:-chrome}
+      # 采集与登录必须同 channel、同 headed 模式，否则指纹/UA 不一致会更容易触发验证。
+      # 入口脚本按以下两个变量拉起/复用 Xvfb，并由 xdpyinfo 做启动门禁。
+      DOUYIN_HEADLESS: ${DOUYIN_HEADLESS:-0}
+      DISPLAY: ${DOUYIN_DISPLAY:-:99}
+      XVFB_SCREEN: ${DOUYIN_XVFB_SCREEN:-1440x900x24}
+      DOUYIN_NO_SANDBOX: ${DOUYIN_NO_SANDBOX:-auto}
+      DOUYIN_MAX_FOLDERS: ${DOUYIN_MAX_FOLDERS:-100}
+      DOUYIN_MAX_ITEMS_PER_COLLECTION: ${DOUYIN_MAX_ITEMS_PER_COLLECTION:-500}
+      DOUYIN_MAX_ITEMS_PER_RUN: ${DOUYIN_MAX_ITEMS_PER_RUN:-5000}
+      DOUYIN_PAGE_DELAY_MS: ${DOUYIN_PAGE_DELAY_MS:-4000}
+      DOUYIN_ITEM_DELAY_MS: ${DOUYIN_ITEM_DELAY_MS:-6000}
+      DOUYIN_COMMENT_MAX_PAGES: ${DOUYIN_COMMENT_MAX_PAGES:-3}
+      DOUYIN_COMMENT_MAX_ITEMS: ${DOUYIN_COMMENT_MAX_ITEMS:-60}
+      DOUYIN_DAILY_REQUEST_BUDGET: ${DOUYIN_DAILY_REQUEST_BUDGET:-600}
+      DOUYIN_DAILY_ITEMS: ${DOUYIN_DAILY_ITEMS:-120}
+      DOUYIN_RECYCLE_EVERY_ITEMS: ${DOUYIN_RECYCLE_EVERY_ITEMS:-50}
+      DOUYIN_RECYCLE_EVERY_MIN: ${DOUYIN_RECYCLE_EVERY_MIN:-20}
+      DOUYIN_RISK_COOLDOWN_SEC: ${DOUYIN_RISK_COOLDOWN_SEC:-1800}
+      COLLECT_WINDOW: ${COLLECT_WINDOW:-08:30-23:30}
+      RISK_MODE: ${RISK_MODE:-enforce}
+      # 采集器自己消费 collect 队列（与 collector-bili 相同，靠 platform 参数隔离）
+      COLLECT_QUEUE: collect
+      RQ_SERIALIZER: ${RQ_SERIALIZER:-rq.serializers.JSONSerializer}
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      ALL_PROXY: ""
+      NO_PROXY: ""
+      HOME: /tmp
+      XDG_CACHE_HOME: /tmp/.cache
+    expose:
+      - "8010"
+    shm_size: 512m
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    volumes:
+      - "${BDF_DATA_DIR:-./data}:/data"
+      # 最小挂载：只读抖音 state.json + PG 凭据；不碰 B 站 cookie、网关 key、VNC 密码。
+      # internal token 只用于 api → collector 的内部调用鉴权，必须与 api 读到同一个值，
+      # 否则容器内会各自走 per-process fallback，代理稳定 401。
+      - "${BDF_SECRETS_DIR:-./secrets}/douyin:/secrets/douyin:ro"
+      - "${BDF_SECRETS_DIR:-./secrets}/nas:/secrets/nas:ro"
+      - "${BDF_SECRETS_DIR:-./secrets}/internal:/secrets/internal:ro"
+      - "${BDF_CONFIG_DIR:-./config}:/config:ro"
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+    read_only: true
+    mem_limit: 1664m
+    memswap_limit: 1664m
+    cpus: "2.0"
+    pids_limit: 512
+    stop_grace_period: 60s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -m app.health http http://127.0.0.1:8010/healthz --timeout 4"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  # ---------------------------------------------------------------------------
+  # 9) mcp：MCP Streamable HTTP，五个工具（search/get/list/tags/ask）薄封装。
+  #    只调 api，不直连 PG/Redis，不挂 /data；Bearer internal_token 鉴权。
+  # ---------------------------------------------------------------------------
+  mcp:
+    <<: *app-image
+    command: ["python", "-m", "app.mcp_server", "--http", "--port", "8089"]
+    environment:
+      <<: *nas-env
+      MCP_PORT: "8089"
+      MCP_ALLOW_WRITE: ${MCP_ALLOW_WRITE:-0}
+      MCP_GET_MAX_CHARS: ${MCP_GET_MAX_CHARS:-12000}
+    ports:
+      - "${MCP_BIND:-0.0.0.0}:${MCP_PORT:-8089}:8089"
+    volumes:
+      # MCP 只需要内部 token；不挂 PG 凭据、不挂平台 cookie/state
+      - "${BDF_SECRETS_DIR:-./secrets}/internal:/secrets/internal:ro"
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+      api:
+        condition: service_started
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: "0.5"
+    pids_limit: 128
+    stop_grace_period: 20s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -m app.health http http://127.0.0.1:8089/healthz --timeout 4"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # 10) douyin-login：profile=login，一次性。Xvfb + headed Chrome + x11vnc + noVNC，
+  #     人工扫码/过验证码；成功后原子写 state.json 并退出。只在登录时需要，
+  #     登录前先 stop collector-douyin 释放约 1.4 GiB 内存。
+  #     noVNC 默认绑 0.0.0.0（局域网/Tailscale 可直接打开）；原始 VNC 仍只绑
+  #     127.0.0.1，只让同机 websockify 连。默认宿主端口 6081/5901（6080/5900 已被占用）。
+  # ---------------------------------------------------------------------------
+  douyin-login:
+    build:
+      context: .
+      dockerfile: docker/douyin.Dockerfile
+    image: bdf/douyin:0.1.0
+    logging: *default-logging
+    user: "1000:1000"
+    init: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    profiles: ["login"]
+    command: ["python", "-m", "app.collectors.douyin_login", "--novnc", "--display", ":99"]
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      DOUYIN_STATE_PATH: /secrets/douyin/state.json
+      DOUYIN_BROWSER_CHANNEL: ${DOUYIN_BROWSER_CHANNEL:-chrome}
+      DOUYIN_HEADLESS: "0"
+      DOUYIN_NO_SANDBOX: ${DOUYIN_NO_SANDBOX:-auto}
+      NOVNC_PORT: "6080"
+      NOVNC_HOST_PORT: ${NOVNC_HOST_PORT:-6081}
+      VNC_PORT: "5900"
+      VNC_PASSWORD_FILE: /secrets/vnc/password
+      HOME: /tmp
+      XDG_CACHE_HOME: /tmp/.cache
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      ALL_PROXY: ""
+      NO_PROXY: ""
+    ports:
+      - "${NOVNC_BIND:-0.0.0.0}:${NOVNC_HOST_PORT:-6081}:6080"
+      - "${VNC_BIND:-127.0.0.1}:${VNC_HOST_PORT:-5901}:5900"
+    shm_size: 512m
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    volumes:
+      - "${BDF_SECRETS_DIR:-./secrets}/douyin:/secrets/douyin"
+      - "${BDF_SECRETS_DIR:-./secrets}/douyin-profile:/secrets/douyin-profile"
+      - "${BDF_SECRETS_DIR:-./secrets}/vnc:/secrets/vnc:ro"
+      - "${BDF_DATA_DIR:-./data}/logs:/data/logs"
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    cpus: "2.0"
+    pids_limit: 512
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  # ---------------------------------------------------------------------------
+  # 11) backup：profile=ops，一次性。pg_dump 自定义格式到 /data/backup/pg，
+  #     保留 7 日 + 4 周；只 dump 专用库 bili_dy_fav，绝不用 pg_dumpall。
+  #     Redis 不作为事实源，不备份。
+  # ---------------------------------------------------------------------------
+  backup:
+    <<: *app-image
+    profiles: ["ops"]
+    command: ["python", "-m", "app.cli", "backup", "--format", "custom"]
+    environment:
+      <<: *nas-env
+      BACKUP_DIR: /data/backup/pg
+      BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-7}
+      BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-4}
+      # 本机只保留滚动 5 份；完整 7+4 保留需把 BACKUP_DIR 指到 NAS 或外挂盘
+      BACKUP_MAX_GB: ${BACKUP_MAX_GB:-6}
+      BACKUP_KEEP_LOCAL: ${BACKUP_KEEP_LOCAL:-5}
+    volumes:
+      - "${BDF_DATA_DIR:-./data}:/data"
+      - "${BDF_SECRETS_DIR:-./secrets}:/secrets:ro"
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: "0.5"
+    pids_limit: 128
+    restart: "no"
+    healthcheck:
+      disable: true

@@ -1,0 +1,213 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+body {
+  background-color: #e5e3de;
+  /* 印刷台面：极淡的金属台面网纹，不抢正文 */
+  background-image:
+    linear-gradient(rgba(74, 74, 82, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74, 74, 82, .035) 1px, transparent 1px);
+  background-size: 28px 28px, 28px 28px;
+  color: #22222a;
+}
+
+@layer components {
+  /* ================= 铅字粒 =================
+     金属小方块：顶/左高光 + 右下暗边 = 字面凸起；
+     底部一道横向铸缝。文字近白（#f4f2ec），对金属灰 ≥6:1。 */
+  .sort {
+    border-radius: 1.5px;
+    font-family: "Noto Serif CJK SC", "Source Han Serif SC", Songti SC, serif;
+    color: #f4f2ec;
+    background-image:
+      linear-gradient(to bottom, transparent calc(100% - 3px),
+        rgba(0, 0, 0, .20) calc(100% - 3px), rgba(0, 0, 0, .20) calc(100% - 2px),
+        transparent calc(100% - 2px)),
+      linear-gradient(150deg, #73737e 0%, #5c5c66 40%, #47474f 76%, #52525c 100%);
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 255, 255, .42),
+      inset -1px -1px 0 rgba(0, 0, 0, .55),
+      0 1px 0 rgba(0, 0, 0, .32);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .5);
+  }
+
+  /* 朱墨字粒：只用于当前导航 / 主按钮 / 序号 */
+  .sort-verm {
+    color: #fbf3ef;
+    background-image:
+      linear-gradient(to bottom, transparent calc(100% - 3px),
+        rgba(0, 0, 0, .20) calc(100% - 3px), rgba(0, 0, 0, .20) calc(100% - 2px),
+        transparent calc(100% - 2px)),
+      linear-gradient(150deg, #a54c39 0%, #8a3a2a 46%, #6b2b1e 100%);
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 255, 255, .34),
+      inset -1px -1px 0 rgba(0, 0, 0, .50),
+      0 1px 0 rgba(0, 0, 0, .30);
+  }
+
+  /* 空铅：未刻字的衬铅块 */
+  .sort-blank {
+    background-image: linear-gradient(150deg, #5e5e68 0%, #4b4b54 55%, #3d3d45 100%);
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 255, 255, .24),
+      inset -1px -1px 0 rgba(0, 0, 0, .45);
+  }
+
+  /* ================= 版框 =================
+     深色铅底。字粒之间留 2px，露出深底 = 排在版里的缝隙。 */
+  .forme {
+    border-radius: 3px;
+    background-color: #2c2c34;
+    background-image: linear-gradient(160deg, #383840 0%, #292930 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(0, 0, 0, .50),
+      inset 0 2px 7px rgba(0, 0, 0, .45),
+      0 1px 0 rgba(255, 255, 255, .30);
+  }
+
+  /* 浅版框：纸面上的分区框 */
+  .forme-soft {
+    border-radius: 2px;
+    background-color: #f2eee5;
+    box-shadow: inset 0 0 0 1px rgba(74, 74, 82, .16);
+  }
+
+  /* 行尾填充的空铅条（把一行排满到版框末端） */
+  .slug-fill {
+    border-radius: 1.5px;
+    background-image: repeating-linear-gradient(90deg,
+      #4d4d56 0, #4d4d56 11px,
+      #2b2b32 11px, #2b2b32 13px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .18),
+      inset 0 -1px 0 rgba(0, 0, 0, .40);
+  }
+
+  /* ================= 字盘（侧栏） ================= */
+  .tray {
+    border-radius: 3px;
+    background-color: #33333b;
+    background-image: linear-gradient(170deg, #3d3d46 0%, #2a2a31 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(0, 0, 0, .45),
+      inset 0 2px 8px rgba(0, 0, 0, .48),
+      0 1px 0 rgba(255, 255, 255, .28);
+  }
+
+  /* 格位：一格装一条导航 */
+  .cell {
+    border-radius: 2px;
+    background-color: rgba(0, 0, 0, .18);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .32), inset 0 1px 3px rgba(0, 0, 0, .30);
+    transition: background-color .18s ease, box-shadow .18s ease;
+  }
+  .cell:hover { background-color: rgba(255, 255, 255, .075); }
+  .cell-on,
+  .cell-on:hover {
+    background-color: rgba(255, 255, 255, .13);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .17),
+      inset 2px 0 0 #a54c39,
+      0 1px 0 rgba(255, 255, 255, .07);
+  }
+
+  /* ================= 印品（纸） ================= */
+  .sheet {
+    border-radius: 3px;
+    background-color: #fbf8f2;
+    background-image:
+      radial-gradient(rgba(74, 74, 82, .035) .5px, transparent .5px),
+      linear-gradient(to bottom, #fbf8f2 0%, #f6f1e7 100%);
+    background-size: 4px 4px, 100% 100%;
+    box-shadow:
+      inset 0 0 0 1px rgba(74, 74, 82, .13),
+      inset 0 1px 0 rgba(255, 255, 255, .9),
+      0 1px 1px rgba(40, 38, 44, .05),
+      0 8px 18px -14px rgba(40, 38, 44, .45);
+  }
+
+  /* 纸上的压印凹痕（封面 / 代表帧） */
+  .deboss {
+    border-radius: 2px;
+    background-color: #efe8da;
+    background-image: linear-gradient(160deg, #ece4d3 0%, #f6f1e7 62%, #f0e9dc 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(74, 74, 82, .18),
+      inset 0 2px 6px rgba(74, 74, 82, .18);
+  }
+
+  /* 横排版框的行间细线 */
+  .rule-row { box-shadow: inset 0 -1px 0 rgba(74, 74, 82, .14); }
+
+  /* 铅条分隔线 */
+  .lead-rule {
+    background-image: linear-gradient(90deg, rgba(74, 74, 82, .34), rgba(74, 74, 82, .08));
+  }
+
+  /* 逐字排版的引导点 */
+  .leader {
+    background-image: radial-gradient(circle, rgba(74, 74, 82, .40) .5px, transparent .5px);
+    background-size: 5px 5px;
+    background-position: 0 bottom;
+    background-repeat: repeat-x;
+  }
+
+  /* 逐字排版：每行左右对齐 */
+  .set-type { text-align: justify; text-justify: inter-ideograph; }
+
+  /* ================= 控件 ================= */
+  .btn-ink {
+    border-radius: 2px;
+    background-image: linear-gradient(180deg, #a54c39 0%, #8a3a2a 55%, #75301f 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .28),
+      inset 0 -1px 0 rgba(0, 0, 0, .35),
+      0 1px 2px rgba(107, 43, 30, .35);
+  }
+  .btn-ink:hover { background-image: linear-gradient(180deg, #b15541 0%, #95402e 55%, #7e3523 100%); }
+  .btn-ink:active { box-shadow: inset 0 2px 5px rgba(0, 0, 0, .38); }
+
+  .btn-lead {
+    border-radius: 2px;
+    background-image: linear-gradient(180deg, #fdfbf7 0%, #f2ede3 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(74, 74, 82, .24),
+      inset 0 1px 0 rgba(255, 255, 255, .9),
+      0 1px 1px rgba(40, 38, 44, .06);
+  }
+  .btn-lead:hover {
+    background-image: linear-gradient(180deg, #ffffff 0%, #f7f3ea 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(74, 74, 82, .42),
+      inset 0 1px 0 rgba(255, 255, 255, .9),
+      0 1px 2px rgba(40, 38, 44, .10);
+  }
+  .btn-lead:active { box-shadow: inset 0 1px 3px rgba(74, 74, 82, .24); }
+
+  /* 输入槽：纸上的凹槽 */
+  .slot {
+    border-radius: 2px;
+    background-color: #fdfbf7;
+    box-shadow: inset 0 0 0 1px rgba(74, 74, 82, .24), inset 0 2px 4px rgba(74, 74, 82, .10);
+    transition: box-shadow .16s ease;
+  }
+  .slot:focus-within {
+    box-shadow:
+      inset 0 0 0 1px rgba(138, 58, 42, .55),
+      inset 0 2px 4px rgba(74, 74, 82, .10),
+      0 0 0 3px rgba(138, 58, 42, .12);
+  }
+
+  /* 检索命中：朱墨淡底 */
+  mark {
+    background: rgba(138, 58, 42, .16);
+    color: #6b2b1e;
+    padding: 0 2px;
+    border-radius: 1px;
+    font-weight: 600;
+  }
+}
+
+::selection { background: #e3c6bd; color: #22222a; }

@@ -1,0 +1,159 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+body { background: #eef1f6; color: #1e2233; }
+
+/* ============================================================
+   N4 · Bento × 折纸几何 —— 材质层
+   signature：① 切角几何 clip-path  ② 右上折角翻起 dog-ear
+              ③ 折痕线 + 受光/背光面  ④ 明度三阶 face / face-2 / face-3
+   规格：斜切 --cut 18px，折角 --ear 22px（hover 30px），
+        投影一律 filter: drop-shadow（跟随切角后的真实形状）
+   ============================================================ */
+
+.fold {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  filter: drop-shadow(0 2px 6px rgba(30, 34, 51, .16));
+  transition: transform .22s ease, filter .22s ease;
+}
+.fold-face {
+  position: relative;
+  flex: 1 1 auto;
+  --ear: 22px;
+  --cut: 18px;
+  transition: clip-path .22s ease;
+}
+
+/* ---------- ① 切角几何：每张卡切不同的角，拼出折纸拼贴 ---------- */
+.cut-tr   { clip-path: polygon(0 0, calc(100% - var(--ear)) 0, 100% var(--ear), 100% 100%, 0 100%); }
+.cut-tl   { clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut)); }
+.cut-bl   { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.cut-br   { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
+.cut-trbl { clip-path: polygon(0 0, calc(100% - var(--ear)) 0, 100% var(--ear), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.cut-tlbr { clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+
+/* ---------- ② 折角翻起：右上角露出纸的背面 ---------- */
+.dog-ear {
+  position: absolute; top: 0; right: 0; z-index: 2;
+  width: var(--ear); height: var(--ear);
+  background-color: #e6ebf4;
+  background-image:
+    linear-gradient(45deg, transparent 0 calc(50% - 1.8px), var(--ear-line, rgba(30, 34, 51, .18)) calc(50% - 1.8px) calc(50% - .4px), transparent calc(50% - .4px)),
+    linear-gradient(225deg, rgba(30, 34, 51, .10), rgba(30, 34, 51, 0) 62%);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  filter: drop-shadow(-1px 1px 1.5px rgba(30, 34, 51, .22));
+  transition: width .22s ease, height .22s ease;
+}
+.ear-mint   { background-color: #93e6d4; }
+.ear-peach  { background-color: #f8bda3; }
+.ear-accent { background-color: #5333d6; --ear-line: rgba(255, 255, 255, .55); }
+
+/* ---------- ③ 折痕线 + 受光面 / 背光面（透明度 ≤ .5） ---------- */
+.cr-h::before, .cr-d::before, .cr-d2::before, .cr-d2::after {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+}
+.cr-h::before {
+  background-image:
+    linear-gradient(to bottom, transparent calc(34% - .5px), rgba(213, 220, 232, .5) calc(34% - .5px) calc(34% + .5px), transparent calc(34% + .5px)),
+    linear-gradient(to bottom, rgba(230, 235, 244, 0) 34%, rgba(230, 235, 244, .5) 34%);
+}
+.cr-d::before {
+  background-image:
+    linear-gradient(112deg, transparent calc(44% - .5px), rgba(213, 220, 232, .5) calc(44% - .5px) calc(44% + .5px), transparent calc(44% + .5px)),
+    linear-gradient(112deg, rgba(230, 235, 244, 0) 44%, rgba(230, 235, 244, .5) 44%);
+}
+.cr-d2::before {
+  background-image:
+    linear-gradient(112deg, transparent calc(28% - .5px), rgba(213, 220, 232, .5) calc(28% - .5px) calc(28% + .5px), transparent calc(28% + .5px)),
+    linear-gradient(112deg, rgba(230, 235, 244, 0) 28%, rgba(230, 235, 244, .45) 28%);
+}
+.cr-d2::after {
+  background-image: linear-gradient(112deg, transparent calc(68% - .5px), rgba(213, 220, 232, .4) calc(68% - .5px) calc(68% + .5px), transparent calc(68% + .5px));
+}
+
+/* ---------- hover：整卡抬起 2px，折角变大 ---------- */
+.fold-hover { cursor: pointer; }
+.fold-hover:hover { transform: translateY(-2px); filter: drop-shadow(0 9px 18px rgba(30, 34, 51, .20)); }
+.fold-hover:hover .fold-face { --ear: 30px; }
+.fold-hover:active { transform: translateY(0); filter: drop-shadow(0 2px 6px rgba(30, 34, 51, .16)); }
+
+/* ---------- 按钮：同一套切角语言，9px 小斜切 ---------- */
+.btn-fold {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 0; cursor: pointer; font-weight: 600; letter-spacing: -.01em; white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  filter: drop-shadow(0 1px 2px rgba(30, 34, 51, .14));
+  transition: background-color .18s ease, color .18s ease, transform .18s ease, filter .18s ease;
+}
+.btn-fold:hover { transform: translateY(-1px); filter: drop-shadow(0 5px 10px rgba(30, 34, 51, .18)); }
+.btn-fold:active { transform: translateY(0); filter: drop-shadow(0 1px 2px rgba(30, 34, 51, .14)); }
+.btn-primary { background: #6c4bf4; color: #fff; }
+.btn-primary:hover { background: #5b39e2; }
+.btn-ghost { background: #e6ebf4; color: #1e2233; }
+.btn-ghost:hover { background: #d9e1ee; }
+
+/* ---------- 导航项：右侧斜切的折纸标签 ---------- */
+.nav-tab {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
+  transition: background-color .18s ease, color .18s ease;
+}
+
+/* ---------- 小标签 / 进度条 / 输入框：同语言的小切角 ---------- */
+.tag-cut { clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); }
+.bar-cut { clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+
+.field-fold {
+  border: 0; outline: none; background: #fff;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  box-shadow: inset 0 0 0 1px #d5dce8;
+  filter: drop-shadow(0 1px 2px rgba(30, 34, 51, .10));
+  transition: box-shadow .18s ease;
+}
+.field-fold:focus { box-shadow: inset 0 0 0 2px rgba(108, 75, 244, .45); }
+.field-fold::placeholder { color: #98a0b3; }
+
+/* ---------- 折纸方块标记：一格纸对折成两个明度不同的三角 ---------- */
+.foldmark { position: relative; display: inline-block; width: 12px; height: 12px; }
+.foldmark::before { content: ''; position: absolute; inset: 0; background: #6c4bf4; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.foldmark::after  { content: ''; position: absolute; inset: 0; background: #c3b4fb; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.foldmark-lg { width: 26px; height: 26px; }
+
+/* ---------- 侧栏：整张折过去的纸（背光面 + 右缘折痕） ---------- */
+.sidebar {
+  background-color: #e6ebf4;
+  background-image:
+    linear-gradient(to right, transparent calc(100% - 1px), #d5dce8 calc(100% - 1px)),
+    linear-gradient(158deg, rgba(255, 255, 255, 0) 58%, rgba(255, 255, 255, .5) 58%);
+}
+
+/* ---------- 折纸装饰件：三座折面山 + 一枚蜜桃角 ---------- */
+.fold-art { position: relative; width: 176px; height: 136px; }
+.fold-art .fa { position: absolute; display: block; }
+.fa-1 { left: 0; bottom: 0; width: 108px; height: 108px; background: #6c4bf4; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.fa-2 { left: 0; bottom: 0; width: 108px; height: 108px; background: #5333d6; clip-path: polygon(50% 0, 100% 100%, 50% 100%); }
+.fa-3 { left: 82px; bottom: 0; width: 94px; height: 80px; background: #b8f2e6; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.fa-4 { left: 82px; bottom: 0; width: 94px; height: 80px; background: #93e6d4; clip-path: polygon(50% 0, 100% 100%, 50% 100%); }
+.fa-5 { right: 4px; top: 2px; width: 46px; height: 46px; background: #ffd9c9; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.fa-6 { right: 4px; top: 2px; width: 46px; height: 46px; background: #f8bda3; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+
+/* ---------- 封面占位：一刀对折的斜面 ---------- */
+.cover-fold {
+  background-image:
+    linear-gradient(133deg, #f4f6fb 0 48%, #e6ebf4 48% 100%),
+    linear-gradient(133deg, transparent calc(48% - .5px), rgba(213, 220, 232, .5) calc(48% - .5px) calc(48% + .5px), transparent calc(48% + .5px));
+}
+
+/* ---------- 检索命中 / 选中 ---------- */
+mark {
+  background: #efeaff; color: #5333d6; font-weight: 600; padding: 0 3px;
+  box-shadow: inset 0 -2px 0 #c3b4fb;
+}
+::selection { background: #d8cffc; color: #1e2233; }
+
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: #eef1f6; }
+::-webkit-scrollbar-thumb { background: #d5dce8; border: 3px solid #eef1f6; border-radius: 6px; }

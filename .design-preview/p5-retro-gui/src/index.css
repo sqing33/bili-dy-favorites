@@ -1,0 +1,305 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+
+/* ============================================================
+   P5 · Bento × 早期 Macintosh GUI（System 1）
+   浅灰单色 + 1bit 抖动，层次全靠斜面 / 网点 / 黑边
+   ============================================================ */
+
+:root {
+  --face: #d4d0c8;
+  --hi: #ffffff;
+  --lo: #808080;
+  --ink: #000000;
+  --sel: #000080;
+}
+
+/* ===== signature 3：桌面 = 1bit 50% 抖动网点 ===== */
+body {
+  color: #000;
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #000 25%, transparent 25% 75%, #000 75%),
+    linear-gradient(45deg, #000 25%, transparent 25% 75%, #000 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 2px 2px;
+  background-attachment: fixed;
+}
+
+/* ===== signature 1：立体斜面（上左 2px 白 / 下右 2px 黑，按下反转）=====
+   用绝对定位的 ::after 覆盖层画，保证永远压在子元素之上。      */
+.bev, .bev-in, .win { position: relative; border: 1px solid #000; }
+.bev::after, .bev-in::after, .win::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.bev::after, .win::after { box-shadow: inset 2px 2px 0 0 #fff, inset -2px -2px 0 0 #000; }
+.bev-in::after { box-shadow: inset 2px 2px 0 0 #000, inset -2px -2px 0 0 #fff; }
+.bev, .win { background: #d4d0c8; }
+.bev-in { background: #fff; }
+.bev-dark { background: #000; color: #d4d0c8; }
+.win { padding: 2px; }
+.bev.absolute, .bev-in.absolute, .win.absolute { position: absolute; }
+.bev.sticky, .bev-in.sticky, .win.sticky { position: sticky; }
+
+/* 替换元素（input）没有 ::after，直接用 inset 阴影 */
+.field {
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: inset 2px 2px 0 0 #000, inset -2px -2px 0 0 #fff;
+  outline: none;
+  color: #000;
+}
+
+/* ===== signature 2：标题栏条纹 + 12px 关闭方块 =====
+   窗口「未激活」时条纹隐藏；hover / .win-on 时条纹浮现 —— 经典 Mac 激活态。
+   一律用直接子选择器，避免大窗口 hover 连带激活内部所有小窗口。   */
+.tbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 20px;
+  padding: 0 3px;
+  border-bottom: 1px solid #000;
+  background: #d4d0c8;
+}
+.tstripes {
+  flex: 1 1 0;
+  min-width: 4px;
+  height: 100%;
+  opacity: 0;
+  background-image: repeating-linear-gradient(180deg, #000 0 1px, transparent 1px 3px);
+  background-position: 0 4px;
+  transition: opacity .12s steps(2, end);
+}
+.tplate {
+  flex: none;
+  max-width: 62%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 7px;
+  background: #d4d0c8;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .02em;
+  color: #000;
+}
+.tbox {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #d4d0c8;
+  border: 1px solid #000;
+  box-shadow: inset 1px 1px 0 0 #fff, inset -1px -1px 0 0 #000;
+  opacity: 0;
+  transition: opacity .12s steps(2, end);
+}
+.tbox-zoom { align-items: flex-start; justify-content: flex-start; padding: 1px; }
+.win:hover > .tbar > .tstripes,
+.win-on > .tbar > .tstripes,
+.win:hover > .tbar > .tbox,
+.win-on > .tbar > .tbox { opacity: 1; }
+/* 可点窗口：hover 时标题牌反白 */
+.win-act:hover > .tbar > .tplate { background: #000; color: #d4d0c8; }
+
+/* ===== signature 3：1bit 抖动图案 ===== */
+.dither {
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #000 25%, transparent 25% 75%, #000 75%),
+    linear-gradient(45deg, #000 25%, transparent 25% 75%, #000 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 2px 2px;
+}
+.dither-fine { background-size: 2px 2px; background-position: 0 0, 1px 1px; }
+.dither-25 {
+  background-color: #fff;
+  background-image: radial-gradient(#000 0.6px, transparent 0.6px);
+  background-size: 2px 2px;
+}
+.dither-face { background-color: #d4d0c8; }
+
+/* ===== 菜单栏 ===== */
+.menubar {
+  display: flex;
+  align-items: stretch;
+  height: 26px;
+  background: #d4d0c8;
+  border-bottom: 1px solid #000;
+}
+.mitem {
+  display: flex;
+  align-items: center;
+  padding: 0 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: #000;
+  background: transparent;
+  cursor: pointer;
+}
+.mitem:hover, .mitem-on { background: #000; color: #d4d0c8; }
+
+/* ===== 侧栏导航行 ===== */
+.navrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #000;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.navrow:hover { background: #fff; border-color: #000; box-shadow: inset 1px 1px 0 0 #fff, inset -1px -1px 0 0 #808080; }
+.navrow-on, .navrow-on:hover { background: #000080; border-color: #000; color: #fff; box-shadow: none; }
+
+/* ===== 按钮 ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #d4d0c8;
+  color: #000;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn-in { display: inline-flex; align-items: center; gap: 6px; }
+.btn-md { padding: 6px 14px; font-size: 12.5px; }
+.btn-sm { padding: 4px 11px; font-size: 11.5px; }
+.btn:active::after { box-shadow: inset 2px 2px 0 0 #000, inset -2px -2px 0 0 #fff; }
+.btn:active .btn-in { transform: translate(1px, 1px); }
+.btn:focus-visible { outline: 1px dotted #000; outline-offset: 3px; }
+/* 经典「默认按钮」：外圈 3px 黑环 */
+.btn-default { outline: 3px solid #000; outline-offset: 2px; }
+.btn-default:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+
+/* ===== 经典复选框 ===== */
+.chk {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: inset 1px 1px 0 0 #000, inset -1px -1px 0 0 #fff;
+  color: #000;
+}
+.chk-on { background: #000080; color: #fff; }
+
+/* ===== 进度条 / 滑杆 ===== */
+.prog {
+  position: relative;
+  height: 12px;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: inset 1px 1px 0 0 #000, inset -1px -1px 0 0 #fff;
+  overflow: hidden;
+}
+.prog-fill { position: absolute; top: 1px; bottom: 1px; left: 1px; background: #000; }
+.prog-march {
+  background-color: #fff;
+  background-image: repeating-linear-gradient(90deg, #000 0 2px, #fff 2px 4px);
+  background-size: 4px 100%;
+}
+.prog-void {
+  position: absolute;
+  inset: 1px;
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #000 25%, transparent 25% 75%, #000 75%),
+    linear-gradient(45deg, #000 25%, transparent 25% 75%, #000 75%);
+  background-size: 2px 2px;
+  background-position: 0 0, 1px 1px;
+}
+.sld {
+  position: relative;
+  flex: 1 1 0;
+  height: 10px;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: inset 1px 1px 0 0 #000, inset -1px -1px 0 0 #fff;
+}
+.sld-thumb {
+  position: absolute;
+  top: -3px;
+  width: 12px;
+  height: 14px;
+  background: #d4d0c8;
+  border: 1px solid #000;
+  box-shadow: inset 1px 1px 0 0 #fff, inset -1px -1px 0 0 #000;
+}
+
+/* ===== 1bit 状态标记 ===== */
+.mark-box {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  background: #d4d0c8;
+  border: 1px solid #000;
+  box-shadow: inset 1px 1px 0 0 #fff, inset -1px -1px 0 0 #000;
+  color: #000;
+}
+.mark-run {
+  background-color: #d4d0c8;
+  background-image: repeating-linear-gradient(90deg, #000 0 2px, #d4d0c8 2px 4px);
+  background-size: 4px 100%;
+  animation: march .55s linear infinite;
+}
+@keyframes march { from { background-position-x: 0; } to { background-position-x: 4px; } }
+
+/* ===== 列表行：hover 整行反白 / 选中蓝底白字 ===== */
+.lrow { cursor: pointer; color: #000; }
+.lrow:hover { background: #000; color: #d4d0c8; }
+.lrow-sel, .lrow-sel:hover { background: #000080; color: #fff; }
+
+/* ===== 检索命中 ===== */
+mark {
+  background: #fff;
+  color: #000;
+  padding: 0 3px;
+  box-shadow: inset 0 0 0 1px #000;
+}
+
+::selection { background: #000080; color: #fff; }
+
+/* ===== 经典滚动条 ===== */
+::-webkit-scrollbar { width: 15px; height: 15px; }
+::-webkit-scrollbar-track {
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #000 25%, transparent 25% 75%, #000 75%),
+    linear-gradient(45deg, #000 25%, transparent 25% 75%, #000 75%);
+  background-size: 2px 2px;
+  background-position: 0 0, 1px 1px;
+  border-left: 1px solid #000;
+}
+::-webkit-scrollbar-thumb {
+  background: #d4d0c8;
+  border: 1px solid #000;
+  box-shadow: inset 1px 1px 0 0 #fff, inset -1px -1px 0 0 #000;
+}
+::-webkit-scrollbar-thumb:hover { background: #e6e2da; }
+::-webkit-scrollbar-button { display: none; }

@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+
+/* 背景：三团柔光 + 细网格，浅色 */
+body {
+  color: #141326;
+  background-color: #f6f5fb;
+  background-image:
+    radial-gradient(680px 420px at 8% -4%, rgba(139,92,246,.22), transparent 62%),
+    radial-gradient(760px 480px at 96% 2%, rgba(56,189,248,.18), transparent 60%),
+    radial-gradient(720px 520px at 62% 104%, rgba(244,114,182,.14), transparent 62%),
+    linear-gradient(#f8f7fc, #f4f3fa);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* 细网格叠加，让玻璃有东西可折射 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(20,19,38,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20,19,38,.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 25%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 25%, transparent 78%);
+}
+
+/* 玻璃面板 */
+.glass {
+  background: linear-gradient(160deg, rgba(255,255,255,.82), rgba(255,255,255,.58));
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid rgba(255,255,255,.9);
+  box-shadow: 0 1px 1px rgba(255,255,255,.7) inset, 0 1px 2px rgba(20,19,38,.04), 0 16px 40px -24px rgba(20,19,38,.3);
+  border-radius: 16px;
+}
+.glass-strong {
+  background: linear-gradient(160deg, rgba(255,255,255,.94), rgba(255,255,255,.8));
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  border: 1px solid rgba(255,255,255,.95);
+  box-shadow: 0 1px 1px rgba(255,255,255,.8) inset, 0 1px 3px rgba(20,19,38,.05), 0 20px 48px -28px rgba(20,19,38,.34);
+  border-radius: 16px;
+}
+
+/* 顶部一道高光边 */
+.glass-edge { position: relative; }
+.glass-edge::after {
+  content: '';
+  position: absolute;
+  left: 14px; right: 14px; top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent);
+}
+
+mark { background: rgba(139,92,246,.2); color: #141326; padding: 0 2px; border-radius: 3px; }
+::selection { background: rgba(139,92,246,.2); }

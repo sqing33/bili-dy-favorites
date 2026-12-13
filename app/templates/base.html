@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}收藏夹知识库{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css?v={{ asset_version }}">
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+{%- import "_ui.html" as ui %}
+
+{#- ============ 内联图标 sprite（lucide 几何，无外部依赖） ============ -#}
+<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="i-layout-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-message-square" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+  <symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+  <symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
+
+<div class="shell">
+  {#- 侧栏与正文之间：手绘竖线（装订线），贯穿整本笔记 -#}
+  <span class="side-binding" aria-hidden="true">
+    <svg viewBox="0 0 8 600" preserveAspectRatio="none">
+      <path d="M4 0 C 2.6 90, 5.4 180, 4 270 S 2.8 450, 4 600" fill="none" stroke="#2f2f2f" stroke-width="1.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    </svg>
+  </span>
+
+  <aside class="side">
+    <a class="brand" href="/">
+      <span class="brand-mark">{{ ui.frame('b') }}<span class="brand-lines"><i></i><i></i><i></i></span></span>
+      <span class="brand-name">收藏夹知识库</span>
+    </a>
+
+    <nav class="nav">
+      {%- set nav = [('index', '总览', 'layout-dashboard', '/'),
+                     ('items', '条目', 'list', '/items'),
+                     ('search', '检索', 'search', '/search'),
+                     ('ask', '问答', 'message-square', '/ask'),
+                     ('overview', '归纳', 'layers', '/overview'),
+                     ('collect', '采集', 'download', '/collect'),
+                     ('tasks', '任务', 'refresh-cw', '/tasks')] %}
+      {%- for key, label, ic, href in nav %}
+      <a class="nav-item{{ ' on' if page == key }}" href="{{ href }}" title="{{ label }}" aria-label="{{ label }}">
+        {{ ui.icon(ic) }}
+        <span class="nav-label"><span aria-hidden="true" class="nav-mk{{ ' on' if page == key }}"></span><span class="nav-txt">{{ label }}</span></span>
+      </a>
+      {%- endfor %}
+    </nav>
+
+    <div class="side-foot">
+      <div class="sheet side-card" style="--rot:-0.6deg">
+        {{ ui.frame('c') }}
+        {{ ui.tape_strip('y') }}
+        <div class="l1" id="side-count">收藏夹知识库</div>
+        <div class="l2">网关 <span class="dot-live"></span><span>在线</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="animate-popin">
+      {%- block content %}{% endblock %}
+    </div>
+
+    <footer class="statusbar">
+      <div class="statusbar-rule">{{ ui.rule() }}</div>
+      <span class="hand">收藏夹知识库</span>
+      <span class="sb-mid">·</span>
+      <span>答案只依据你的收藏</span>
+      <span class="sb-right"><span class="dot-live"></span><span>在线</span></span>
+    </footer>
+  </main>
+</div>
+
+<script>
+/* ---------- §12.5 X-CSRF-Token 双提交 ----------
+   bdf_csrf 是非 HttpOnly cookie，页面读出来回填到写请求头。
+   loopback 整段被中间件跳过，带上也没有副作用。 */
+window.bdfCsrf = function () {
+  var m = document.cookie.match(/(?:^|;\s*)bdf_csrf=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+};
+document.body.addEventListener('htmx:configRequest', function (e) {
+  var t = window.bdfCsrf();
+  if (t) e.detail.headers['X-CSRF-Token'] = t;
+});
+
+/* 按钮失败时短暂显示状态码，不打断页面 */
+window.bdfFlash = function (el, text) {
+  if (!el) return;
+  var old = el.textContent;
+  el.textContent = text;
+  setTimeout(function () { el.textContent = old; }, 1800);
+};
+
+/* 需要 JSON body 的写接口（htmx 默认发表单编码，用不了） */
+window.bdfPost = function (url, body, el) {
+  var headers = { 'Content-Type': 'application/json' };
+  var t = window.bdfCsrf();
+  if (t) headers['X-CSRF-Token'] = t;
+  fetch(url, { method: 'POST', headers: headers, body: JSON.stringify(body || {}) })
+    .then(function (r) {
+      if (r.ok) { window.location.reload(); return; }
+      window.bdfFlash(el, '失败 ' + r.status);
+    })
+    .catch(function () { window.bdfFlash(el, '网络错误'); });
+};
+
+/* hx-swap="none" 的写操作：成功才刷新，失败把状态码闪在按钮上 */
+document.body.addEventListener('htmx:afterRequest', function (e) {
+  var d = e.detail || {};
+  var el = d.elt;
+  if (!el || !el.getAttribute || el.getAttribute('hx-swap') !== 'none') return;
+  if (d.successful) { window.location.reload(); return; }
+  window.bdfFlash(el, '失败 ' + (d.xhr ? d.xhr.status : ''));
+});
+
+/* 渐进增强：把侧栏计数换成真实数据；接口不可用时保留静态文案。 */
+document.addEventListener('DOMContentLoaded', function () {
+  fetch('/api/v1/status/summary').then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (!d || !d.items) return;
+      var el = document.getElementById('side-count');
+      if (el) el.textContent = d.items.total + ' 条 · 收藏夹知识库';
+    }).catch(function () {});
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   Y3 · 木刻版画
+   白底黑线 + 刀味切角 + 排线。与碑刻拓片（黑底白字）底色相反。
+   ============================================================ */
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: #f2eee4;
+  color: #16120f;
+  /* 纸纤维：极淡的横向刀纹 + 颗粒，不抢黑线 */
+  background-image:
+    repeating-linear-gradient(92deg, rgba(22, 18, 15, .022) 0 1px, transparent 1px 13px),
+    radial-gradient(circle at 22% 34%, rgba(22, 18, 15, .05) 0 .6px, transparent 1.3px),
+    radial-gradient(circle at 71% 68%, rgba(22, 18, 15, .04) 0 .5px, transparent 1.2px);
+  background-size: 13px 100%, 67px 59px, 97px 83px;
+}
+
+::selection {
+  background: #b23a2a;
+  color: #fbfaf6;
+}
+
+:focus-visible {
+  outline: 2px solid #b23a2a;
+  outline-offset: 2px;
+}
+
+/* 检索命中：朱红套色标记，像盖上去的一小块色版 */
+mark {
+  background: transparent;
+  color: #b23a2a;
+  font-weight: 600;
+  box-shadow: inset 0 -6px 0 #f2d9d4;
+}
+
+@layer components {
+
+  /* ---------- 刀刻斜切角：四角不对称的小切角 ---------- */
+  /* --cut 由 .wb-a/.wb-b/.wb-c/.wb-d 给出，plate 与 face 共用同一形状 */
+  .wb-a { --cut: polygon(14px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 11px), calc(100% - 11px) 100%, 5px 100%, 0 calc(100% - 5px), 0 14px); }
+  .wb-b { --cut: polygon(6px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 10px 100%, 0 calc(100% - 10px), 0 6px); }
+  .wb-c { --cut: polygon(10px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 4px 100%, 0 calc(100% - 4px), 0 10px); }
+  .wb-d { --cut: polygon(5px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 13px 100%, 0 calc(100% - 13px), 0 5px); }
+
+  /* ---------- 压印错位投影 + 刀刻轮廓线 ----------
+     drop-shadow 走元素 alpha 通道，所以轮廓线会精确沿着刀形轮廓走，
+     普通 border 跟着方框走，削不出切角。
+     注意：CSS 里 filter 先于 clip-path 生效，所以 clip 必须放在内层，
+     外层只留 filter —— 否则投影会先按方框生成再被切掉，线就没了。
+     两层：外圈 4 向 1.2px 黑 = 刀刻墨线（约 2px）；右下 3px 淡墨 = 压印错位。
+     用 4 向而不是 8 向：叠加会让线宽翻倍，2px 才像刻刀而不是马克笔。 */
+  .wb {
+    filter:
+      drop-shadow(1.2px 0 0 #16120f) drop-shadow(-1.2px 0 0 #16120f)
+      drop-shadow(0 1.2px 0 #16120f) drop-shadow(0 -1.2px 0 #16120f)
+      drop-shadow(3px 3px 0 rgba(22, 18, 15, .15));
+  }
+
+  /* 纸面：白底 + 刀口（clip 在内层，配合外层 .wb 的投影描边） */
+  .wb-face {
+    background-color: #fbfaf6;
+    clip-path: var(--cut);
+  }
+
+  /* ---------- 排线：45° 平行线，只铺装饰区/标题带 ---------- */
+  .wb-hatch {
+    background-image: repeating-linear-gradient(45deg, rgba(22, 18, 15, .17) 0 1px, transparent 1px 6px);
+  }
+  .wb-hatch-fine {
+    background-image: repeating-linear-gradient(45deg, rgba(22, 18, 15, .13) 0 1px, transparent 1px 4px);
+  }
+  .wb-hatch-rev {
+    background-image: repeating-linear-gradient(-45deg, rgba(22, 18, 15, .17) 0 1px, transparent 1px 6px);
+  }
+  /* 交叉排线：暗部用，两组叠出网格 */
+  .wb-hatch-cross {
+    background-image:
+      repeating-linear-gradient(45deg, rgba(22, 18, 15, .16) 0 1px, transparent 1px 6px),
+      repeating-linear-gradient(-45deg, rgba(22, 18, 15, .16) 0 1px, transparent 1px 6px);
+  }
+  /* 反白排线：铺在黑底上 */
+  .wb-hatch-inv {
+    background-image: repeating-linear-gradient(45deg, rgba(251, 250, 246, .14) 0 1px, transparent 1px 7px);
+  }
+
+  /* ---------- 反白块标题带：黑底白字 + 排线，阴刻 ---------- */
+  /* clip-path: var(--cut) —— 没给刀口类时 --cut 未定义，回落成 none */
+  .wb-band {
+    background-color: #16120f;
+    background-image: repeating-linear-gradient(45deg, rgba(251, 250, 246, .13) 0 1px, transparent 1px 7px);
+    color: #fbfaf6;
+    clip-path: var(--cut);
+  }
+  /* 套色版标题带：色底 + 反白排线 */
+  .wb-band-shu { background-color: #b23a2a; background-image: repeating-linear-gradient(45deg, rgba(251, 250, 246, .16) 0 1px, transparent 1px 7px); color: #fbfaf6; }
+  .wb-band-dian { background-color: #2e4a6b; background-image: repeating-linear-gradient(45deg, rgba(251, 250, 246, .16) 0 1px, transparent 1px 7px); color: #fbfaf6; }
+  .wb-band-teng { background-color: #b8891f; background-image: repeating-linear-gradient(45deg, rgba(22, 18, 15, .18) 0 1px, transparent 1px 7px); color: #16120f; }
+
+  /* 粗黑线：版画的分割刀线 */
+  .wb-rule { background-color: #16120f; }
+  .wb-rule-shu { background-color: #b23a2a; }
+  .wb-rule-dian { background-color: #2e4a6b; }
+  .wb-rule-teng { background-color: #b8891f; }
+
+  /* 阴刻小标签：黑底白字，无圆角 */
+  .wb-tag {
+    background-color: #16120f;
+    color: #fbfaf6;
+  }
+  /* 阳刻小标签：白底 + 1px 墨框 */
+  .wb-tag-out {
+    background-color: #fbfaf6;
+    color: #3d3630;
+    box-shadow: inset 0 0 0 1px rgba(22, 18, 15, .28);
+  }
+}

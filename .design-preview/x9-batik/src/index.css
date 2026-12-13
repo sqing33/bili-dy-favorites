@@ -1,0 +1,322 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   X9 · 靛蓝蜡染 INDIGO BATIK
+   ------------------------------------------------------------
+   深靛底 / 蜡白防染线 / 褪色靛 / 极小面积姜黄点
+   signature：
+     ① 蜡裂纹 —— 细白不规则裂纹，铺在靛蓝布面上
+     ② 重复母题 —— 花 / 鸟 / 波浪 / 点阵，内联 SVG 平铺
+     ③ 白色防染描边 + 手工感边缘（不规则圆角、手绘蜡线）
+   ============================================================ */
+
+@layer base {
+  :root {
+    --bt-crack: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280' viewBox='0 0 280 280'%3E%3Cg fill='none' stroke='%23f2ede0' stroke-width='0.6' stroke-linecap='round' opacity='0.18'%3E%3Cpath d='M14 38l12 7 9-5 11 10 7-3'/%3E%3Cpath d='M108 10l6 12 12 2 4 10'/%3E%3Cpath d='M206 24l-10 12 6 9-4 10'/%3E%3Cpath d='M34 128l11 6 4 13 10 4'/%3E%3Cpath d='M126 102l9 9-4 12 12 7'/%3E%3Cpath d='M232 118l-9 10 5 12-8 7'/%3E%3Cpath d='M66 208l10 8 12-3 6 10'/%3E%3Cpath d='M164 188l11 5 6 10-3 9'/%3E%3Cpath d='M250 226l-12 6 2 12'/%3E%3Cpath d='M10 78l11 2 5 9'/%3E%3Cpath d='M158 58l-6 11 8 9'/%3E%3Cpath d='M86 66l13-4 7 7'/%3E%3Cpath d='M18 252l9-10 12 2'/%3E%3Cpath d='M190 252l-4-10 8-8'/%3E%3C/g%3E%3Cg fill='none' stroke='%23f2ede0' stroke-width='0.35' stroke-linecap='round' opacity='0.1'%3E%3Cpath d='M54 22l3 15 12 4'/%3E%3Cpath d='M140 136l-8 9 3 9'/%3E%3Cpath d='M184 92l11 3 4 13'/%3E%3Cpath d='M28 176l8 5 3 12'/%3E%3Cpath d='M118 230l8-9 12 2'/%3E%3Cpath d='M262 64l-7 10 4 8'/%3E%3C/g%3E%3C/svg%3E");
+    --bt-crack-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%2314213d' stroke-width='0.5' stroke-linecap='round' opacity='0.1'%3E%3Cpath d='M12 30l10 6 8-4 9 9 6-2'/%3E%3Cpath d='M88 8l5 10 10 2 3 9'/%3E%3Cpath d='M176 20l-8 10 5 8-3 8'/%3E%3Cpath d='M30 110l9 5 3 11 8 3'/%3E%3Cpath d='M108 88l8 8-3 10 10 6'/%3E%3Cpath d='M198 100l-8 9 4 10-6 6'/%3E%3Cpath d='M56 180l9 7 10-3 5 9'/%3E%3Cpath d='M140 162l9 4 5 9-3 8'/%3E%3Cpath d='M214 194l-10 5 2 10'/%3E%3C/g%3E%3C/svg%3E");
+    --bt-flower: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23f2ede0' stroke-width='1' opacity='0.34'%3E%3Cg transform='translate(60 60)'%3E%3Cpath d='M0-31C8-25 8-14 0-9C-8-14-8-25 0-31Z'/%3E%3Cpath d='M0-31C8-25 8-14 0-9C-8-14-8-25 0-31Z' transform='rotate(45)'/%3E%3Cpath d='M0-31C8-25 8-14 0-9C-8-14-8-25 0-31Z' transform='rotate(90)'/%3E%3Cpath d='M0-31C8-25 8-14 0-9C-8-14-8-25 0-31Z' transform='rotate(135)'/%3E%3Ccircle r='6'/%3E%3Ccircle r='1.5' fill='%23f2ede0' stroke='none'/%3E%3C/g%3E%3Cpath d='M60 0v7M60 113v7M0 60h7M113 60h7'/%3E%3Ccircle cx='0' cy='0' r='1.4' fill='%23f2ede0' stroke='none'/%3E%3Ccircle cx='120' cy='0' r='1.4' fill='%23f2ede0' stroke='none'/%3E%3Ccircle cx='0' cy='120' r='1.4' fill='%23f2ede0' stroke='none'/%3E%3Ccircle cx='120' cy='120' r='1.4' fill='%23f2ede0' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+    --bt-bird: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%23f2ede0' stroke-width='1.2' opacity='0.34'%3E%3Cpath d='M30 70C46 54 66 50 82 56C92 60 100 68 104 76C94 84 80 88 66 84C52 80 38 76 30 70Z'/%3E%3Cpath d='M44 68C50 46 68 32 90 28C86 46 74 60 58 68'/%3E%3Cpath d='M48 74C58 92 74 104 94 108C88 92 76 80 60 74'/%3E%3Cpath d='M30 70C20 64 10 62 0 64C8 72 18 76 28 76'/%3E%3Cpath d='M104 76l12-6-4 10z'/%3E%3Ccircle cx='101' cy='74' r='1.6' fill='%23f2ede0' stroke='none'/%3E%3C/g%3E%3Cg fill='%23f2ede0' opacity='0.32'%3E%3Ccircle cx='8' cy='8' r='1.4'/%3E%3Ccircle cx='132' cy='18' r='1.4'/%3E%3Ccircle cx='16' cy='126' r='1.4'/%3E%3Ccircle cx='124' cy='124' r='1.4'/%3E%3C/g%3E%3C/svg%3E");
+    --bt-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='48' viewBox='0 0 96 48'%3E%3Cg fill='none' stroke='%23f2ede0' stroke-width='1.1' opacity='0.32'%3E%3Cpath d='M0 14C12-2 36-2 48 14S84 30 96 14'/%3E%3Cpath d='M0 32C12 16 36 16 48 32S84 48 96 32'/%3E%3Cpath d='M0 50C12 34 36 34 48 50S84 66 96 50'/%3E%3C/g%3E%3Cg fill='%23f2ede0' opacity='0.28'%3E%3Ccircle cx='12' cy='8' r='1.2'/%3E%3Ccircle cx='36' cy='24' r='1.2'/%3E%3Ccircle cx='60' cy='8' r='1.2'/%3E%3Ccircle cx='84' cy='24' r='1.2'/%3E%3C/g%3E%3C/svg%3E");
+    --bt-bandmotif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16' viewBox='0 0 32 16'%3E%3Cg fill='none' stroke='%23f2ede0' stroke-width='0.9' opacity='0.55'%3E%3Cpath d='M8 3l5 5-5 5-5-5z'/%3E%3Cpath d='M24 3l5 5-5 5-5-5z'/%3E%3C/g%3E%3Cg fill='%23f2ede0' opacity='0.55'%3E%3Ccircle cx='16' cy='8' r='1.2'/%3E%3Ccircle cx='0' cy='8' r='0.8'/%3E%3Ccircle cx='32' cy='8' r='0.8'/%3E%3C/g%3E%3C/svg%3E");
+    --bt-dot-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%2314213d' stroke-width='0.7' opacity='0.16'%3E%3Cpath d='M10 5l2.5 2.5L10 10 7.5 7.5z'/%3E%3C/g%3E%3Cg fill='%2314213d' opacity='0.14'%3E%3Ccircle cx='2' cy='16' r='0.9'/%3E%3Ccircle cx='18' cy='16' r='0.9'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+    background-color: #0d1730;
+    color: #d9d3c5;
+    background-image:
+      var(--bt-crack),
+      radial-gradient(1000px 640px at 82% -8%, rgba(45, 74, 117, .5), transparent 66%),
+      radial-gradient(820px 560px at -12% 108%, rgba(110, 134, 168, .15), transparent 70%),
+      linear-gradient(180deg, #0e1934 0%, #0b152b 58%, #0d1730 100%);
+    background-size: 320px 320px, auto, auto, auto;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+    background-attachment: fixed;
+  }
+
+  ::selection { background: #f2ede0; color: #14213d; }
+
+  mark {
+    background: #f2ede0;
+    color: #14213d;
+    padding: 0 2px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(20, 33, 61, .16);
+  }
+}
+
+@layer components {
+  /* ---------- 靛蓝布片卡片 ---------- */
+  .bt-card,
+  .bt-cloth {
+    border-radius: 16px 14px 15px 13px / 14px 16px 13px 15px;
+    background-color: #1b2f52;
+    background-image:
+      var(--bt-crack),
+      radial-gradient(120% 90% at 12% 0%, rgba(110, 134, 168, .16), transparent 58%),
+      radial-gradient(90% 80% at 100% 100%, rgba(8, 16, 34, .48), transparent 62%),
+      linear-gradient(162deg, rgba(38, 64, 106, .55) 0%, rgba(27, 47, 82, .4) 52%, rgba(13, 23, 48, .6) 100%);
+    background-size: 300px 300px, auto, auto, auto;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+    box-shadow:
+      inset 0 0 0 1px rgba(242, 237, 224, .22),
+      inset 0 0 0 4px rgba(242, 237, 224, .04),
+      inset 0 1px 0 rgba(242, 237, 224, .08),
+      0 18px 36px -28px rgba(0, 0, 0, .9);
+    transition: transform .35s cubic-bezier(.2, .7, .25, 1), box-shadow .35s ease;
+  }
+
+  .bt-cloth {
+    background-image:
+      var(--bt-crack),
+      var(--bt-motif, none),
+      radial-gradient(120% 90% at 12% 0%, rgba(110, 134, 168, .16), transparent 58%),
+      radial-gradient(90% 80% at 100% 100%, rgba(8, 16, 34, .48), transparent 62%),
+      linear-gradient(162deg, rgba(38, 64, 106, .55) 0%, rgba(27, 47, 82, .4) 52%, rgba(13, 23, 48, .6) 100%);
+    background-size: 300px 300px, var(--bt-motif-size, 120px 120px), auto, auto, auto;
+    background-position: 0 0, var(--bt-motif-pos, 0 0), center, center, center;
+    background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat;
+  }
+
+  .bt-cloth-flower { --bt-motif: var(--bt-flower); --bt-motif-size: 132px 132px; --bt-motif-pos: 92% -18px; }
+  .bt-cloth-bird { --bt-motif: var(--bt-bird); --bt-motif-size: 156px 156px; --bt-motif-pos: 96% 8px; }
+  .bt-cloth-wave { --bt-motif: var(--bt-wave); --bt-motif-size: 96px 48px; --bt-motif-pos: 0 0; }
+
+  .bt-hover:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 1px rgba(242, 237, 224, .34),
+      inset 0 0 0 4px rgba(242, 237, 224, .05),
+      inset 0 1px 0 rgba(242, 237, 224, .12),
+      0 26px 44px -30px rgba(0, 0, 0, .95);
+  }
+  .bt-hover:active { transform: translateY(0) scale(.997); }
+
+  /* ---------- 白色母题边 ---------- */
+  .bt-band {
+    border-radius: 3px 5px 4px 5px;
+    background-color: rgba(242, 237, 224, .05);
+    background-image: var(--bt-bandmotif);
+    background-size: 32px 16px;
+    background-position: center;
+    box-shadow: inset 0 1px 0 rgba(242, 237, 224, .18), inset 0 -1px 0 rgba(242, 237, 224, .12);
+  }
+
+  /* ---------- 小布签 ---------- */
+  .bt-tag {
+    border-radius: 3px 6px 4px 6px;
+    color: #14213d;
+    background-color: #ece5d6;
+    background-image:
+      var(--bt-dot-ink),
+      linear-gradient(180deg, rgba(255, 255, 255, .4), rgba(20, 33, 61, .06));
+    background-size: 20px 20px, auto;
+    background-repeat: repeat, no-repeat;
+    box-shadow:
+      inset 0 0 0 1px rgba(20, 33, 61, .22),
+      inset 0 0 0 2px rgba(242, 237, 224, .4);
+  }
+
+  /* ---------- 蜡白布 ---------- */
+  .bt-wax {
+    border-radius: 12px 10px 13px 11px / 11px 13px 10px 12px;
+    color: #14213d;
+    background-color: #eee7d8;
+    background-image:
+      var(--bt-crack-ink),
+      var(--bt-dot-ink),
+      radial-gradient(90% 80% at 0% 0%, rgba(110, 134, 168, .18), transparent 60%),
+      linear-gradient(165deg, rgba(255, 252, 244, .55), rgba(214, 205, 187, .5));
+    background-size: 260px 260px, 20px 20px, auto, auto;
+    background-repeat: repeat, repeat, no-repeat, no-repeat;
+    box-shadow:
+      inset 0 0 0 1px rgba(20, 33, 61, .28),
+      inset 0 0 0 4px rgba(20, 33, 61, .04),
+      0 14px 26px -22px rgba(0, 0, 0, .8);
+  }
+
+  /* ---------- 防染白圈 ---------- */
+  .bt-ring {
+    border-radius: 51% 49% 52% 48% / 49% 52% 48% 51%;
+    background-color: rgba(20, 33, 61, .45);
+    color: #f2ede0;
+    box-shadow:
+      inset 0 0 0 1.5px rgba(242, 237, 224, .78),
+      inset 0 0 0 3px rgba(242, 237, 224, .07);
+  }
+
+  /* ---------- 侧栏：深靛布 ---------- */
+  .bt-side {
+    background-color: #0f1c36;
+    background-image:
+      var(--bt-crack),
+      radial-gradient(260px 480px at 10% 0%, rgba(45, 74, 117, .45), transparent 70%),
+      linear-gradient(180deg, rgba(20, 33, 61, .6), rgba(10, 18, 36, .92));
+    background-size: 300px 300px, auto, auto;
+    background-repeat: repeat, no-repeat, no-repeat;
+    box-shadow: inset -1px 0 0 rgba(242, 237, 224, .08);
+  }
+
+  /* ---------- hero 左侧压布罩 ---------- */
+  .bt-hero-veil {
+    background: linear-gradient(90deg,
+      #192b4b 0%,
+      rgba(25, 43, 75, .97) 30%,
+      rgba(25, 43, 75, .82) 46%,
+      rgba(25, 43, 75, .28) 64%,
+      rgba(25, 43, 75, 0) 80%);
+  }
+
+  /* ---------- 蜡裂覆盖层 ---------- */
+  .bt-cracks {
+    background-image: var(--bt-crack);
+    background-size: 320px 320px;
+  }
+
+  /* ---------- 母题平铺覆盖（封面 / 局部） ---------- */
+  .bt-print-flower,
+  .bt-print-bird,
+  .bt-print-wave {
+    border-radius: inherit;
+    background-repeat: repeat;
+    background-position: center;
+  }
+  .bt-print-flower { background-image: var(--bt-flower); background-size: 150px 150px; }
+  .bt-print-bird { background-image: var(--bt-bird); background-size: 168px 168px; }
+  .bt-print-wave { background-image: var(--bt-wave); background-size: 96px 48px; }
+
+  /* ---------- 归纳页母题小样 ---------- */
+  .bt-swatch-flower,
+  .bt-swatch-bird,
+  .bt-swatch-wave {
+    border-radius: 5px 8px 6px 7px;
+    background-color: #101d38;
+    background-repeat: repeat;
+    background-position: center;
+    box-shadow:
+      inset 0 0 0 1px rgba(242, 237, 224, .28),
+      inset 0 0 0 3px rgba(242, 237, 224, .05);
+  }
+  .bt-swatch-flower { background-image: var(--bt-flower); background-size: 38px 38px; }
+  .bt-swatch-bird { background-image: var(--bt-bird); background-size: 42px 42px; }
+  .bt-swatch-wave { background-image: var(--bt-wave); background-size: 36px 18px; }
+
+  /* ---------- 平台小印 ---------- */
+  .bt-pill {
+    border-radius: 3px 6px 4px 5px;
+    color: #ece5d7;
+    background-color: rgba(10, 18, 36, .42);
+    box-shadow: inset 0 0 0 1px rgba(242, 237, 224, .26);
+  }
+
+  /* ---------- 按钮 ---------- */
+  .bt-btn-primary {
+    border-radius: 7px 9px 8px 9px;
+    color: #14213d;
+    background-color: #f2ede0;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(20, 33, 61, .07));
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .4),
+      inset 0 -2px 0 rgba(20, 33, 61, .12),
+      0 10px 20px -14px rgba(0, 0, 0, .85);
+    transition: background-color .2s ease, transform .16s ease, box-shadow .2s ease;
+  }
+  .bt-btn-primary:hover { background-color: #fffaf0; transform: translateY(-1px); }
+  .bt-btn-primary:active { transform: translateY(0) scale(.995); }
+
+  .bt-btn-ghost {
+    border-radius: 7px 9px 8px 9px;
+    color: #d9d3c5;
+    background-color: rgba(35, 59, 99, .35);
+    box-shadow: inset 0 0 0 1px rgba(242, 237, 224, .22);
+    transition: color .2s ease, background-color .2s ease, box-shadow .2s ease, transform .16s ease;
+  }
+  .bt-btn-ghost:hover {
+    color: #ffffff;
+    background-color: rgba(45, 74, 117, .55);
+    box-shadow: inset 0 0 0 1px rgba(242, 237, 224, .5);
+  }
+  .bt-btn-ghost:active { transform: translateY(1px); }
+
+  .bt-btn-primary:focus-visible,
+  .bt-btn-ghost:focus-visible {
+    outline: 2px solid rgba(242, 237, 224, .65);
+    outline-offset: 2px;
+  }
+
+  /* ---------- 输入框 ---------- */
+  .bt-field {
+    border-radius: 7px 9px 8px 9px;
+    color: #f2ede0;
+    background-color: rgba(13, 23, 48, .62);
+    box-shadow:
+      inset 0 0 0 1px rgba(242, 237, 224, .22),
+      inset 0 2px 6px rgba(0, 0, 0, .35);
+    transition: box-shadow .2s ease;
+  }
+  .bt-field::placeholder { color: #8ea0bb; }
+  .bt-field:focus {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 1px rgba(242, 237, 224, .55),
+      0 0 0 3px rgba(242, 237, 224, .07);
+  }
+
+  /* ---------- 任务：染液上升 / 蜡线推进 ---------- */
+  .bt-dye-track {
+    border-radius: 9999px;
+    background-color: #0b152b;
+    box-shadow:
+      inset 0 0 0 1px rgba(242, 237, 224, .14),
+      inset 0 2px 4px rgba(0, 0, 0, .65);
+  }
+  .bt-dye-fill {
+    border-radius: 9999px;
+    background-image: linear-gradient(90deg, #2d4a75 0%, #5878a3 68%, #6e86a8 100%);
+    box-shadow:
+      inset -2px 0 0 rgba(242, 237, 224, .8),
+      inset 0 1px 0 rgba(242, 237, 224, .16);
+    transition: width .5s ease;
+  }
+  .bt-dye-fail {
+    background-image: linear-gradient(90deg, #334866, #6e86a8);
+    box-shadow: inset -2px 0 0 rgba(242, 237, 224, .4);
+    opacity: .55;
+  }
+
+  /* ---------- 动画 ---------- */
+  .bt-page { animation: bt-rise .5s cubic-bezier(.2, .7, .25, 1) both; }
+  .bt-pulse { animation: bt-pulse 2.4s ease-in-out infinite; }
+  .bt-dye-run { background-size: 200% 100%; animation: bt-dye 4.5s ease-in-out infinite; }
+}
+
+@keyframes bt-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bt-pulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
+}
+@keyframes bt-dye {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bt-page,
+  .bt-pulse,
+  .bt-dye-run { animation: none !important; }
+  .bt-card,
+  .bt-cloth,
+  .bt-hover,
+  .bt-btn-primary,
+  .bt-btn-ghost,
+  .bt-field,
+  .bt-dye-fill { transition: none !important; }
+}

@@ -1,0 +1,400 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   V4 · 古航海图（Antique Nautical Chart）
+   signature：低频率 feTurbulence 海岸抖动双线框 + 罗盘 + 方位线
+   规则：滤镜只挂在装饰框层（absolute overlay / SVG path），
+        文字永不滤镜；高度 <14px 的细线用 SVG path，避免裁切。
+   ============================================================ */
+
+:root {
+  --paper: #ece0c6;
+  --paper-deep: #e6d7b8;
+  --paper-light: #f4ead5;
+  --ink: #4a3826;
+  --ink-soft: #5c4936;
+  --ink-mute: #6f5c45;
+  --line: #c3ae8c;
+  --rust: #a4553f;
+  --rust-deep: #84412f;
+  --verd: #5f7f78;
+  --verd-deep: #4b6963;
+  --gold: #a98a4f;
+  --serif: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", STSong, Georgia, serif;
+  --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --latin: Georgia, "Times New Roman", "Songti SC", serif;
+  --mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+  body {
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: var(--sans);
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(110% 78% at 16% -12%, rgba(255, 251, 238, 0.7), transparent 56%),
+      radial-gradient(86% 64% at 88% 10%, rgba(169, 138, 79, 0.11), transparent 60%),
+      radial-gradient(135% 108% at 52% 114%, rgba(112, 85, 51, 0.22), transparent 64%),
+      linear-gradient(90deg, rgba(74, 56, 38, 0.08), transparent 5%, transparent 95%, rgba(74, 56, 38, 0.1)),
+      repeating-conic-gradient(from 0deg at 82% -14%, rgba(74, 56, 38, 0.05) 0deg 0.15deg, transparent 0.15deg 11.25deg);
+    background-attachment: fixed;
+  }
+
+  /* 纸张边缘的暗角（装饰，不承载文字） */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    background: radial-gradient(135% 100% at 50% 46%, transparent 58%, rgba(74, 56, 38, 0.16) 100%);
+  }
+
+  ::selection { background: rgba(164, 85, 63, 0.22); color: var(--ink); }
+
+  mark {
+    background: rgba(164, 85, 63, 0.16);
+    color: inherit;
+    padding: 0 2px;
+    box-shadow: inset 0 -1px 0 rgba(164, 85, 63, 0.55);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #cfbb99;
+    border: 3px solid var(--paper);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: #b49c75; }
+
+  a { color: inherit; }
+}
+
+@layer components {
+  /* ---------------- 字体工具 ---------------- */
+  .serif { font-family: var(--serif); }
+  .face-latin { font-family: var(--latin); }
+  .coord { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
+  .smallcaps {
+    font-family: var(--latin);
+    text-transform: uppercase;
+    letter-spacing: 0.17em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ============================================================
+     signature：抖动双线图框 + 四角短线 + 顶针
+     绝对定位 overlay，pointer-events:none；不包裹任何文字
+     ============================================================ */
+  .chart-frame {
+    position: absolute;
+    inset: 1px;
+    border: 1.2px solid rgba(74, 56, 38, 0.72);
+    border-radius: 2px;
+    pointer-events: none;
+    filter: url(#coast-frame);
+    z-index: 4;
+  }
+  .chart-frame::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 0.6px solid rgba(74, 56, 38, 0.38);
+    border-radius: 1px;
+  }
+  .chart-frame.frame-b { filter: url(#coast-frame-b); }
+  .chart-frame.frame-c { filter: url(#coast-frame-c); }
+  .chart-frame.frame-rust { border-color: rgba(164, 85, 63, 0.7); }
+  .chart-frame.frame-rust::before { border-color: rgba(164, 85, 63, 0.42); }
+  .chart-frame.frame-soft { border-color: rgba(74, 56, 38, 0.4); }
+  .chart-frame.frame-soft::before { border-color: rgba(74, 56, 38, 0.2); }
+
+  .chart-corner {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: 0 solid rgba(74, 56, 38, 0.6);
+    pointer-events: none;
+  }
+  .chart-corner.tl { left: 3px; top: 3px; border-left-width: 1px; border-top-width: 1px; }
+  .chart-corner.tr { right: 3px; top: 3px; border-right-width: 1px; border-top-width: 1px; }
+  .chart-corner.bl { left: 3px; bottom: 3px; border-left-width: 1px; border-bottom-width: 1px; }
+  .chart-corner.br { right: 3px; bottom: 3px; border-right-width: 1px; border-bottom-width: 1px; }
+
+  .chart-pin {
+    position: absolute;
+    left: 50%;
+    top: -2.5px;
+    width: 5px;
+    height: 5px;
+    transform: translateX(-50%) rotate(45deg);
+    background: var(--paper-light);
+    border: 1px solid rgba(74, 56, 38, 0.6);
+    pointer-events: none;
+  }
+  .chart-pin.b { top: auto; bottom: -2.5px; }
+
+  /* ---------------- 图幅纸面 ---------------- */
+  .sheet {
+    position: relative;
+    border-radius: 2px;
+    background-color: rgba(244, 234, 213, 0.86);
+    background-image:
+      radial-gradient(120% 100% at 28% 0%, rgba(255, 251, 239, 0.6), transparent 56%),
+      linear-gradient(180deg, rgba(255, 251, 240, 0.24), rgba(211, 190, 153, 0.14));
+    box-shadow: 0 1px 0 rgba(74, 56, 38, 0.07), 0 18px 34px -28px rgba(74, 56, 38, 0.55),
+      inset 0 0 26px rgba(169, 138, 79, 0.07);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+  }
+  .sheet:hover { background-color: rgba(247, 238, 219, 0.92); }
+  .sheet.flat { box-shadow: 0 1px 0 rgba(74, 56, 38, 0.07), inset 0 0 22px rgba(169, 138, 79, 0.06); }
+  .sheet.sea {
+    background-color: rgba(232, 221, 197, 0.88);
+    background-image:
+      radial-gradient(72% 58% at 18% 8%, rgba(95, 127, 120, 0.16), transparent 62%),
+      radial-gradient(68% 72% at 92% 92%, rgba(169, 138, 79, 0.2), transparent 62%),
+      linear-gradient(180deg, rgba(255, 250, 236, 0.34), rgba(201, 183, 148, 0.22));
+  }
+
+  .inset-panel {
+    background-color: rgba(244, 234, 213, 0.4);
+    box-shadow: inset 0 0 0 1px rgba(74, 56, 38, 0.17);
+    border-radius: 1px;
+  }
+  .inset-panel.strong { box-shadow: inset 0 0 0 1px rgba(74, 56, 38, 0.3); }
+
+  /* ---------------- 海图纹理 / 排线 ---------------- */
+  .waterlines {
+    background-image: repeating-linear-gradient(
+      178deg,
+      rgba(74, 56, 38, 0.035) 0 1px,
+      transparent 1px 13px
+    );
+  }
+  .rhumb-field {
+    background-image: repeating-conic-gradient(
+      from 0deg at 50% 46%,
+      rgba(74, 56, 38, 0.07) 0deg 0.18deg,
+      transparent 0.18deg 15deg
+    );
+  }
+  .hatch-fine {
+    background-image: repeating-linear-gradient(
+      135deg,
+      rgba(74, 56, 38, 0.09) 0 1px,
+      transparent 1px 7px
+    );
+  }
+  .hatch-gold {
+    background-image: repeating-linear-gradient(
+      135deg,
+      rgba(169, 138, 79, 0.28) 0 1px,
+      transparent 1px 6px
+    );
+  }
+  .hatch-verd {
+    background-image: repeating-linear-gradient(
+      135deg,
+      rgba(95, 127, 120, 0.2) 0 1px,
+      transparent 1px 6px
+    );
+  }
+
+  /* ---------------- 图例色块 ---------------- */
+  .plat-chart {
+    border: 1px solid transparent;
+    border-radius: 1px;
+    font-family: var(--latin);
+    font-size: 10.5px;
+    line-height: 1.6;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+  .plat-chart.bili {
+    color: var(--rust-deep);
+    border-color: rgba(164, 85, 63, 0.42);
+    background-color: rgba(164, 85, 63, 0.09);
+  }
+  .plat-chart.dy {
+    color: var(--verd-deep);
+    border-color: rgba(95, 127, 120, 0.45);
+    background-color: rgba(95, 127, 120, 0.1);
+  }
+  .legend-swatch {
+    width: 7px;
+    height: 7px;
+    border-radius: 1px;
+    display: inline-block;
+  }
+  .legend-swatch.bili { background: var(--rust); }
+  .legend-swatch.dy { background: var(--verd); }
+
+  .tag-chart {
+    color: var(--ink-mute);
+    border-bottom: 1px dotted rgba(74, 56, 38, 0.42);
+    font-family: var(--serif);
+    font-size: 11px;
+    line-height: 1.7;
+    transition: color 0.16s ease, border-color 0.16s ease;
+  }
+  .tag-chart:hover { color: var(--rust-deep); border-color: rgba(164, 85, 63, 0.5); }
+
+  /* ---------------- 按钮 ---------------- */
+  .btn-chart {
+    border: 1px solid rgba(74, 56, 38, 0.55);
+    border-radius: 1px;
+    color: var(--ink);
+    background-color: rgba(250, 243, 228, 0.62);
+    background-image: linear-gradient(180deg, rgba(255, 252, 241, 0.5), rgba(220, 203, 170, 0.16));
+    box-shadow: inset 0 0 0 2px rgba(250, 243, 228, 0.55), inset 0 0 0 3px rgba(74, 56, 38, 0.13);
+    transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease,
+      transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .btn-chart:hover {
+    background-color: #f7efdc;
+    border-color: rgba(74, 56, 38, 0.75);
+    color: #3c2c1c;
+    transform: translateY(-1px);
+  }
+  .btn-chart:active {
+    transform: translateY(1px);
+    background-color: #e9dcc2;
+  }
+  .btn-chart:focus-visible {
+    outline: 2px solid rgba(164, 85, 63, 0.55);
+    outline-offset: 2px;
+  }
+  .btn-chart.is-primary {
+    color: #f8f0de;
+    background-color: var(--rust);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(72, 32, 22, 0.12));
+    border-color: var(--rust-deep);
+    box-shadow: inset 0 0 0 2px rgba(248, 240, 222, 0.14), inset 0 0 0 3px rgba(60, 32, 22, 0.24);
+  }
+  .btn-chart.is-primary:hover { background-color: #8f4734; color: #fff8e9; }
+  .btn-chart.is-on {
+    color: var(--rust-deep);
+    border-color: rgba(164, 85, 63, 0.6);
+    background-color: rgba(164, 85, 63, 0.09);
+    box-shadow: inset 0 0 0 2px rgba(250, 243, 228, 0.5), inset 0 0 0 3px rgba(164, 85, 63, 0.13);
+  }
+  .btn-chart.is-quiet {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink-mute);
+  }
+  .btn-chart.is-quiet:hover {
+    background-color: rgba(250, 243, 228, 0.55);
+    border-color: rgba(74, 56, 38, 0.2);
+    color: var(--ink);
+  }
+
+  /* ---------------- 输入 ---------------- */
+  .field-chart {
+    border: 1px solid rgba(74, 56, 38, 0.36);
+    border-radius: 1px;
+    color: var(--ink);
+    background-color: rgba(250, 243, 228, 0.48);
+    box-shadow: inset 0 1px 3px rgba(74, 56, 38, 0.07);
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .field-chart::placeholder { color: #8a765c; }
+  .field-chart:focus {
+    outline: none;
+    border-color: rgba(164, 85, 63, 0.6);
+    background-color: rgba(252, 246, 233, 0.85);
+    box-shadow: inset 0 1px 3px rgba(74, 56, 38, 0.07), 0 0 0 3px rgba(164, 85, 63, 0.08);
+  }
+
+  /* ---------------- 进度：潮汐尺 ---------------- */
+  .bar-track {
+    background-color: rgba(74, 56, 38, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(74, 56, 38, 0.16);
+    border-radius: 1px;
+  }
+  .bar-fill {
+    background-color: var(--rust);
+    background-image: repeating-linear-gradient(
+      105deg,
+      rgba(255, 255, 255, 0.22) 0 2px,
+      transparent 2px 5px
+    );
+    transition: width 0.5s ease;
+  }
+  .bar-fill.is-verd { background-color: var(--verd); }
+  .bar-fill.is-gold { background-color: var(--gold); }
+  .bar-fill.is-faint { background-color: rgba(111, 92, 69, 0.55); }
+  .bar-ticks {
+    background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0 22px,
+      rgba(74, 56, 38, 0.35) 22px 23px
+    );
+  }
+
+  /* ---------------- 侧栏导航 ---------------- */
+  .nav-ink {
+    color: var(--ink-soft);
+    border-radius: 1px;
+    transition: color 0.18s ease, background-color 0.18s ease;
+  }
+  .nav-ink:hover { color: var(--ink); background-color: rgba(250, 243, 228, 0.55); }
+  .nav-ink.on { color: var(--rust-deep); background-color: rgba(164, 85, 63, 0.085); }
+  .nav-ink .nav-mark { opacity: 0; transition: opacity 0.18s ease, transform 0.18s ease; transform: rotate(0deg); }
+  .nav-ink.on .nav-mark { opacity: 1; transform: rotate(45deg); }
+
+  /* ---------------- 海图岛屿交互（SVG） ---------------- */
+  .isle { cursor: pointer; outline: none; }
+  .isle .isle-fill {
+    fill: rgba(169, 138, 79, 0.2);
+    transition: fill 0.2s ease;
+  }
+  .isle .isle-coast { transition: stroke 0.2s ease; }
+  .isle .isle-label { fill: var(--ink-soft); transition: fill 0.2s ease; }
+  .isle .isle-sub { fill: #7c664a; transition: fill 0.2s ease; }
+  .isle:hover .isle-fill,
+  .isle:focus-visible .isle-fill { fill: rgba(164, 85, 63, 0.19); }
+  .isle:hover .isle-coast,
+  .isle:focus-visible .isle-coast { stroke: var(--rust-deep); }
+  .isle:hover .isle-label,
+  .isle:focus-visible .isle-label { fill: var(--rust-deep); }
+  .isle:hover .isle-sub,
+  .isle:focus-visible .isle-sub { fill: var(--rust-deep); }
+
+  /* ---------------- 小图章 ---------------- */
+  .seal {
+    color: var(--rust-deep);
+    border: 1.4px solid rgba(164, 85, 63, 0.68);
+    border-radius: 50%;
+    transform: rotate(-8deg);
+    filter: url(#coast-frame-b);
+    letter-spacing: 0.12em;
+  }
+
+  .link-ink {
+    color: var(--rust-deep);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: rgba(164, 85, 63, 0.42);
+    transition: color 0.16s ease, text-decoration-color 0.16s ease;
+  }
+  .link-ink:hover { color: #6f3224; text-decoration-color: rgba(111, 50, 36, 0.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

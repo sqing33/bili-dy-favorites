@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { @apply bg-canvas text-ink font-sans; }
+  ::selection { background: #f6d8c9; color: #171717; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+}
+
+@layer components {
+  .map-grid {
+    background-image:
+      linear-gradient(to right, rgba(23, 23, 23, .05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(23, 23, 23, .05) 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+  .map-grid-soft {
+    background-image:
+      linear-gradient(to right, rgba(23, 23, 23, .035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(23, 23, 23, .035) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+}

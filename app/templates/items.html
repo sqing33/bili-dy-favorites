@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{%- import "_ui.html" as ui %}
+{% block title %}条目 · 收藏夹知识库{% endblock %}
+{% block content %}
+
+{% call ui.head('条目', '共 ' ~ (items | length) ~ ' 条 · 按入库时间倒序，点任意一条进入详情') %}
+  <a class="btn btn-sm{{ ' btn-primary' if not platform }}" href="/items">全部</a>
+  <a class="btn btn-sm{{ ' btn-primary' if platform == 'bilibili' }}" href="/items?platform=bilibili">B站</a>
+  <a class="btn btn-sm{{ ' btn-primary' if platform == 'douyin' }}" href="/items?platform=douyin">抖音</a>
+{% endcall %}
+
+<div class="filterbar">
+  <span class="mk">{{ items | length }} 条</span>
+  <span class="hand">{{ '全部平台' if not platform else ('B站' if platform == 'bilibili' else '抖音') }}</span>
+</div>
+
+{%- if items %}
+<div class="grid-cards">
+  {%- for it in items %}{{ ui.item_card(it, loop.index0) }}{% endfor %}
+</div>
+{%- else %}
+{{ ui.empty_box('没有条目。') }}
+{%- endif %}
+
+{% endblock %}

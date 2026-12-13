@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { background: #fdfcf9; color: #141210; }
+
+/* 杂志正文：宽行距、光学对齐 */
+.prose-cn p { text-align: justify; hyphens: auto; }
+
+/* 章节标记：大号衬线数字 */
+.secnum {
+  font-family: "Noto Serif CJK SC", "Source Han Serif SC", Songti SC, Georgia, serif;
+  font-feature-settings: "lnum";
+  font-variant-numeric: lining-nums;
+}
+
+/* 细分隔线：只有半透明黑，不用灰 */
+.rule { height: 1px; background: rgba(20,18,16,.12); }
+.rule-light { height: 1px; background: rgba(20,18,16,.07); }
+
+/* 下划线强调（杂志常用） */
+.uline {
+  background-image: linear-gradient(to top, rgba(143,29,20,.18) 0%, rgba(143,29,20,.18) 38%, transparent 38%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+mark { background: rgba(143,29,20,.14); color: #141210; padding: 0 1px; }
+
+::selection { background: rgba(143,29,20,.15); }

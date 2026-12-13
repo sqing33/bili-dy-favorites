@@ -1,0 +1,289 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --tz-a: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22300%22%20height%3D%22300%22%20viewBox%3D%220%200%20300%20300%22%3E%3Cpath%20d%3D%22M34.7%2026.3L34.4%2022.8L37.2%2020.2L39%2024L37%2026.2Z%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M68.1%2021.2L67.3%2019.6L69.2%2017.9L71.3%2019.7L71.2%2021.3L69.1%2022.9Z%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.4%22%2F%3E%3Cpath%20d%3D%22M116.6%2026.4L117.9%2029L113%2030.8L113.3%2026.5Z%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M281.6%2036.6L280.1%2040.1L277%2039.6L277.5%2036.1Z%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.4%22%2F%3E%3Cpath%20d%3D%22M79.7%2092.3L74.9%2088.6L74.5%2085.7L80.9%2086.2L82.7%2088.9Z%22%20fill%3D%22%23f0c7b6%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M123.5%2077.9L124.4%2074.8L127.7%2072.8L130.4%2076.7L126.2%2081.6Z%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M181%2064.3L177.7%2065.8L175.7%2062.7L179.2%2060.5Z%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.4%22%2F%3E%3Cpath%20d%3D%22M232.6%2077.4L230.2%2076L232.9%2072.5L235.1%2074L234.4%2076.9Z%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.4%22%2F%3E%3Cpath%20d%3D%22M281.3%2078.5L282.9%2076L285.6%2076.2L287.5%2078.7L284%2081.6Z%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.4%22%2F%3E%3Cpath%20d%3D%22M41.3%20123.2L37.1%20126.3L34.4%20119.7L38%20116.9L43.7%20119.9Z%22%20fill%3D%22%2333415c%22%20fill-opacity%3D%220.4%22%2F%3E%3Cpath%20d%3D%22M55.6%20133.2L64%20134.9L67.5%20145L53.4%20144.4Z%22%20fill%3D%22%23f0c7b6%22%20fill-opacity%3D%220.4%22%2F%3E%3Cpath%20d%3D%22M121.2%20107.6L124.8%20107.9L126.1%20112L123.8%20115.3L119%20111.9Z%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M224.9%20136.6L222.7%20137L220.8%20136.3L221.6%20133.9L224.5%20133.6Z%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M38.5%20160.5L35.3%20162L32.6%20160L31.6%20156.6L33.9%20155.1L37.6%20155Z%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M116.7%20175.1L117.3%20179.8L112.9%20181.8L110.1%20177.5Z%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M276.3%20159.9L279.4%20155.1L281.3%20159L279.4%20161.2Z%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M11.7%20227.1L8.5%20229.5L8.4%20223.2L11%20219.3L14.1%20221.7Z%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M60.9%20240L60.7%20243.1L55.8%20243.4L54.2%20240.6L56.7%20237.7L59.9%20237.7Z%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M119.9%20238.5L117.1%20236.5L119.1%20235L120.3%20233.4L123%20236.1L121%20237.3Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M241.1%20242.6L237.6%20244.7L233.4%20242.1L236.3%20236.8L239.8%20238.6Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M272.2%20227.7L272.1%20224.2L276%20223.4L276.7%20228.5Z%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M15.6%20284.6L14.1%20286.2L12.6%20285.6L12.2%20283.4L14.2%20282.3L14.9%20283.6Z%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M71%20286.2L72.1%20281.7L77.9%20277.8L80.1%20280.6L82.9%20284.7L76.5%20287.5Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M169.6%20270.9L171.1%20270.2L173.8%20271L172.6%20273.8L169.7%20274.9L167.8%20273.6Z%22%20fill%3D%22%2333415c%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M206.4%20291.8L207.1%20288.2L212.6%20288.1L212.5%20291.8L208.6%20294Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M276.5%20282.9L277.4%20284.6L275.3%20286.3L273.3%20284.8Z%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22110.5%22%20cy%3D%22193.3%22%20r%3D%221.7%22%20fill%3D%22%23f0c7b6%22%20fill-opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%22113.1%22%20cy%3D%22242.3%22%20r%3D%221.2%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%22113.8%22%20cy%3D%22202.5%22%20r%3D%221%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22113.3%22%20cy%3D%22288.1%22%20r%3D%221.3%22%20fill%3D%22%2333415c%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%2246.2%22%20cy%3D%22124.1%22%20r%3D%221.6%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22224.1%22%20cy%3D%22100.9%22%20r%3D%221.6%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%2298.9%22%20cy%3D%22286.1%22%20r%3D%221.4%22%20fill%3D%22%23f0c7b6%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22138.6%22%20cy%3D%22192.5%22%20r%3D%221.7%22%20fill%3D%22%2333415c%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%22222.8%22%20cy%3D%22240.9%22%20r%3D%221.2%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%2287.7%22%20cy%3D%22227.4%22%20r%3D%221.5%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22145.4%22%20cy%3D%220.5%22%20r%3D%221.4%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%22117.6%22%20cy%3D%22243.9%22%20r%3D%221.2%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%2248.6%22%20cy%3D%22255.2%22%20r%3D%221.4%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22130%22%20cy%3D%22163.9%22%20r%3D%220.9%22%20fill%3D%22%23f0c7b6%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22294.3%22%20cy%3D%22149.5%22%20r%3D%221%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%22102.8%22%20cy%3D%2250.5%22%20r%3D%221.6%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%2269.5%22%20cy%3D%2219.4%22%20r%3D%221%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22233.4%22%20cy%3D%22284.3%22%20r%3D%221.7%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.2%22%2F%3E%3C%2Fsvg%3E");
+  --tz-b: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22236%22%20height%3D%22236%22%20viewBox%3D%220%200%20236%20236%22%3E%3Cpath%20d%3D%22M16.4%2017L14.9%2018.3L13.8%2016.4L15.4%2014.8Z%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M67.8%2011.5L70.8%2012.2L69.4%2014.5L67.2%2013.5Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.1%22%2F%3E%3Cpath%20d%3D%22M131.6%209.2L134.3%208.6L136.9%2012L132.6%2012.4Z%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.1%22%2F%3E%3Cpath%20d%3D%22M163.1%2021.7L161.3%2019.7L161.5%2017.9L164.2%2017.7L165.6%2018.8L165.6%2021.3Z%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M215%2036.6L216%2034L218.2%2035.1L219.1%2036.9L219.3%2038L216.6%2039Z%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M27.8%2065.3L29.7%2066.6L28.1%2068.4L26.9%2066.3Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.1%22%2F%3E%3Cpath%20d%3D%22M54.2%2080.8L56.3%2079.5L60.1%2079.7L60.2%2082.6L58.8%2083.8L55.7%2085Z%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.1%22%2F%3E%3Cpath%20d%3D%22M135.5%2078.8L133.7%2081.1L131.9%2081.3L130.7%2079.2L130.2%2077.7L134%2077.3Z%22%20fill%3D%22%23f0c7b6%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M219.9%2081.1L224%2081.4L223.5%2086.7L217.8%2083.9Z%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M30.8%20112.7L30.8%20113.8L29.4%20114.3L28%20113.2L28.9%20111.6L29.9%20111.7Z%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M67.5%20119.6L69.4%20119L71.8%20118.9L71.3%20120.8L69.8%20122L67.8%20122Z%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M123.1%20114.5L121.6%20116.2L120.6%20115L121.5%20113.5Z%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M151.4%20107L152.1%20105.2L154.7%20105.9L154%20108.5Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M210%20121.6L210.3%20122.4L209.5%20123.7L208.4%20123.3L207.5%20122.4L208.7%20121.7Z%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M62.4%20151.3L65.9%20148.9L68.1%20150.8L67.4%20154.6L64.2%20155L62.1%20153.3Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M117.4%20148.3L115.9%20152.6L112.1%20152.3L111.9%20150L114.2%20147.2Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M15.9%20194.7L17.4%20195.8L18.1%20197.8L15.8%20197.1Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M82.6%20204.6L79.8%20201.7L82.3%20201.1L84.7%20200.7L86.4%20204L85.2%20206.3Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.1%22%2F%3E%3Cpath%20d%3D%22M132.6%20228.6L132.7%20227.1L134%20226.8L135.5%20227.5L135.1%20228.7L133.5%20228.7Z%22%20fill%3D%22%2333415c%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M171%20205.4L172%20207.1L169.7%20209.3L167.9%20207.2L169.2%20205.3Z%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%22169.2%22%20cy%3D%2253.1%22%20r%3D%221%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22176.6%22%20cy%3D%2242.5%22%20r%3D%221.2%22%20fill%3D%22%23f0c7b6%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%2266.5%22%20cy%3D%22202.3%22%20r%3D%221.3%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22146%22%20cy%3D%2249.6%22%20r%3D%221.2%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%2296.6%22%20cy%3D%22224.6%22%20r%3D%221.2%22%20fill%3D%22%2333415c%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22184.6%22%20cy%3D%22196.1%22%20r%3D%221.1%22%20fill%3D%22%2333415c%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%2239.9%22%20cy%3D%22157.2%22%20r%3D%220.7%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%2249%22%20cy%3D%2261.6%22%20r%3D%220.8%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%22201.9%22%20cy%3D%2293.6%22%20r%3D%221%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%22151.9%22%20cy%3D%22194.3%22%20r%3D%221.1%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%22213%22%20cy%3D%2278.3%22%20r%3D%221.1%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22195.4%22%20cy%3D%2261.8%22%20r%3D%221%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.3%22%2F%3E%3C%2Fsvg%3E");
+  --tz-big: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22460%22%20height%3D%22460%22%20viewBox%3D%220%200%20460%20460%22%3E%3Cpath%20d%3D%22M182.5%2085.6L199.1%2082.6L205.2%2091.2L194.7%20101.9Z%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M64.8%20193.7L88.9%20215L83.7%20232.5L49.8%20247.4L54.8%20225.1Z%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.2%22%2F%3E%3Cpath%20d%3D%22M403.9%20265.7L405.3%20278.7L390.8%20278.9L381.1%20270.9L384.2%20263.6L396.4%20257.4Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.3%22%2F%3E%3Cpath%20d%3D%22M52.3%20431.9L42.7%20438L37.8%20424.5L42.6%20418.4L54.6%20423.5Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.1%22%2F%3E%3Cpath%20d%3D%22M335.6%20404.3L356.9%20397.8L370.8%20409.3L364.4%20418.6L349.9%20424.6L342.2%20417.5Z%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%22132.6%22%20cy%3D%22389.9%22%20r%3D%221.4%22%20fill%3D%22%23e3b23c%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%22115.9%22%20cy%3D%22432.2%22%20r%3D%221.1%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%22401.3%22%20cy%3D%2213.8%22%20r%3D%221.7%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22374.6%22%20cy%3D%2293.7%22%20r%3D%220.8%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%2279.6%22%20cy%3D%22219.3%22%20r%3D%221.2%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22117%22%20cy%3D%2235.3%22%20r%3D%220.9%22%20fill%3D%22%23e08a72%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%22148.1%22%20cy%3D%22150%22%20r%3D%222.2%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%2231.4%22%20cy%3D%22257%22%20r%3D%221.4%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.3%22%2F%3E%3Ccircle%20cx%3D%22352.6%22%20cy%3D%22130.4%22%20r%3D%221.6%22%20fill%3D%22%23dccbb2%22%20fill-opacity%3D%220.2%22%2F%3E%3Ccircle%20cx%3D%22324.7%22%20cy%3D%22269.2%22%20r%3D%221.1%22%20fill%3D%22%2393b3a1%22%20fill-opacity%3D%220.2%22%2F%3E%3C%2Fsvg%3E");
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  background-color: #f6f0e4;
+  background-image:
+    radial-gradient(900px 480px at 6% -10%, #fdf9ef 0%, rgba(253, 249, 239, 0) 62%),
+    radial-gradient(820px 440px at 102% -4%, #fbf1e5 0%, rgba(251, 241, 229, 0) 60%);
+  background-attachment: fixed;
+  color: #5d574e;
+  line-height: 1.75;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #f6d3c5;
+  color: #33415c;
+}
+
+/* ---------- signature 1: terrazzo speckle matrix ---------- */
+.tz {
+  background-image: var(--tz-a), var(--tz-b);
+  background-size: 300px 300px, 236px 236px;
+  background-position: 0 0, 41px 67px;
+  background-repeat: repeat, repeat;
+}
+.tz-soft {
+  background-image: var(--tz-b);
+  background-size: 236px 236px;
+  background-position: 37px 53px;
+}
+.tz-bold {
+  background-image: var(--tz-a), var(--tz-b), var(--tz-big);
+  background-size: 300px 300px, 236px 236px, 460px 460px;
+  background-position: 0 0, 41px 67px, 118px 26px;
+}
+.tz-coral { background-color: #fdf2ec; }
+.tz-sage { background-color: #f4f8f4; }
+.tz-sand { background-color: #fcf7ec; }
+
+/* ---------- signature 2: polished concrete slab ---------- */
+.slab {
+  border: 1px solid #ece1cf;
+  border-radius: 26px;
+  background-color: #fffdf8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -1px 0 rgba(233, 223, 205, 0.35),
+    0 1px 2px rgba(101, 80, 52, 0.04),
+    0 18px 38px -22px rgba(101, 80, 52, 0.3);
+}
+.slab-soft {
+  border-radius: 20px;
+}
+.slab-tight {
+  border-radius: 14px;
+}
+.lift {
+  transition: transform 0.28s cubic-bezier(0.22, 0.8, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+.lift:hover {
+  transform: translateY(-3px);
+  border-color: #e2d2b8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 3px 6px rgba(101, 80, 52, 0.05),
+    0 30px 54px -26px rgba(101, 80, 52, 0.38);
+}
+.lift:active {
+  transform: translateY(-1px);
+}
+
+/* ---------- signature 3: terrazzo chip tags ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.18rem 0.5rem 0.2rem;
+  border: 1px solid #ece0cc;
+  border-radius: 13px 13px 13px 5px;
+  background-color: #fbf6ea;
+  color: #6a6357;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.chip-flip { border-radius: 5px 13px 13px 13px; }
+.chip-coral {
+  border-color: #f0cbbc;
+  background-color: #fbe8df;
+  color: #a8543a;
+}
+.chip-sage {
+  border-color: #cfdfd4;
+  background-color: #eaf2ec;
+  color: #4f6f5d;
+}
+.chip-ochre {
+  border-color: #edd9a6;
+  background-color: #f9eed3;
+  color: #86641a;
+}
+.chip-navy {
+  border-color: #33415c;
+  background-color: #33415c;
+  color: #fffaf2;
+}
+.chip-plain {
+  border-color: #e7dbc6;
+  background-color: #fffdf8;
+}
+
+/* ---------- signature 4: gravel well ---------- */
+.well {
+  border: 1px solid #eaddc8;
+  border-radius: 14px;
+  background-color: #f8f2e5;
+  box-shadow: inset 0 1px 3px rgba(101, 80, 52, 0.07);
+}
+.well-plain {
+  background-color: #fcf7ec;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid #e6d8c2;
+  border-radius: 13px;
+  background-color: #fffdf8;
+  color: #4f4a41;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(101, 80, 52, 0.05);
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+  cursor: pointer;
+}
+.btn:hover {
+  border-color: #d9c6a9;
+  background-color: #fbf4e6;
+}
+.btn:active {
+  background-color: #f5ecd9;
+  box-shadow: inset 0 2px 5px rgba(101, 80, 52, 0.13);
+}
+.btn:focus-visible {
+  outline: 2px solid #b95f45;
+  outline-offset: 2px;
+}
+.btn-primary {
+  border-color: #c96b4e;
+  background-color: #d97c5f;
+  color: #fffaf4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 20px -12px rgba(174, 82, 55, 0.75);
+}
+.btn-primary:hover {
+  border-color: #bb5f43;
+  background-color: #cd6e51;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 12px 24px -12px rgba(174, 82, 55, 0.85);
+}
+.btn-primary:active {
+  background-color: #bd6246;
+  box-shadow: inset 0 2px 6px rgba(92, 38, 22, 0.35);
+}
+
+/* ---------- inputs ---------- */
+.field {
+  border: 1px solid #e7dbc7;
+  border-radius: 13px;
+  background-color: #fbf7ee;
+  color: #33415c;
+  box-shadow: inset 0 1px 3px rgba(101, 80, 52, 0.06);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+.field::placeholder { color: #a89e8e; }
+.field:hover { border-color: #decbb2; background-color: #fdf9f1; }
+.field:focus {
+  outline: none;
+  border-color: #d2a390;
+  background-color: #fffdf8;
+  box-shadow: 0 0 0 3px rgba(224, 138, 114, 0.18), inset 0 1px 2px rgba(101, 80, 52, 0.03);
+}
+
+/* ---------- progress track ---------- */
+.bar {
+  height: 6px;
+  border-radius: 999px;
+  background-color: #efe5d4;
+  box-shadow: inset 0 1px 2px rgba(101, 80, 52, 0.09);
+  overflow: hidden;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+/* ---------- media frame (geometry stand-in for stills) ---------- */
+.thumb {
+  border: 1px solid #e7dbc6;
+  border-radius: 18px;
+  background-color: #f3e9d7;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), inset 0 14px 28px -22px rgba(51, 65, 92, 0.4);
+  overflow: hidden;
+}
+.thumb-a {
+  background-image:
+    radial-gradient(circle 19px at 77% 20%, #e08a72 0 99%, transparent 100%),
+    radial-gradient(96% 88% at 8% 132%, #93b3a1 0 72%, transparent 73%),
+    radial-gradient(90% 82% at 92% 118%, #e3b23c 0 70%, transparent 71%),
+    linear-gradient(168deg, #fdf8ee 0%, #f5ead6 100%);
+}
+.thumb-b {
+  background-image:
+    radial-gradient(circle 18px at 27% 21%, #93b3a1 0 99%, transparent 100%),
+    radial-gradient(96% 88% at 84% 132%, #e08a72 0 72%, transparent 73%),
+    radial-gradient(86% 78% at 4% 116%, #e3b23c 0 68%, transparent 69%),
+    linear-gradient(166deg, #fdf7ec 0%, #f6ecdb 100%);
+}
+.thumb-c {
+  background-image:
+    radial-gradient(circle 18px at 71% 21%, #e3b23c 0 99%, transparent 100%),
+    radial-gradient(110% 92% at 46% 136%, #5c7f6c 0 70%, transparent 71%),
+    radial-gradient(80% 76% at 0% 114%, #93b3a1 0 66%, transparent 67%),
+    linear-gradient(172deg, #fbf6ea 0%, #f1e6d2 100%);
+}
+.thumb-d {
+  background-image:
+    radial-gradient(circle 17px at 29% 20%, #e08a72 0 99%, transparent 100%),
+    radial-gradient(92% 86% at 98% 132%, #93b3a1 0 72%, transparent 73%),
+    radial-gradient(90% 80% at 8% 118%, #e3b23c 0 68%, transparent 69%),
+    linear-gradient(174deg, #fcf7ec 0%, #f3e8d5 100%);
+}
+
+/* ---------- search highlight ---------- */
+mark.hit {
+  color: #33415c;
+  background: linear-gradient(180deg, rgba(248, 236, 208, 0) 52%, #f6e4b4 52%);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+/* ---------- nav ---------- */
+.navitem {
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.navitem:hover {
+  background-color: rgba(230, 239, 232, 0.72);
+  color: #33415c;
+}
+.navitem:active {
+  background-color: rgba(224, 138, 114, 0.16);
+}
+.navitem-on {
+  background-color: #fbe6dd;
+  color: #a8543a;
+  box-shadow: inset 0 0 0 1px #f2cdc0;
+}
+.navitem-on:hover {
+  background-color: #f9ded2;
+  color: #a8543a;
+}
+
+/* small decorative gravel blob */
+.blob {
+  border-radius: 58% 42% 47% 53% / 52% 45% 55% 48%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

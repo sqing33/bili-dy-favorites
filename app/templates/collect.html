@@ -1,0 +1,1244 @@
+{% extends "base.html" %}
+{%- import "_ui.html" as ui %}
+{% block title %}采集 · 收藏夹知识库{% endblock %}
+{% block content %}
+<div class="collect-page">
+
+{% call ui.head('采集', '扫码登录 → 发现收藏夹 → 同步入库；任务详情去 /tasks。') %}
+  <a class="btn btn-md" href="/tasks">{{ ui.icon('list', 'ico-13') }}任务详情</a>
+  <button class="btn btn-md" type="button" id="collect-refresh">{{ ui.icon('refresh-cw', 'ico-13') }}刷新</button>
+{% endcall %}
+
+<div class="notice collect-alert" id="collect-alert" role="alert" hidden>
+  {{ ui.frame('c', 'red') }}
+  <span class="cc-alert-t" id="collect-alert-text"></span>
+</div>
+
+{#- 未登录：这是鉴权失败，不是采集器故障，不能用「采集器不可达」误导用户。 -#}
+<div class="collect-auth" id="collect-auth" hidden>
+  {{ ui.frame('c', 'red') }}
+  <span class="cc-tag" id="collect-auth-title">需要登录</span>
+  <span class="cc-err" id="collect-auth-text">采集功能需要登录；登录后会读取 B站 / 抖音的登录态。</span>
+  <a class="btn btn-sm btn-primary" id="collect-auth-link" href="/login?next=/collect">去登录</a>
+</div>
+
+{#- ==================== 账号卡：B站扫码 / 抖音 noVNC ==================== -#}
+{{ ui.sec('账号', '先登录，再同步', 'b') }}
+<div class="collect-accounts">
+
+  {% call ui.sheet(rot=-0.35, seed='a', cls='collect-card') %}
+  <div class="collect-card-hd">
+    {{ ui.plat('bilibili') }}
+    <span class="cc-t">B站账号</span>
+    <span class="state state-idle cc-badge" id="bili-badge">读取中</span>
+  </div>
+  <div class="cc-body">
+    <p class="cc-loading hand" id="bili-loading">正在读取登录状态…</p>
+
+    <div class="collect-unreach" id="bili-unreachable" hidden>
+      {{ ui.frame('c', 'red') }}
+      <span class="cc-tag">采集器不可达</span>
+      <span class="cc-err" id="bili-error"></span>
+    </div>
+
+    <div id="bili-logged-out" hidden>
+      <p class="cc-note">未登录。扫码登录后即可发现账号下的收藏夹。</p>
+      <div class="collect-actions">
+        <button class="btn btn-sm btn-primary" type="button" id="bili-qr-btn">扫码登录</button>
+      </div>
+      <div class="collect-qr-box" id="bili-qr-box" hidden>
+        <img class="collect-qr" id="bili-qr-img" alt="B站登录二维码" width="180" height="180">
+        <p class="collect-qr-status" id="bili-qr-status" role="status" aria-live="polite">等待扫码…</p>
+        <div class="collect-actions">
+          <button class="btn btn-sm" type="button" id="bili-qr-restart" hidden>重新获取二维码</button>
+          <button class="btn btn-sm" type="button" id="bili-qr-close">收起</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="bili-logged-in" hidden>
+      <div class="cc-id">
+        <span class="cc-uname" id="bili-uname"></span>
+        <span class="cc-mid hand" id="bili-mid"></span>
+      </div>
+      <div class="collect-actions">
+        <button class="btn btn-sm btn-red" type="button" id="bili-logout">退出登录</button>
+      </div>
+      <div class="cc-sub-row">
+        <span class="cc-sub">收藏夹</span>
+        <span class="hand cc-selected" id="bili-selected-count">已选 0</span>
+      </div>
+      <div class="collect-folders" id="bili-folders" role="group" aria-label="B站收藏夹"></div>
+      <div class="collect-actions">
+        <button class="btn btn-sm btn-primary" type="button" id="bili-sync-selected" disabled>同步选中</button>
+        <button class="btn btn-sm" type="button" id="bili-sync-all" disabled>全量同步</button>
+      </div>
+      <p class="cc-hint">“同步选中”只处理勾选的收藏夹；“全量同步”不传 folder_ids，同步已保存的全部合集。</p>
+    </div>
+  </div>
+  {% endcall %}
+
+  {% call ui.sheet(rot=0.3, seed='b', cls='collect-card') %}
+  <div class="collect-card-hd">
+    {{ ui.plat('douyin') }}
+    <span class="cc-t">抖音账号</span>
+    <span class="state state-idle cc-badge" id="dy-badge">读取中</span>
+  </div>
+  <div class="cc-body">
+    <p class="cc-loading hand" id="dy-loading">正在读取登录状态…</p>
+
+    <div class="collect-unreach" id="dy-unreachable" hidden>
+      {{ ui.frame('c', 'red') }}
+      <span class="cc-tag">采集器不可达</span>
+      <span class="cc-err" id="dy-error"></span>
+    </div>
+
+    <p class="cc-msg" id="dy-message" hidden></p>
+    <p class="cc-hint" id="dy-updated" hidden></p>
+
+    <div class="collect-novnc" id="dy-novnc" hidden>
+      <div class="collect-actions">
+        <a class="btn btn-sm" id="dy-novnc-link" target="_blank" rel="noopener noreferrer">{{ ui.icon('external-link', 'ico-13') }}打开扫码页</a>
+        <button class="btn btn-sm" type="button" id="dy-novnc-restart">重启登录</button>
+      </div>
+      <p class="cc-hint">扫码页走当前访问地址的 6081 端口，局域网和 Tailscale 都能直接打开。关掉窗口也没关系，登录进程会自动重开扫码页。</p>
+    </div>
+
+    <div class="collect-actions" id="dy-actions">
+      <button class="btn btn-sm btn-primary" type="button" id="dy-sync" disabled>同步抖音</button>
+      <span class="hand cc-hint">首次同步会自动发现全部收藏</span>
+    </div>
+  </div>
+  {% endcall %}
+
+</div>
+
+{#- ==================== 已保存的收藏夹 / 合集 ==================== -#}
+{{ ui.sec('收藏夹 / 合集', '每行“同步”只为该收藏夹建一个运行', 'y') }}
+{% call ui.sheet(rot=-0.15, seed='a', cls='collect-table-sheet') %}
+  <div class="collect-table-wrap" id="collections-wrap" hidden>
+    <table class="collect-table" aria-label="收藏夹与合集">
+      <thead>
+        <tr>
+          <th scope="col">平台</th>
+          <th scope="col">名称</th>
+          <th scope="col" class="num">条目数</th>
+          <th scope="col">最近同步</th>
+          <th scope="col">启用</th>
+          <th scope="col" class="act">操作</th>
+        </tr>
+      </thead>
+      <tbody id="collections-body"></tbody>
+    </table>
+  </div>
+  <div id="collections-empty">{{ ui.empty_box('正在读取收藏夹…') }}</div>
+{% endcall %}
+
+{#- ==================== 最近同步运行 ==================== -#}
+{{ ui.sec('最近同步', '有排队或运行中的任务时每 4 秒自动刷新', 'r') }}
+{% call ui.sheet(rot=0.15, seed='c') %}
+  <div class="collect-runs" id="runs-list">
+    <div class="empty-plain hand">正在读取同步记录…</div>
+  </div>
+{% endcall %}
+
+{#- ==================== 账号态 / 配额（没有数据时整块隐藏） ==================== -#}
+<div class="collect-meta-wrap" id="meta-wrap" hidden>
+  {{ ui.sec('账号态 / 配额', '来自最近一次状态读取', 'p') }}
+  <div class="collect-meta">
+    <div class="collect-chips" id="accounts-chips"></div>
+    <div class="collect-quota-row" id="quota-chips"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var stateUrl = '/api/v1/collect/state';
+  var stateInFlight = false;
+  var pendingRefresh = false;
+  var hasRendered = false;
+  var runTimer = null;
+  var dyTimer = null;
+  var qrKey = null;
+  var qrTimer = null;
+  var alertTimer = null;
+  var biliOk = false;
+  var biliLoggedIn = false;
+  var dyOk = false;
+
+  var COLOR = {
+    ok: 'rgba(74,144,217,.5)',
+    run: 'rgba(255,224,102,.95)',
+    bad: 'rgba(229,83,61,.45)',
+    idle: 'rgba(122,122,122,.35)'
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  /* noVNC 地址由服务端生成，host 是占位值（127.0.0.1 / 0.0.0.0 等）；浏览器是从
+     LAN/Tailscale 地址打开页面的，必须把 host 换成当前访问地址才能连上。 */
+  function browserHostUrl(raw) {
+    try {
+      var u = new URL(raw, window.location.href);
+      var h = u.hostname;
+      if (h === '127.0.0.1' || h === 'localhost' || h === '0.0.0.0' || h === '::1' || h === '[::1]') {
+        u.hostname = window.location.hostname;
+      }
+      return u.toString();
+    } catch (e) {
+      return raw;
+    }
+  }
+
+  function setText(el, text) {
+    if (el) el.textContent = text === undefined || text === null ? '' : String(text);
+  }
+
+  function actionError(err, prefix) {
+    if (err && err.status === 401) return '需要登录';
+    var msg = err && err.message ? err.message : '未知错误';
+    return prefix ? prefix + '：' + msg : msg;
+  }
+
+  function api(url, opts) {
+    opts = opts || {};
+    var method = opts.method || 'GET';
+    var headers = {};
+    var init = { method: method, credentials: 'same-origin', headers: headers };
+    if (opts.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(opts.body);
+    }
+    if (method !== 'GET' && method !== 'HEAD') {
+      var token = typeof window.bdfCsrf === 'function' ? window.bdfCsrf() : '';
+      if (token) headers['X-CSRF-Token'] = token;
+    }
+    return fetch(url, init).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        if (text) {
+          try { data = JSON.parse(text); } catch (e) { data = text; }
+        }
+        if (!res.ok) {
+          var detail = data && data.detail;
+          var message;
+          if (res.status === 401) {
+            message = '需要登录';
+          } else if (typeof detail === 'string' && detail) {
+            message = detail;
+          } else if (detail && typeof detail === 'object') {
+            message = detail.code ? String(detail.code) : JSON.stringify(detail);
+          } else {
+            message = '请求失败（HTTP ' + res.status + '）';
+          }
+          var err = new Error(message);
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      });
+    }, function () {
+      throw new Error('网络错误，无法连接服务');
+    });
+  }
+
+  function notify(message, kind) {
+    var box = $('collect-alert');
+    var text = $('collect-alert-text');
+    if (!box || !text) return;
+    box.className = 'notice collect-alert' + (kind === 'ok' ? ' is-ok' : '');
+    box.setAttribute('role', kind === 'ok' ? 'status' : 'alert');
+    text.textContent = message;
+    box.hidden = false;
+    if (alertTimer) { clearTimeout(alertTimer); alertTimer = null; }
+    if (kind === 'ok') {
+      alertTimer = setTimeout(function () { box.hidden = true; }, 6000);
+    }
+  }
+
+  function setBadge(el, text, cls) {
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'state cc-badge ' + cls;
+  }
+
+  function setLocked(el, locked) {
+    if (!el) return;
+    el.dataset.locked = locked ? '1' : '';
+    if (locked) el.disabled = true;
+    else if (el.dataset.busy !== '1') el.disabled = false;
+  }
+
+  function setBusy(el, busy) {
+    if (!el) return;
+    el.dataset.busy = busy ? '1' : '';
+    if (busy) {
+      el.disabled = true;
+      el.setAttribute('aria-busy', 'true');
+    } else {
+      el.removeAttribute('aria-busy');
+      el.disabled = el.dataset.locked === '1';
+    }
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function fmtDate(value) {
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return String(value);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+      ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  function timeNode(value, fallback) {
+    if (value === null || value === undefined || value === '') {
+      var span = document.createElement('span');
+      span.textContent = fallback || '—';
+      return span;
+    }
+    var t = document.createElement('time');
+    t.setAttribute('datetime', String(value));
+    t.title = String(value);
+    t.textContent = fmtDate(value);
+    return t;
+  }
+
+  function platformNode(platform) {
+    var span = document.createElement('span');
+    if (platform === 'bilibili') {
+      span.className = 'plat plat-bili';
+      span.textContent = 'B站';
+    } else if (platform === 'douyin') {
+      span.className = 'plat plat-dy';
+      span.textContent = '抖音';
+    } else {
+      span.className = 'tag';
+      span.textContent = platform ? String(platform) : '未知平台';
+    }
+    return span;
+  }
+
+  function statusNode(text, cls) {
+    var span = document.createElement('span');
+    span.className = 'state ' + cls;
+    span.textContent = text;
+    return span;
+  }
+
+  function makeBar(done, total, tone, extraClass) {
+    done = Number(done) || 0;
+    total = Number(total) || 0;
+    var pct = total > 0 ? Math.max(0, Math.min(100, Math.round(done / total * 100))) : 0;
+    var bar = document.createElement('div');
+    bar.className = 'bar' + (extraClass ? ' ' + extraClass : '');
+    bar.setAttribute('role', 'progressbar');
+    bar.setAttribute('aria-valuemin', '0');
+    bar.setAttribute('aria-valuemax', String(total));
+    bar.setAttribute('aria-valuenow', String(Math.min(done, total)));
+    bar.setAttribute('aria-valuetext', done + ' / ' + total);
+    var frame = document.createElement('span');
+    frame.className = 'sketch-frame soft';
+    frame.setAttribute('aria-hidden', 'true');
+    var track = document.createElement('span');
+    track.className = 'bar-track';
+    var fill = document.createElement('span');
+    fill.className = 'bar-fill fill-marker';
+    fill.style.width = pct + '%';
+    fill.style.background = tone;
+    track.appendChild(fill);
+    bar.appendChild(frame);
+    bar.appendChild(track);
+    return bar;
+  }
+
+  /* ---------------- B站账号 / 二维码 ---------------- */
+
+  function captureFolderSelection() {
+    var list = $('bili-folders');
+    if (!list) return null;
+    var inputs = list.querySelectorAll('input[type="checkbox"]');
+    if (!inputs.length) return null;
+    var map = {};
+    for (var i = 0; i < inputs.length; i++) map[inputs[i].value] = inputs[i].checked;
+    return map;
+  }
+
+  function selectedFolderIds() {
+    var list = $('bili-folders');
+    var ids = [];
+    if (!list) return ids;
+    var inputs = list.querySelectorAll('input[type="checkbox"]');
+    for (var i = 0; i < inputs.length; i++) {
+      if (inputs[i].checked) ids.push(inputs[i].value);
+    }
+    return ids;
+  }
+
+  function updateFolderCount() {
+    var ids = selectedFolderIds();
+    setText($('bili-selected-count'), '已选 ' + ids.length);
+    setLocked($('bili-sync-selected'), !biliOk || !biliLoggedIn || ids.length === 0);
+  }
+
+  function renderFolders(folders) {
+    var list = $('bili-folders');
+    if (!list) return;
+    var previous = captureFolderSelection();
+    list.textContent = '';
+    if (!folders || !folders.length) {
+      var empty = document.createElement('p');
+      empty.className = 'collect-folder-empty hand';
+      empty.textContent = biliOk
+        ? '还没有发现收藏夹；可先点“全量同步”让采集器去发现。'
+        : '采集器当前不可用，暂时读不到收藏夹。';
+      list.appendChild(empty);
+      updateFolderCount();
+      return;
+    }
+    for (var i = 0; i < folders.length; i++) {
+      var f = folders[i] || {};
+      var id = f.id === undefined || f.id === null ? '' : String(f.id);
+      if (!id) continue;
+      var label = document.createElement('label');
+      label.className = 'collect-folder';
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = id;
+      input.checked = previous ? !!previous[id] : !!f.selected;
+      input.addEventListener('change', updateFolderCount);
+      var name = document.createElement('span');
+      name.className = 'cf-name';
+      name.textContent = f.title ? String(f.title) : '收藏夹 ' + id;
+      var count = document.createElement('span');
+      count.className = 'cf-count hand';
+      count.textContent = f.media_count === undefined || f.media_count === null ? '' : String(f.media_count) + ' 条';
+      label.appendChild(input);
+      label.appendChild(name);
+      label.appendChild(count);
+      list.appendChild(label);
+    }
+    updateFolderCount();
+  }
+
+  function setQrStatus(text, cls) {
+    var el = $('bili-qr-status');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'collect-qr-status' + (cls ? ' ' + cls : '');
+  }
+
+  function stopQrPolling() {
+    if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+  }
+
+  function resetQrFlow(showButton) {
+    stopQrPolling();
+    qrKey = null;
+    var box = $('bili-qr-box');
+    if (box) box.hidden = true;
+    var restart = $('bili-qr-restart');
+    if (restart) restart.hidden = true;
+    var img = $('bili-qr-img');
+    if (img) img.removeAttribute('src');
+    var btn = $('bili-qr-btn');
+    if (btn) btn.hidden = !showButton;
+    setQrStatus('', '');
+  }
+
+  function renderBili(b) {
+    var loading = $('bili-loading');
+    if (loading) loading.hidden = true;
+    var unreachable = $('bili-unreachable');
+    var loggedOut = $('bili-logged-out');
+    var loggedIn = $('bili-logged-in');
+    var qrBtn = $('bili-qr-btn');
+    biliOk = !!(b && b.collector_ok);
+    biliLoggedIn = !!(b && b.session && b.session.logged_in);
+    var session = (b && b.session) || {};
+
+    if (!biliOk) {
+      setBadge($('bili-badge'), '采集器不可达', 'state-bad');
+      if (unreachable) unreachable.hidden = false;
+      setText($('bili-error'), b && b.error ? String(b.error) : '采集器没有返回错误详情。');
+      if (biliLoggedIn) {
+        if (loggedOut) loggedOut.hidden = true;
+        if (loggedIn) loggedIn.hidden = false;
+        setText($('bili-uname'), session.uname ? String(session.uname) : '已登录账号');
+        setText($('bili-mid'), session.mid ? 'mid ' + session.mid : '');
+        resetQrFlow(true);
+        renderFolders(Array.isArray(b.folders) ? b.folders : []);
+      } else {
+        if (loggedOut) loggedOut.hidden = false;
+        if (loggedIn) loggedIn.hidden = true;
+        resetQrFlow(true);
+        var staleFolders = $('bili-folders');
+        if (staleFolders) staleFolders.textContent = '';
+        setText($('bili-uname'), '');
+        setText($('bili-mid'), '');
+      }
+      setLocked(qrBtn, true);
+      setLocked($('bili-logout'), true);
+      setLocked($('bili-sync-selected'), true);
+      setLocked($('bili-sync-all'), true);
+      return;
+    }
+
+    if (unreachable) unreachable.hidden = true;
+    setText($('bili-error'), '');
+
+    if (biliLoggedIn) {
+      setBadge($('bili-badge'), '已登录', 'state-ok');
+      if (loggedOut) loggedOut.hidden = true;
+      if (loggedIn) loggedIn.hidden = false;
+      setText($('bili-uname'), session.uname ? String(session.uname) : '已登录账号');
+      setText($('bili-mid'), session.mid ? 'mid ' + session.mid : '');
+      resetQrFlow(false);
+      renderFolders(Array.isArray(b.folders) ? b.folders : []);
+      setLocked($('bili-logout'), false);
+      setLocked($('bili-sync-all'), false);
+      setLocked(qrBtn, true);
+    } else {
+      setBadge($('bili-badge'), '未登录', 'state-idle');
+      if (loggedOut) loggedOut.hidden = false;
+      if (loggedIn) loggedIn.hidden = true;
+      var qrBox = $('bili-qr-box');
+      if (qrBtn) qrBtn.hidden = !!(qrBox && !qrBox.hidden);
+      var oldFolders = $('bili-folders');
+      if (oldFolders) oldFolders.textContent = '';
+      setText($('bili-uname'), '');
+      setText($('bili-mid'), '');
+      setLocked(qrBtn, false);
+      setLocked($('bili-logout'), true);
+      setLocked($('bili-sync-selected'), true);
+      setLocked($('bili-sync-all'), true);
+      updateFolderCount();
+    }
+  }
+
+  function startQrLogin() {
+    if (!biliOk) {
+      notify('采集器当前不可达，无法获取二维码。');
+      return;
+    }
+    var btn = $('bili-qr-btn');
+    setBusy(btn, true);
+    api('/api/v1/collect/bili/login/qr', { method: 'POST', body: {} }).then(function (d) {
+      if (!d || !d.qrcode_key) throw new Error('服务未返回二维码');
+      var raw = d.qr_png_base64 ? String(d.qr_png_base64) : '';
+      if (!raw) throw new Error('服务未返回二维码图片');
+      qrKey = String(d.qrcode_key);
+      var img = $('bili-qr-img');
+      if (img) img.src = /^data:image\//i.test(raw) ? raw : 'data:image/png;base64,' + raw;
+      var box = $('bili-qr-box');
+      if (box) box.hidden = false;
+      var restart = $('bili-qr-restart');
+      if (restart) restart.hidden = true;
+      if (btn) btn.hidden = true;
+      setQrStatus('等待扫码…', '');
+      startQrPolling();
+      setBusy(btn, false);
+    }).catch(function (err) {
+      setBusy(btn, false);
+      notify(actionError(err, '获取二维码失败'));
+    });
+  }
+
+  function startQrPolling() {
+    stopQrPolling();
+    if (!qrKey) return;
+    qrTimer = setInterval(pollQr, 2000);
+  }
+
+  function handleQr(d) {
+    var status = String(d.status || '');
+    var restart = $('bili-qr-restart');
+    if (status === 'waiting') {
+      setQrStatus('等待扫码…', '');
+    } else if (status === 'scanned') {
+      setQrStatus('已扫码，请在手机上确认登录。', '');
+    } else if (status === 'confirmed') {
+      stopQrPolling();
+      qrKey = null;
+      setQrStatus('登录成功，正在刷新状态…', 'is-ok');
+      if (restart) restart.hidden = true;
+      setTimeout(function () { refreshState(false); }, 1000);
+    } else if (status === 'expired') {
+      stopQrPolling();
+      setQrStatus('二维码已过期，请重新获取。', 'is-bad');
+      if (restart) restart.hidden = false;
+    } else {
+      stopQrPolling();
+      setQrStatus('未知登录状态：' + (status || '空'), 'is-bad');
+      if (restart) restart.hidden = false;
+    }
+  }
+
+  function pollQr() {
+    if (!qrKey) return;
+    var key = qrKey;
+    api('/api/v1/collect/bili/login/qr/' + encodeURIComponent(key)).then(function (d) {
+      if (!qrKey || qrKey !== key) return;
+      handleQr(d || {});
+    }).catch(function (err) {
+      if (!qrKey || qrKey !== key) return;
+      stopQrPolling();
+      setQrStatus(actionError(err, '查询登录状态失败'), 'is-bad');
+      var restart = $('bili-qr-restart');
+      if (restart) restart.hidden = false;
+    });
+  }
+
+  function logoutBili() {
+    var btn = $('bili-logout');
+    setBusy(btn, true);
+    api('/api/v1/collect/bili/session', { method: 'DELETE' }).then(function () {
+      notify('已退出 B 站登录。', 'ok');
+      resetQrFlow(true);
+      return refreshState(false);
+    }).catch(function (err) {
+      notify(actionError(err, '退出登录失败'));
+    }).then(function () {
+      setBusy(btn, false);
+    });
+  }
+
+  /* ---------------- 抖音账号 ---------------- */
+
+  function renderDouyin(d) {
+    var loading = $('dy-loading');
+    if (loading) loading.hidden = true;
+    var unreachable = $('dy-unreachable');
+    var msgEl = $('dy-message');
+    var updEl = $('dy-updated');
+    var novnc = $('dy-novnc');
+    var link = $('dy-novnc-link');
+    dyOk = !!(d && d.collector_ok);
+    var dyActions = $('dy-actions');
+    if (dyActions) dyActions.hidden = !dyOk;
+
+    if (!dyOk) {
+      if (unreachable) unreachable.hidden = false;
+      setText($('dy-error'), d && d.error ? String(d.error) : '采集器没有返回错误详情。');
+    } else if (unreachable) {
+      unreachable.hidden = true;
+    }
+
+    var login = d && d.login ? d.login : null;
+    if (!login) {
+      stopDyPolling();
+      setBadge($('dy-badge'), dyOk ? '未知状态' : '采集器不可达', dyOk ? 'state-idle' : 'state-bad');
+      if (msgEl) msgEl.hidden = true;
+      if (updEl) updEl.hidden = true;
+      if (novnc) novnc.hidden = true;
+      setLocked($('dy-sync'), true);
+      return;
+    }
+
+    var status = String(login.status || 'missing');
+    var map = {
+      ok: ['已登录', 'state-ok'],
+      pending: ['等待扫码', 'state-warn'],
+      error: ['登录异常', 'state-bad'],
+      missing: ['未登录', 'state-idle']
+    };
+    var info = map[status] || [status || '未知状态', 'state-idle'];
+    setBadge($('dy-badge'), info[0], info[1]);
+
+    if (msgEl) {
+      if (login.message) {
+        msgEl.hidden = false;
+        msgEl.textContent = String(login.message);
+      } else {
+        msgEl.hidden = true;
+        msgEl.textContent = '';
+      }
+    }
+    if (updEl) {
+      if (login.updated_at) {
+        updEl.hidden = false;
+        updEl.textContent = '状态更新于 ' + fmtDate(login.updated_at);
+      } else {
+        updEl.hidden = true;
+        updEl.textContent = '';
+      }
+    }
+
+    var url = login.novnc_url ? String(login.novnc_url) : '';
+    var restart = $('dy-novnc-restart');
+    if (restart) restart.hidden = status === 'ok';
+    if (novnc && link) {
+      // 已登录就不需要扫码页了；此时 Chrome 已关闭，再打开只会看到空桌面。
+      if (/^https?:\/\//i.test(url) && status !== 'ok') {
+        link.href = browserHostUrl(url);
+        novnc.hidden = false;
+      } else {
+        link.removeAttribute('href');
+        novnc.hidden = true;
+      }
+    }
+    // 扫码中自动轮询：登录成功后卡片自己变成「已登录」，不用手动刷新。
+    scheduleDyPolling(status);
+    setLocked($('dy-sync'), !dyOk || status !== 'ok');
+  }
+
+  function scheduleDyPolling(status) {
+    if (status === 'pending') {
+      if (!dyTimer) {
+        dyTimer = setInterval(refreshDouyin, 3000);
+      }
+    } else {
+      stopDyPolling();
+    }
+  }
+
+  function refreshDouyin() {
+    // 只刷抖音登录态，不整页 refreshState：否则每 3 秒重建收藏夹，用户勾选会被冲掉。
+    return api('/api/v1/collect/douyin/login').then(function (login) {
+      if (!login || typeof login !== 'object') return;
+      renderDouyin({ collector_ok: true, login: login });
+    }).catch(function () {
+      // 采集器短暂抖动时保持原状，下一轮再试。
+    });
+  }
+
+  function stopDyPolling() {
+    if (dyTimer) { clearInterval(dyTimer); dyTimer = null; }
+  }
+
+  function restartDouyinLogin() {
+    var btn = $('dy-novnc-restart');
+    if (btn && btn.dataset.busy === '1') return;
+    setBusy(btn, true);
+    api('/api/v1/collect/douyin/login/restart', { method: 'POST', body: {} }).then(function () {
+      notify('登录进程已重启，几秒后扫码页会自动打开抖音首页。', 'ok');
+      setTimeout(function () { refreshState(true); }, 3000);
+    }).catch(function (err) {
+      notify(actionError(err, '重启登录失败'));
+    }).then(function () {
+      setBusy(btn, false);
+    });
+  }
+
+  /* ---------------- 收藏夹 / 运行 / 账号态 ---------------- */
+
+  function renderCollections(cols) {
+    var body = $('collections-body');
+    var wrap = $('collections-wrap');
+    var empty = $('collections-empty');
+    if (!body) return;
+    body.textContent = '';
+
+    if (!cols || !cols.length) {
+      if (wrap) wrap.hidden = true;
+      if (empty) {
+        empty.hidden = false;
+        var hand = empty.querySelector('.hand');
+        if (hand) hand.textContent = '还没有收藏夹 / 合集。B站登录后可逐个同步；抖音首次用上方“同步抖音”发现全部收藏。';
+      }
+      return;
+    }
+
+    if (empty) empty.hidden = true;
+    if (wrap) wrap.hidden = false;
+
+    for (var i = 0; i < cols.length; i++) {
+      var c = cols[i] || {};
+      var tr = document.createElement('tr');
+
+      var tdP = document.createElement('td');
+      tdP.appendChild(platformNode(c.platform));
+      tr.appendChild(tdP);
+
+      var tdN = document.createElement('td');
+      tdN.className = 'nm';
+      tdN.textContent = c.name ? String(c.name) : '未命名收藏夹';
+      tdN.title = tdN.textContent;
+      tr.appendChild(tdN);
+
+      var tdC = document.createElement('td');
+      tdC.className = 'num';
+      tdC.textContent = c.item_count === undefined || c.item_count === null ? '—' : String(c.item_count);
+      tr.appendChild(tdC);
+
+      var tdT = document.createElement('td');
+      tdT.className = 'tm';
+      tdT.appendChild(timeNode(c.last_synced_at, '从未同步'));
+      tr.appendChild(tdT);
+
+      var tdE = document.createElement('td');
+      tdE.appendChild(statusNode(c.enabled ? '启用' : '停用', c.enabled ? 'state-ok' : 'state-idle'));
+      tr.appendChild(tdE);
+
+      var tdA = document.createElement('td');
+      tdA.className = 'act';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-sm';
+      btn.textContent = '同步';
+      btn.setAttribute('aria-label', '同步 ' + (c.name ? String(c.name) : '收藏夹'));
+      if (!c.platform_collection_id) {
+        btn.disabled = true;
+        btn.title = '缺少平台收藏夹 ID';
+      } else {
+        (function (platform, folderId, button) {
+          button.addEventListener('click', function () {
+            syncNow({
+              platform: platform,
+              folderIds: [folderId],
+              mode: 'incremental',
+              button: button,
+              label: '同步收藏夹'
+            });
+          });
+        })(c.platform, String(c.platform_collection_id), btn);
+      }
+      tdA.appendChild(btn);
+      tr.appendChild(tdA);
+
+      body.appendChild(tr);
+    }
+  }
+
+  function runStatusInfo(status) {
+    if (status === 'queued') return ['排队中', 'state-idle'];
+    if (status === 'running') return ['运行中', 'state-warn'];
+    if (status === 'done') return ['完成', 'state-ok'];
+    if (status === 'partial') return ['部分完成', 'state-warn'];
+    if (status === 'failed') return ['失败', 'state-bad'];
+    if (status === 'blocked') return ['阻塞', 'state-bad'];
+    if (status === 'cancelled') return ['已取消', 'state-idle'];
+    return [status || '未知', 'state-idle'];
+  }
+
+  function modeLabel(mode) {
+    if (mode === 'incremental') return '增量';
+    if (mode === 'full') return '全量';
+    return mode ? String(mode) : '—';
+  }
+
+  function runTone(status) {
+    if (status === 'failed' || status === 'blocked' || status === 'partial') return COLOR.bad;
+    if (status === 'running' || status === 'queued') return COLOR.run;
+    if (status === 'done') return COLOR.ok;
+    return COLOR.idle;
+  }
+
+  function renderRuns(runs) {
+    var list = $('runs-list');
+    if (!list) return;
+    list.textContent = '';
+
+    if (!runs || !runs.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty-plain hand';
+      empty.textContent = '还没有同步记录。在上方登录后点“同步”即可开始。';
+      list.appendChild(empty);
+      return;
+    }
+
+    for (var i = 0; i < runs.length; i++) {
+      var r = runs[i] || {};
+      var status = String(r.status || '');
+      var info = runStatusInfo(status);
+      var row = document.createElement('div');
+      row.className = 'collect-run';
+
+      row.appendChild(platformNode(r.platform));
+
+      var mode = document.createElement('span');
+      mode.className = 'tag';
+      mode.textContent = modeLabel(r.mode);
+      row.appendChild(mode);
+
+      row.appendChild(statusNode(info[0], info[1]));
+
+      var done = Number(r.done) || 0;
+      var total = Number(r.total) || 0;
+      row.appendChild(makeBar(done, total, runTone(status), 'collect-run-bar'));
+
+      var pct = document.createElement('span');
+      pct.className = 'collect-run-pct hand';
+      pct.textContent = done + ' / ' + total;
+      row.appendChild(pct);
+
+      var counts = document.createElement('span');
+      counts.className = 'collect-run-counts';
+      var failed = Number(r.failed) || 0;
+      var blocked = Number(r.blocked) || 0;
+      var cancelled = Number(r.cancelled) || 0;
+      var fc = document.createElement('span');
+      fc.className = 'collect-run-count' + (failed ? ' bad' : '');
+      fc.textContent = '失败 ' + failed;
+      counts.appendChild(fc);
+      var bc = document.createElement('span');
+      bc.className = 'collect-run-count' + (blocked ? ' bad' : '');
+      bc.textContent = '阻塞 ' + blocked;
+      counts.appendChild(bc);
+      if (cancelled) {
+        var cc = document.createElement('span');
+        cc.className = 'collect-run-count';
+        cc.textContent = '取消 ' + cancelled;
+        counts.appendChild(cc);
+      }
+      row.appendChild(counts);
+
+      var meta = document.createElement('span');
+      meta.className = 'collect-run-meta hand';
+      meta.appendChild(document.createTextNode('开始 '));
+      meta.appendChild(timeNode(r.created_at, '—'));
+      row.appendChild(meta);
+
+      var rid = document.createElement('span');
+      rid.className = 'collect-run-id';
+      rid.textContent = r.id ? '#' + String(r.id).slice(0, 8) : '';
+      if (r.id) rid.title = 'run ' + r.id;
+      row.appendChild(rid);
+
+      list.appendChild(row);
+    }
+  }
+
+  function accountStateClass(state) {
+    var s = String(state || '').toUpperCase();
+    if (s === 'OK') return 'state-ok';
+    if (s === 'DEGRADED') return 'state-warn';
+    if (s === 'PAUSED_NEEDS_HUMAN' || s === 'AUTH_EXPIRED' || s === 'AUTH_MISSING') return 'state-bad';
+    return 'state-idle';
+  }
+
+  function renderMeta(accounts, quota) {
+    var wrap = $('meta-wrap');
+    var aBox = $('accounts-chips');
+    var qBox = $('quota-chips');
+    accounts = Array.isArray(accounts) ? accounts : [];
+    quota = Array.isArray(quota) ? quota : [];
+    if (aBox) aBox.textContent = '';
+    if (qBox) qBox.textContent = '';
+
+    for (var i = 0; i < accounts.length; i++) {
+      var a = accounts[i] || {};
+      var chip = document.createElement('span');
+      chip.className = 'collect-chip';
+      chip.appendChild(platformNode(a.platform));
+      var st = a.state ? String(a.state) : 'UNKNOWN';
+      chip.appendChild(statusNode(st, accountStateClass(st)));
+      var reason = document.createElement('span');
+      reason.className = 'hand';
+      reason.textContent = a.reason_text || a.reason_code ? String(a.reason_text || a.reason_code) : '正常';
+      chip.appendChild(reason);
+      if (a.pause_until) {
+        var pause = document.createElement('span');
+        pause.className = 'collect-chip-sub';
+        pause.textContent = '暂停至 ' + fmtDate(a.pause_until);
+        chip.appendChild(pause);
+      }
+      if (a.last_ok_at) {
+        var last = document.createElement('span');
+        last.className = 'collect-chip-sub';
+        last.textContent = '最近成功 ' + fmtDate(a.last_ok_at);
+        chip.appendChild(last);
+      }
+      if (aBox) aBox.appendChild(chip);
+    }
+
+    for (var j = 0; j < quota.length; j++) {
+      var q = quota[j] || {};
+      var used = Number(q.used) || 0;
+      var lim = Number(q.limit_value) || 0;
+      var pct = lim > 0 ? Math.round(used / lim * 100) : 0;
+      var box = document.createElement('span');
+      box.className = 'quota';
+      var label = document.createElement('span');
+      var plat = q.platform === 'bilibili' ? 'B站' : q.platform === 'douyin' ? '抖音' : String(q.platform || '平台');
+      label.textContent = plat + ' · ' + (q.bucket ? String(q.bucket) : '—');
+      box.appendChild(label);
+      box.appendChild(makeBar(used, lim, pct >= 90 ? COLOR.bad : COLOR.ok, 'collect-quota-bar'));
+      var qn = document.createElement('span');
+      qn.className = 'qn hand';
+      qn.textContent = used + ' / ' + lim;
+      box.appendChild(qn);
+      if (qBox) qBox.appendChild(box);
+    }
+
+    if (aBox) aBox.hidden = accounts.length === 0;
+    if (qBox) qBox.hidden = quota.length === 0;
+    if (wrap) wrap.hidden = accounts.length === 0 && quota.length === 0;
+  }
+
+  /* ---------------- 状态轮询 ---------------- */
+
+  function scheduleRunPolling(runs) {
+    var active = false;
+    for (var i = 0; i < runs.length; i++) {
+      var st = String((runs[i] || {}).status || '');
+      if (st === 'queued' || st === 'running') { active = true; break; }
+    }
+    if (active) {
+      if (!runTimer) {
+        runTimer = setInterval(function () { refreshState(true); }, 4000);
+      }
+    } else {
+      stopRunPolling();
+    }
+  }
+
+  function stopRunPolling() {
+    if (runTimer) { clearInterval(runTimer); runTimer = null; }
+  }
+
+  function renderState(s) {
+    var runs = s && Array.isArray(s.runs) ? s.runs : [];
+    var authBox = $('collect-auth');
+    if (authBox) authBox.hidden = true;
+    renderBili(s && s.bilibili ? s.bilibili : null);
+    renderDouyin(s && s.douyin ? s.douyin : null);
+    renderCollections(s && Array.isArray(s.collections) ? s.collections : []);
+    renderRuns(runs);
+    renderMeta(s && s.accounts, s && s.quota);
+    scheduleRunPolling(runs);
+    hasRendered = true;
+  }
+
+  function renderAuthRequired(me) {
+    stopRunPolling();
+    biliOk = false;
+    biliLoggedIn = false;
+    dyOk = false;
+
+    var authBox = $('collect-auth');
+    if (authBox) authBox.hidden = false;
+
+    var title = $('collect-auth-title');
+    var text = $('collect-auth-text');
+    var link = $('collect-auth-link');
+    if (me && me.configured === false) {
+      // 首次使用：初始化完成后此页自动关闭，所以任何能打开本服务的设备都能设。
+      setText(title, '首次使用');
+      setText(text, '还没有设置访问密码。打开设置页为这个知识库设一个访问密码即可开始采集。');
+      if (link) {
+        link.href = '/setup';
+        link.removeAttribute('title');
+        setText(link, '去设置密码');
+      }
+    } else {
+      setText(title, '需要登录');
+      setText(text, '采集功能需要登录；登录后会读取 B站 / 抖音的登录态。');
+      if (link) {
+        link.href = '/login?next=/collect';
+        link.removeAttribute('title');
+        setText(link, '去登录');
+      }
+    }
+
+    ['bili-loading', 'dy-loading'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.hidden = true;
+    });
+    setBadge($('bili-badge'), '待登录', 'state-idle');
+    setBadge($('dy-badge'), '待登录', 'state-idle');
+
+    ['bili-unreachable', 'bili-logged-out', 'bili-logged-in',
+     'dy-unreachable', 'dy-message', 'dy-updated', 'dy-novnc', 'dy-actions'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.hidden = true;
+    });
+    resetQrFlow(false);
+    stopDyPolling();
+    ['bili-qr-btn', 'bili-logout', 'bili-sync-selected', 'bili-sync-all', 'dy-sync'].forEach(function (id) {
+      setLocked($(id), true);
+    });
+
+    var wrap = $('collections-wrap');
+    if (wrap) wrap.hidden = true;
+    var collEmpty = $('collections-empty');
+    if (collEmpty) {
+      collEmpty.hidden = false;
+      var hand = collEmpty.querySelector('.hand');
+      if (hand) hand.textContent = '登录后显示收藏夹。';
+    }
+
+    var runs = $('runs-list');
+    if (runs) {
+      runs.textContent = '';
+      var empty = document.createElement('div');
+      empty.className = 'empty-plain hand';
+      empty.textContent = '登录后显示同步记录。';
+      runs.appendChild(empty);
+    }
+    var meta = $('meta-wrap');
+    if (meta) meta.hidden = true;
+  }
+
+  function renderStateFailure(message) {
+    var text = message ? String(message) : '状态读取失败';
+    var authBox = $('collect-auth');
+    if (authBox) authBox.hidden = true;
+    biliOk = false;
+    biliLoggedIn = false;
+    dyOk = false;
+
+    var biliLoading = $('bili-loading');
+    if (biliLoading) biliLoading.hidden = true;
+    setBadge($('bili-badge'), '读取失败', 'state-bad');
+    var biliUnreach = $('bili-unreachable');
+    if (biliUnreach) biliUnreach.hidden = false;
+    setText($('bili-error'), text);
+    var biliOut = $('bili-logged-out');
+    if (biliOut) biliOut.hidden = true;
+    var biliIn = $('bili-logged-in');
+    if (biliIn) biliIn.hidden = true;
+    resetQrFlow(false);
+    setLocked($('bili-qr-btn'), true);
+    setLocked($('bili-logout'), true);
+    setLocked($('bili-sync-selected'), true);
+    setLocked($('bili-sync-all'), true);
+
+    var dyLoading = $('dy-loading');
+    if (dyLoading) dyLoading.hidden = true;
+    setBadge($('dy-badge'), '读取失败', 'state-bad');
+    var dyUnreach = $('dy-unreachable');
+    if (dyUnreach) dyUnreach.hidden = false;
+    setText($('dy-error'), text);
+    var dyMsg = $('dy-message');
+    if (dyMsg) dyMsg.hidden = true;
+    var dyUpd = $('dy-updated');
+    if (dyUpd) dyUpd.hidden = true;
+    var dyNovnc = $('dy-novnc');
+    if (dyNovnc) dyNovnc.hidden = true;
+    stopDyPolling();
+    var dyActions = $('dy-actions');
+    if (dyActions) dyActions.hidden = true;
+    setLocked($('dy-sync'), true);
+
+    var wrap = $('collections-wrap');
+    if (wrap) wrap.hidden = true;
+    var collEmpty = $('collections-empty');
+    if (collEmpty) {
+      collEmpty.hidden = false;
+      var hand = collEmpty.querySelector('.hand');
+      if (hand) hand.textContent = '状态读取失败，点击右上角“刷新”重试。';
+    }
+
+    var runs = $('runs-list');
+    if (runs) {
+      runs.textContent = '';
+      var empty = document.createElement('div');
+      empty.className = 'empty-plain hand';
+      empty.textContent = '状态读取失败，点击右上角“刷新”重试。';
+      runs.appendChild(empty);
+    }
+
+    var meta = $('meta-wrap');
+    if (meta) meta.hidden = true;
+  }
+
+  function refreshState(background) {
+    if (stateInFlight) {
+      pendingRefresh = true;
+      return Promise.resolve(null);
+    }
+    stateInFlight = true;
+    return api(stateUrl).then(function (s) {
+      if (!s || typeof s !== 'object') throw new Error('返回数据格式不正确');
+      renderState(s);
+      return s;
+    }).catch(function (err) {
+      // 401 是登录会话缺失，不是采集器故障：单独渲染登录引导，不要
+      // 把“采集器不可达”和“需要登录”混在同一张卡里。
+      if (err && err.status === 401) {
+        // 401 有两种：已配置但没登录；或还没初始化访问密码（configured=false）。
+        // /auth/me 是公开接口，用它把引导文案选对。
+        api('/api/v1/auth/me').catch(function () { return {}; }).then(function (me) {
+          renderAuthRequired(me || {});
+        });
+        return null;
+      }
+      stopRunPolling();
+      stopDyPolling();
+      notify(actionError(err, background ? '自动刷新失败' : '读取采集状态失败'));
+      if (!hasRendered) renderStateFailure(actionError(err, ''));
+      return null;
+    }).then(function (result) {
+      stateInFlight = false;
+      if (pendingRefresh) {
+        pendingRefresh = false;
+        refreshState(false);
+      }
+      return result;
+    });
+  }
+
+  /* ---------------- 同步动作 ---------------- */
+
+  function syncNow(opts) {
+    var btn = opts.button;
+    if (btn && btn.dataset.busy === '1') return;
+    setBusy(btn, true);
+    var body = { platforms: [opts.platform] };
+    if (opts.mode) body.mode = opts.mode;
+    if (opts.allFolders) body.all_folders = true;
+    if (opts.folderIds && opts.folderIds.length) body.folder_ids = opts.folderIds.slice();
+    api('/api/v1/sync', { method: 'POST', body: body }).then(function (d) {
+      var created = d && typeof d.jobs_created === 'number' ? d.jobs_created : 0;
+      var runId = d && d.run_id ? String(d.run_id).slice(0, 8) : '';
+      notify(opts.label + '已提交：' + created + ' 个任务' +
+        (runId ? '（run ' + runId + '…）' : '') + '。', 'ok');
+      return refreshState(false);
+    }).catch(function (err) {
+      notify(actionError(err, opts.label + '失败'));
+    }).then(function () {
+      setBusy(btn, false);
+    });
+  }
+
+  function bind() {
+    var refresh = $('collect-refresh');
+    if (refresh) refresh.addEventListener('click', function () { refreshState(false); });
+
+    var qrBtn = $('bili-qr-btn');
+    if (qrBtn) qrBtn.addEventListener('click', startQrLogin);
+    var qrRestart = $('bili-qr-restart');
+    if (qrRestart) qrRestart.addEventListener('click', startQrLogin);
+    var qrClose = $('bili-qr-close');
+    if (qrClose) qrClose.addEventListener('click', function () { resetQrFlow(true); });
+
+    var logout = $('bili-logout');
+    if (logout) logout.addEventListener('click', logoutBili);
+
+    var sel = $('bili-sync-selected');
+    if (sel) sel.addEventListener('click', function () {
+      var ids = selectedFolderIds();
+      if (!ids.length) {
+        notify('请先勾选要同步的收藏夹。');
+        return;
+      }
+      syncNow({ platform: 'bilibili', folderIds: ids, mode: 'incremental', button: sel, label: '同步选中' });
+    });
+
+    var all = $('bili-sync-all');
+    if (all) all.addEventListener('click', function () {
+      syncNow({ platform: 'bilibili', allFolders: true, mode: 'incremental', button: all, label: '全量同步' });
+    });
+
+    var dy = $('dy-sync');
+    if (dy) dy.addEventListener('click', function () {
+      // 抖音没有稳定的“收藏夹列表”前端接口；首次/全量都用 discover-all，
+      // 避免本地只剩 demo 收藏夹时只同步到那个假 folder。
+      syncNow({ platform: 'douyin', allFolders: true, button: dy, label: '同步抖音' });
+    });
+
+    var dyRestart = $('dy-novnc-restart');
+    if (dyRestart) dyRestart.addEventListener('click', restartDouyinLogin);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    bind();
+    refreshState(false);
+  });
+})();
+</script>
+{% endblock %}

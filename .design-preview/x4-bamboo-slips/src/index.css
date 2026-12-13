@@ -1,0 +1,452 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background-color: #f3ead6;
+    color: #2a241c;
+    font-size: 13.5px;
+    line-height: 1.8;
+  }
+  ::selection {
+    background: rgba(166, 58, 42, 0.16);
+    color: #2a241c;
+  }
+  mark {
+    color: inherit;
+    background: transparent;
+  }
+}
+
+@layer components {
+  /* ---------------- 纸 ---------------- */
+  .paper-grain {
+    background-color: #f3ead6;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(122, 100, 62, 0.035) 0 1px, transparent 1px 9px),
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 7px),
+      radial-gradient(120% 90% at 15% 0%, rgba(255, 250, 235, 0.65), transparent 60%),
+      linear-gradient(180deg, #f6eeda, #f1e6cd);
+    box-shadow: inset 0 0 0 1px rgba(42, 36, 28, 0.14);
+  }
+
+  .hero-scene {
+    background-color: #ecdfc2;
+    background-image:
+      radial-gradient(120% 100% at 70% 20%, rgba(255, 250, 236, 0.8), transparent 55%),
+      repeating-linear-gradient(90deg, rgba(42, 36, 28, 0.04) 0 1px, transparent 1px 46px),
+      linear-gradient(180deg, #f0e5cc, #e6d6b4);
+  }
+
+  .card-paper {
+    background-color: #f7efdd;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(122, 100, 62, 0.04) 0 1px, transparent 1px 13px),
+      linear-gradient(180deg, #f9f2e1, #f2e7cf);
+    box-shadow:
+      inset 0 0 0 1px rgba(42, 36, 28, 0.14),
+      0 1px 0 rgba(255, 252, 242, 0.6),
+      0 1px 2px rgba(60, 48, 30, 0.05);
+  }
+
+  .scroll-bamboo {
+    background-color: #e4cf9f;
+    background-image:
+      repeating-linear-gradient(90deg,
+        rgba(76, 56, 26, 0.22) 0 1px,
+        transparent 1px 55px),
+      repeating-linear-gradient(90deg,
+        rgba(255, 250, 228, 0.16) 0 1px,
+        transparent 1px 6px,
+        rgba(112, 84, 42, 0.08) 6px 7px,
+        transparent 7px 13px),
+      repeating-linear-gradient(180deg,
+        transparent 0 113px,
+        rgba(104, 76, 38, 0.16) 113px 114px,
+        transparent 114px 227px),
+      linear-gradient(180deg, #ecdaae, #e0cb9c 55%, #dcc795);
+    box-shadow: inset 0 0 0 1px rgba(42, 36, 28, 0.16);
+  }
+
+  /* ---------------- 竹简（竖条） ---------------- */
+  .bamboo-a {
+    --b1: #b6975a;
+    --b2: #d8c08a;
+    --b3: #cbb078;
+    --b4: #ddc693;
+  }
+  .bamboo-b {
+    --b1: #a8894f;
+    --b2: #cfb47e;
+    --b3: #c2a267;
+    --b4: #d8bf8a;
+  }
+  .bamboo-c {
+    --b1: #c2a365;
+    --b2: #e0c995;
+    --b3: #d3b882;
+    --b4: #e7d3a3;
+  }
+
+  .bamboo-slip {
+    background-color: var(--b3, #cfb279);
+    background-image:
+      repeating-linear-gradient(90deg,
+        rgba(255, 250, 228, 0.18) 0 1px,
+        transparent 1px 4px,
+        rgba(112, 84, 42, 0.13) 4px 5px,
+        transparent 5px 9px),
+      repeating-linear-gradient(180deg,
+        transparent 0 41px,
+        rgba(104, 76, 38, 0.28) 41px 43px,
+        rgba(255, 248, 224, 0.24) 43px 44px,
+        transparent 44px 84px),
+      linear-gradient(90deg, var(--b1, #b6975a), var(--b2, #d8c08a) 20%, var(--b3, #cbb078) 45%, var(--b4, #ddc693) 70%, var(--b1, #b6975a));
+    box-shadow:
+      inset 0 0 0 1px rgba(42, 36, 28, 0.16),
+      inset 1px 0 0 rgba(255, 250, 230, 0.4),
+      inset -1px 0 0 rgba(90, 66, 30, 0.18);
+  }
+
+  .bamboo-mini {
+    background-image:
+      repeating-linear-gradient(90deg,
+        rgba(255, 250, 228, 0.2) 0 1px,
+        transparent 1px 4px,
+        rgba(112, 84, 42, 0.12) 4px 5px,
+        transparent 5px 9px),
+      repeating-linear-gradient(180deg,
+        transparent 0 25px,
+        rgba(104, 76, 38, 0.3) 25px 27px,
+        rgba(255, 248, 224, 0.26) 27px 28px,
+        transparent 28px 52px),
+      linear-gradient(90deg, var(--b1, #b6975a), var(--b2, #d8c08a) 22%, var(--b3, #cbb078) 50%, var(--b4, #ddc693) 76%, var(--b1, #b6975a));
+  }
+
+  .bamboo-knotchip {
+    background-color: #d4b783;
+    background-image:
+      linear-gradient(90deg, rgba(255, 250, 228, 0.24), transparent 60%),
+      linear-gradient(180deg,
+        transparent calc(100% - 8px),
+        rgba(104, 76, 38, 0.34) calc(100% - 8px),
+        rgba(104, 76, 38, 0.34) calc(100% - 6px),
+        rgba(255, 248, 224, 0.3) calc(100% - 6px),
+        rgba(255, 248, 224, 0.3) calc(100% - 5px),
+        transparent calc(100% - 5px)),
+      linear-gradient(90deg, #c9ab6f, #dcc494 45%, #c2a267);
+    box-shadow:
+      inset 0 0 0 1px rgba(42, 36, 28, 0.2),
+      inset 0 1px 0 rgba(255, 250, 232, 0.35);
+  }
+
+  .edge-bamboo {
+    background-color: #c5a76b;
+    background-image:
+      repeating-linear-gradient(90deg,
+        rgba(255, 250, 228, 0.2) 0 1px,
+        transparent 1px 4px,
+        rgba(112, 84, 42, 0.1) 4px 5px,
+        transparent 5px 8px),
+      repeating-linear-gradient(180deg,
+        transparent 0 23px,
+        rgba(104, 76, 38, 0.34) 23px 24px,
+        rgba(255, 248, 224, 0.24) 24px 25px,
+        transparent 25px 47px),
+      linear-gradient(90deg, #b3945a, #cdb078);
+    box-shadow: inset -1px 0 0 rgba(42, 36, 28, 0.14);
+  }
+
+  .bundle-spine {
+    background-color: #d5ba84;
+    background-image:
+      repeating-linear-gradient(90deg,
+        rgba(76, 56, 26, 0.3) 0 1px,
+        transparent 1px 12px,
+        rgba(255, 250, 230, 0.25) 12px 13px,
+        transparent 13px 24px),
+      repeating-linear-gradient(90deg,
+        rgba(255, 250, 228, 0.14) 0 1px,
+        transparent 1px 5px),
+      repeating-linear-gradient(180deg,
+        transparent 0 69px,
+        rgba(104, 76, 38, 0.25) 69px 70px,
+        transparent 70px 139px),
+      linear-gradient(90deg, #c6a86c, #dcc494 60%, #c9ab6f);
+    box-shadow: inset -1px 0 0 rgba(42, 36, 28, 0.14);
+  }
+
+  .slip-bundle {
+    background-color: #e6d2a5;
+    background-image:
+      repeating-linear-gradient(90deg,
+        rgba(255, 250, 228, 0.16) 0 1px,
+        transparent 1px 7px,
+        rgba(112, 84, 42, 0.07) 7px 8px,
+        transparent 8px 15px),
+      repeating-linear-gradient(180deg,
+        transparent 0 91px,
+        rgba(104, 76, 38, 0.15) 91px 92px,
+        transparent 92px 183px),
+      linear-gradient(150deg, #ecdaae, #e2cda0 60%, #dcc595);
+    box-shadow:
+      inset 0 0 0 1px rgba(42, 36, 28, 0.16),
+      0 2px 4px rgba(60, 48, 30, 0.05);
+  }
+
+  /* ---------------- 朱绳 ---------------- */
+  .cord-line {
+    background-image: repeating-linear-gradient(90deg,
+      #a63a2a 0 3px,
+      #82291d 3px 4px,
+      #b04a36 4px 6px);
+    box-shadow: 0 1px 0 rgba(255, 248, 232, 0.28), 0 1px 2px rgba(42, 36, 28, 0.16);
+  }
+
+  .cord-v {
+    background-image: repeating-linear-gradient(180deg,
+      #a63a2a 0 3px,
+      #82291d 3px 4px,
+      #b04a36 4px 6px);
+    box-shadow: 1px 0 0 rgba(255, 248, 232, 0.22);
+  }
+
+  .cord-knot {
+    background: radial-gradient(circle at 35% 30%, #cf6a50, #a63a2a 55%, #7c291d 100%);
+    border-radius: 2px;
+    box-shadow:
+      0 0 0 1px rgba(90, 30, 20, 0.3),
+      0 1px 1px rgba(42, 36, 28, 0.25);
+  }
+
+  /* ---------------- 小竹签 ---------------- */
+  .tag-slip {
+    background-color: #edd9ab;
+    background-image:
+      radial-gradient(circle at 5px 50%, rgba(42, 36, 28, 0.38) 0 1.2px, transparent 1.8px),
+      repeating-linear-gradient(90deg, rgba(112, 84, 42, 0.07) 0 1px, transparent 1px 5px),
+      linear-gradient(90deg, #e7d0a0, #f0ddb2 55%, #e4cb97);
+    color: #4f4638;
+    clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, 0 100%);
+  }
+
+  .step-slip {
+    background-color: #e2c994;
+    background-image:
+      repeating-linear-gradient(90deg,
+        rgba(255, 250, 230, 0.18) 0 1px,
+        transparent 1px 6px,
+        rgba(112, 84, 42, 0.08) 6px 7px,
+        transparent 7px 13px),
+      linear-gradient(90deg, #d9c08a, #e6cf9e 50%, #d5b97f);
+    box-shadow:
+      inset 0 0 0 1px rgba(42, 36, 28, 0.16),
+      0 1px 1px rgba(80, 58, 26, 0.06);
+  }
+
+  /* ---------------- 侧栏（竹简竖条拼成） ---------------- */
+  .rail-bamboo {
+    background-color: #e0c997;
+    background-image:
+      repeating-linear-gradient(90deg,
+        rgba(76, 56, 26, 0.28) 0 1px,
+        transparent 1px 42px,
+        rgba(255, 250, 230, 0.26) 42px 43px,
+        transparent 43px 44px),
+      repeating-linear-gradient(90deg,
+        rgba(255, 250, 228, 0.14) 0 1px,
+        transparent 1px 6px,
+        rgba(112, 84, 42, 0.08) 6px 7px,
+        transparent 7px 13px),
+      repeating-linear-gradient(180deg,
+        transparent 0 137px,
+        rgba(104, 76, 38, 0.22) 137px 139px,
+        rgba(255, 248, 224, 0.2) 139px 140px,
+        transparent 140px 280px),
+      linear-gradient(90deg, #cdb076, #ddc796 35%, #d4ba85 65%, #dfc99a);
+    box-shadow: inset -1px 0 0 rgba(42, 36, 28, 0.16);
+  }
+
+  .nav-on {
+    background-color: #f6eeda;
+    background-image: repeating-linear-gradient(90deg, rgba(122, 100, 62, 0.04) 0 1px, transparent 1px 8px);
+    box-shadow:
+      inset 0 0 0 1px rgba(42, 36, 28, 0.18),
+      0 1px 0 rgba(255, 252, 242, 0.5);
+  }
+
+  /* ---------------- 交互 ---------------- */
+  .btn-cord {
+    background-color: #a63a2a;
+    background-image: repeating-linear-gradient(90deg, rgba(255, 235, 220, 0.08) 0 1px, transparent 1px 5px);
+    color: #f7efdd;
+    box-shadow:
+      inset 0 0 0 1px rgba(90, 30, 20, 0.55),
+      inset 0 1px 0 rgba(255, 220, 200, 0.18),
+      0 1px 2px rgba(60, 30, 20, 0.2);
+    transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .btn-cord:hover {
+    background-color: #8f3022;
+    box-shadow:
+      inset 0 0 0 1px rgba(90, 30, 20, 0.6),
+      0 2px 5px rgba(60, 30, 20, 0.24);
+  }
+  .btn-cord:active {
+    transform: translateY(1px);
+  }
+
+  .btn-ghost {
+    background-color: rgba(247, 239, 221, 0.75);
+    color: #5c5244;
+    box-shadow: inset 0 0 0 1px rgba(42, 36, 28, 0.2);
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .btn-ghost:hover {
+    background-color: #f9f2e1;
+    color: #2a241c;
+    box-shadow: inset 0 0 0 1px rgba(42, 36, 28, 0.34);
+  }
+
+  .slip-field {
+    background-color: #f9f2e0;
+    color: #2a241c;
+    box-shadow:
+      inset 0 0 0 1px rgba(42, 36, 28, 0.22),
+      inset 0 2px 4px rgba(80, 58, 26, 0.06);
+    transition: box-shadow 0.18s ease;
+  }
+  .slip-field::placeholder {
+    color: #948871;
+  }
+  .slip-field:focus {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 1px rgba(166, 58, 42, 0.55),
+      0 0 0 3px rgba(166, 58, 42, 0.1);
+  }
+
+  .card-lift {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 1px rgba(42, 36, 28, 0.2),
+      0 12px 22px -16px rgba(42, 36, 28, 0.55);
+  }
+
+  .mark-cinnabar {
+    color: #8f2f21;
+    background: rgba(166, 58, 42, 0.14);
+    box-shadow: inset 0 -1px 0 rgba(166, 58, 42, 0.5);
+  }
+
+  /* ---------------- 竹片进度 ---------------- */
+  .gauge-wood {
+    background-color: #d6bc86;
+    background-image:
+      repeating-linear-gradient(90deg,
+        rgba(255, 250, 230, 0.2) 0 1px,
+        transparent 1px 5px,
+        rgba(104, 76, 38, 0.1) 5px 6px,
+        transparent 6px 11px);
+    box-shadow:
+      inset 0 0 0 1px rgba(42, 36, 28, 0.18),
+      inset 0 1px 2px rgba(80, 58, 26, 0.18);
+  }
+  .gauge-ink {
+    background-color: #3a3227;
+    background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 4px);
+  }
+  .gauge-cord {
+    background-color: #a63a2a;
+    background-image: repeating-linear-gradient(90deg, rgba(255, 230, 210, 0.18) 0 1px, transparent 1px 4px);
+  }
+
+  /* ---------------- 竖排装饰标题 ---------------- */
+  .vtitle {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    line-height: 1.4;
+  }
+
+  /* ---------------- 动效 ---------------- */
+  .anim-rise {
+    animation: slip-rise 0.38s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  }
+  .anim-sway {
+    animation: cord-sway 7s ease-in-out infinite alternate;
+    transform-origin: 50% 0;
+  }
+  .anim-flow {
+    animation: ink-flow 1.6s linear infinite;
+  }
+  .anim-breathe {
+    animation: cord-breathe 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes slip-rise {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cord-sway {
+  from {
+    transform: rotate(-0.5deg);
+  }
+  to {
+    transform: rotate(0.6deg);
+  }
+}
+
+@keyframes ink-flow {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 16px 0;
+  }
+}
+
+@keyframes cord-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-sway,
+  .anim-flow,
+  .anim-breathe {
+    animation: none !important;
+  }
+  .card-lift,
+  .card-lift:hover {
+    transition: none;
+  }
+  .card-lift:hover {
+    transform: none;
+  }
+  .btn-cord:active,
+  .btn-ghost:active {
+    transform: none;
+  }
+}

@@ -1,0 +1,211 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root{
+  --paper:#f5efe2;
+  --paper-lite:#faf6ec;
+  --paper-deep:#efe7d6;
+  --ink:#23201c;
+  --ink-soft:#6f675c;
+  --ink-mute:#9a9186;
+  --indigo:#2b4c7e;
+  --seal:#a8322d;
+  --line:rgba(35,32,28,.14);
+}
+
+html{ -webkit-font-smoothing:antialiased; }
+
+body{
+  background-color:var(--paper);
+  /* 大尺度墨晕：像墨滴在宣纸上慢慢化开 */
+  background-image:
+    radial-gradient(ellipse 900px 520px at 14% -8%, rgba(35,32,28,.05), transparent 68%),
+    radial-gradient(ellipse 780px 500px at 96% 6%, rgba(43,76,126,.05), transparent 70%),
+    radial-gradient(ellipse 640px 440px at 58% 110%, rgba(35,32,28,.04), transparent 72%);
+  background-attachment:fixed;
+  color:var(--ink);
+  font-size:13px;
+  line-height:1.9;
+  letter-spacing:.01em;
+}
+
+/* ① signature：和纸纤维纹理 —— repeating-linear-gradient 纤维 + radial-gradient 颗粒，整体 opacity .05 */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  z-index:60;
+  pointer-events:none;
+  opacity:.05;
+  background-image:
+    repeating-linear-gradient(93deg, rgba(35,32,28,.9) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(3deg,  rgba(35,32,28,.7) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(47deg, rgba(35,32,28,.5) 0 1px, transparent 1px 9px),
+    radial-gradient(circle at 24% 30%, rgba(35,32,28,.75) 0 .7px, transparent .9px),
+    radial-gradient(circle at 70% 66%, rgba(35,32,28,.6) 0 .6px, transparent .8px),
+    radial-gradient(circle at 48% 12%, rgba(35,32,28,.5) 0 .5px, transparent .7px);
+  background-size:100% 100%,100% 100%,100% 100%,7px 7px,11px 11px,13px 13px;
+}
+
+/* 卡片：浅纸底 + 1px 墨线 + 极淡阴影 + 4px 圆角 */
+.washi{
+  position:relative;
+  background:var(--paper-lite);
+  border:1px solid var(--line);
+  border-radius:4px;
+  box-shadow:0 1px 2px rgba(35,32,28,.05);
+}
+.washi-hover{
+  transition:border-color .28s ease, box-shadow .28s ease, transform .28s ease;
+}
+.washi-hover:hover{
+  border-color:rgba(35,32,28,.28);
+  box-shadow:0 2px 8px rgba(35,32,28,.09);
+  transform:translateY(-2px);
+}
+.washi-hover:active{ transform:translateY(0); }
+
+/* ③ signature：墨迹渐隐分隔线 */
+.ink-rule{
+  display:block;
+  height:1px;
+  background:linear-gradient(90deg, transparent, rgba(35,32,28,.22) 22%, rgba(35,32,28,.22) 78%, transparent);
+}
+.ink-rule-l{
+  display:block;
+  height:1px;
+  background:linear-gradient(90deg, rgba(43,76,126,.85), rgba(43,76,126,.12));
+}
+.ink-divide > *{ position:relative; }
+.ink-divide > * + *::before{
+  content:'';
+  position:absolute;
+  left:0; right:0; top:0;
+  height:1px;
+  background:linear-gradient(90deg, transparent, rgba(35,32,28,.18) 16%, rgba(35,32,28,.18) 84%, transparent);
+}
+/* 竖向墨线（步骤轴） */
+.ink-spine{
+  background:linear-gradient(180deg, rgba(35,32,28,.26), rgba(35,32,28,.05));
+}
+
+/* ② signature：朱红印章式主按钮（双线边框 1px 内线 + 2px 外框，rotate(-3deg)） */
+.seal{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.4rem;
+  padding:.42rem 1.05rem;
+  border-radius:3px;
+  font-family:"Noto Serif CJK SC","Source Han Serif SC",Songti SC,serif;
+  font-size:13px;
+  line-height:1.6;
+  letter-spacing:.12em;
+  color:#faf6ec;
+  background-color:var(--seal);
+  background-image:
+    radial-gradient(circle at 26% 20%, rgba(250,246,236,.18), transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(35,32,28,.20), transparent 54%),
+    radial-gradient(circle at 52% 48%, rgba(250,246,236,.06), transparent 62%);
+  border:2px solid var(--seal);
+  box-shadow:inset 0 0 0 1px rgba(250,246,236,.55), 0 1px 2px rgba(35,32,28,.12);
+  transform:rotate(-3deg);
+  transition:transform .3s cubic-bezier(.2,.7,.3,1), background-color .25s ease, box-shadow .25s ease;
+}
+.seal:hover{
+  transform:rotate(-1deg) translateY(-1px);
+  background-color:#9c2b27;
+  box-shadow:inset 0 0 0 1px rgba(250,246,236,.72), 0 3px 9px rgba(35,32,28,.18);
+}
+.seal:active{ transform:rotate(-3deg) scale(.98); }
+.seal:focus-visible{ outline:2px solid rgba(43,76,126,.55); outline-offset:3px; }
+
+/* 次级按钮：墨线描边 */
+.ink-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.35rem;
+  padding:.42rem .9rem;
+  border-radius:3px;
+  font-size:13px;
+  line-height:1.6;
+  background:rgba(250,246,236,.72);
+  color:var(--ink-soft);
+  border:1px solid var(--line);
+  transition:color .2s ease, border-color .2s ease, background .2s ease, transform .2s ease;
+}
+.ink-btn:hover{ color:var(--ink); border-color:rgba(35,32,28,.32); background:var(--paper-lite); }
+.ink-btn:active{ transform:translateY(1px); }
+.ink-btn:focus-visible{ outline:2px solid rgba(43,76,126,.45); outline-offset:2px; }
+.ink-btn-sm{ padding:.18rem .62rem; font-size:12px; }
+
+/* ④ signature：金句左侧竖向墨条 */
+.sumi-quote{
+  position:relative;
+  padding:1.05rem 1.35rem 1.05rem 1.7rem;
+  background:var(--paper-lite);
+  border:1px solid var(--line);
+  border-radius:4px;
+  box-shadow:0 1px 2px rgba(35,32,28,.05);
+}
+.sumi-quote::before{
+  content:'';
+  position:absolute;
+  left:0; top:7px; bottom:7px;
+  width:3px;
+  border-radius:2px;
+  background:linear-gradient(180deg, transparent, rgba(35,32,28,.55) 14%, rgba(35,32,28,.55) 86%, transparent);
+}
+.vertical-label{
+  writing-mode:vertical-rl;
+  text-orientation:upright;
+  letter-spacing:.28em;
+}
+
+/* 左侧竖墨条（建议 / 坑位） */
+.ink-bar{ position:relative; }
+.ink-bar::before{
+  content:'';
+  position:absolute;
+  left:0; top:6px; bottom:6px;
+  width:2px;
+  background:linear-gradient(180deg, transparent, rgba(35,32,28,.42) 18%, rgba(35,32,28,.42) 82%, transparent);
+}
+
+/* 输入框 */
+.washi-input{
+  width:100%;
+  background:rgba(250,246,236,.78);
+  border:1px solid var(--line);
+  border-radius:3px;
+  padding:.6rem .85rem;
+  font-size:13px;
+  line-height:1.7;
+  color:var(--ink);
+  outline:none;
+  transition:border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.washi-input::placeholder{ color:var(--ink-mute); }
+.washi-input:focus{
+  border-color:rgba(43,76,126,.5);
+  box-shadow:0 0 0 3px rgba(43,76,126,.10);
+  background:var(--paper-lite);
+}
+
+mark{
+  background:rgba(43,76,126,.15);
+  color:var(--ink);
+  padding:0 3px;
+  border-radius:2px;
+}
+
+::selection{ background:rgba(43,76,126,.20); }
+
+/* 细滚动条也走墨色 */
+::-webkit-scrollbar{ width:10px; height:10px; }
+::-webkit-scrollbar-thumb{ background:rgba(35,32,28,.18); border-radius:6px; border:3px solid transparent; background-clip:content-box; }
+::-webkit-scrollbar-thumb:hover{ background:rgba(35,32,28,.3); background-clip:content-box; }
+::-webkit-scrollbar-track{ background:transparent; }

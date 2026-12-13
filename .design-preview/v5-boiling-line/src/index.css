@@ -1,0 +1,426 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   V5 · Bento × 白板马克笔（Boiling Line Whiteboard）
+   ------------------------------------------------------------
+   signature：白板马克笔框线 + 线条沸腾
+   - 3 个 seed 不同的 feTurbulence/feDisplacementMap 滤镜，
+     由 CSS steps(1) 以 8.3fps 轮换 filter:url(#boil-a/b/c)
+   - 只作用于装饰框 / 分隔线 / 箭头，不作用于任何文字
+   - 一屏同时动画 ≤ 5 个装饰件；prefers-reduced-motion 时
+     停止动画，保留静态抖动
+   ============================================================ */
+
+:root {
+  --board: #fbfbf9;
+  --board-gray: #eef1f0;
+  --ink: #2b2b2b;
+  --ink-soft: #4a4d4b;
+  --ink-mute: #737875;
+  --ink-faint: #a4a9a5;
+  --blue: #2f6fd0;
+  --red: #e04b3a;
+  --green: #3aa06b;
+  --yellow: #ffe08a;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    color: var(--ink);
+    background-color: var(--board);
+    /* 白板表面的一点冷光，没有纸纹、没有网格 */
+    background-image: radial-gradient(1100px 540px at 16% -8%, #ffffff 0%, rgba(255, 255, 255, 0) 66%);
+    background-attachment: fixed;
+    font-size: 13px;
+    line-height: 1.75;
+  }
+
+  ::selection {
+    background: rgba(255, 224, 138, 0.78);
+    color: var(--ink);
+  }
+
+  mark {
+    background: rgba(255, 224, 138, 0.74);
+    color: var(--ink);
+    font-weight: 600;
+    padding: 0 3px 1px;
+    border-radius: 2px 5px 3px 4px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(47, 111, 208, 0.5);
+    outline-offset: 3px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #d8dcd8;
+    border: 3px solid var(--board);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #bcc2bd;
+  }
+}
+
+/* ---------- 线条沸腾的关键帧：三帧轮换，8.3fps ---------- */
+@keyframes boil {
+  0% { filter: url(#boil-a); }
+  33.333% { filter: url(#boil-b); }
+  66.666% { filter: url(#boil-c); }
+  100% { filter: url(#boil-a); }
+}
+
+@keyframes boil-line {
+  0% { filter: url(#boil-la); }
+  33.333% { filter: url(#boil-lb); }
+  66.666% { filter: url(#boil-lc); }
+  100% { filter: url(#boil-la); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boil,
+  .boil-line {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+@layer components {
+  /* ============================================================
+     马克笔框：绝对定位覆盖层，双道笔触（主笔 + 淡重描）
+     外层留 1px inset，滤镜抖动不会越过卡片边界
+     ============================================================ */
+  .wb-frame {
+    position: absolute;
+    inset: 1px;
+    z-index: 2;
+    pointer-events: none;
+    border: 2px solid rgba(43, 43, 43, 0.8);
+    border-radius: 12px;
+    filter: url(#boil-a);
+  }
+
+  /* 第二道更淡的笔触：制造马克笔反复描边的重叠感 */
+  .wb-frame::after {
+    content: '';
+    position: absolute;
+    inset: 2px -1px -1px 2px;
+    border: 1px solid rgba(43, 43, 43, 0.14);
+    border-radius: 11px;
+    transform: rotate(-0.22deg);
+  }
+
+  .wb-frame.f-b { filter: url(#boil-b); }
+  .wb-frame.f-c { filter: url(#boil-c); }
+  .wb-frame.f-blue { border-color: rgba(47, 111, 208, 0.78); }
+  .wb-frame.f-red { border-color: rgba(224, 75, 58, 0.78); }
+  .wb-frame.f-green { border-color: rgba(58, 160, 107, 0.8); }
+
+  .wb-frame.f-soft {
+    border-width: 1.4px;
+    border-color: rgba(43, 43, 43, 0.34);
+  }
+  .wb-frame.f-soft::after { display: none; }
+
+  .wb-frame.f-blue-soft {
+    border-width: 1.5px;
+    border-color: rgba(47, 111, 208, 0.45);
+  }
+  .wb-frame.f-blue-soft::after { display: none; }
+  .wb-frame.f-red-soft {
+    border-width: 1.5px;
+    border-color: rgba(224, 75, 58, 0.45);
+  }
+  .wb-frame.f-red-soft::after { display: none; }
+  .wb-frame.f-green-soft {
+    border-width: 1.5px;
+    border-color: rgba(58, 160, 107, 0.45);
+  }
+  .wb-frame.f-green-soft::after { display: none; }
+
+  .wb-frame.f-dash { border-style: dashed; }
+
+  .wb-frame.r-sm { border-radius: 8px; }
+  .wb-frame.r-sm::after { border-radius: 7px; }
+  .wb-frame.r-lg { border-radius: 16px; }
+  .wb-frame.r-lg::after { border-radius: 15px; }
+
+  .frame-hover { transition: border-color 0.2s ease; }
+  .group:hover .frame-hover { border-color: rgba(47, 111, 208, 0.82); }
+  .group:focus-visible .frame-hover { border-color: rgba(47, 111, 208, 0.9); }
+
+  /* 沸腾：只加动画，滤镜的静态值来自 wb-frame / ink-line */
+  .boil {
+    animation: boil 0.36s steps(1, end) infinite;
+    will-change: filter;
+  }
+
+  /* 细线 / 箭头 / 圈注：SVG 元素走 line 滤镜组 */
+  .ink-line {
+    filter: url(#boil-la);
+  }
+  .boil-line {
+    filter: url(#boil-la);
+    animation: boil-line 0.36s steps(1, end) infinite;
+    will-change: filter;
+  }
+
+  /* ============================================================
+     白板卡片：白底、几乎无投影（不是纸片），靠笔框立住
+     ============================================================ */
+  .wb-card {
+    position: relative;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 1px 1px rgba(43, 43, 43, 0.025);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 2px rgba(43, 43, 43, 0.04), 0 18px 30px -24px rgba(43, 43, 43, 0.38);
+  }
+  .card-lift:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 1px rgba(43, 43, 43, 0.03);
+  }
+
+  /* ---------------- 按钮：马克笔画框 ---------------- */
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 8px;
+    font-weight: 600;
+    color: var(--ink);
+    background: #ffffff;
+    transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+  }
+  .btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1.8px solid currentColor;
+    border-radius: 8px;
+    filter: url(#boil-b);
+    opacity: 0.8;
+    pointer-events: none;
+  }
+  .btn:hover::after { opacity: 1; }
+  .btn-sm { padding: 4px 11px; font-size: 12px; }
+  .btn-md { padding: 7px 15px; font-size: 13px; }
+  .btn:hover { transform: translateY(-1px) rotate(-0.3deg); }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: rgba(47, 111, 208, 0.1); color: var(--blue); }
+  .btn-primary:hover { background: rgba(47, 111, 208, 0.16); }
+
+  /* ---------------- 平台标签 ---------------- */
+  .plat {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 3px 6px 4px 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    line-height: 1.7;
+  }
+  .plat::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid currentColor;
+    border-radius: inherit;
+    opacity: 0.72;
+    filter: url(#boil-b);
+    pointer-events: none;
+  }
+  .plat-bili { color: #2f6fb0; background: rgba(47, 111, 208, 0.09); }
+  .plat-dy { color: #c2402c; background: rgba(224, 75, 58, 0.09); }
+
+  /* ---------------- 普通标签：细笔框 ---------------- */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border: 1px solid rgba(43, 43, 43, 0.25);
+    border-radius: 4px 7px 5px 6px;
+    background: #ffffff;
+    font-size: 10.5px;
+    line-height: 1.7;
+    color: var(--ink-mute);
+  }
+
+  /* ---------------- 小节编号：马克笔数字 + 短下划线 ---------------- */
+  .sec-num {
+    display: inline-block;
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    border-bottom: 2.2px solid currentColor;
+    transform: rotate(-1.2deg);
+  }
+
+  /* ---------------- 输入框：框层叠在 input 上方 ---------------- */
+  .field-wrap { position: relative; }
+  .field-input {
+    border-radius: 9px;
+    background: #ffffff;
+  }
+  .field-input:focus { outline: none; }
+  .field-wrap:focus-within .wb-frame {
+    border-color: rgba(47, 111, 208, 0.9);
+    border-width: 1.8px;
+  }
+
+  /* ---------------- 侧栏导航：蓝马克笔涂抹 + 勾 ---------------- */
+  .nav-item {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+  }
+  .nav-item:hover {
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--ink);
+    transform: translateX(2px);
+  }
+  .nav-item.on {
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .nav-swipe {
+    position: absolute;
+    inset: 1px -3px;
+    border-radius: 7px 11px 8px 10px / 10px 7px 11px 8px;
+    background: rgba(47, 111, 208, 0.1);
+    transform: rotate(-0.6deg);
+    pointer-events: none;
+  }
+
+  /* ---------------- 便利贴（黄，少量使用） ---------------- */
+  .sticky-note {
+    position: relative;
+    background: var(--yellow);
+    border-radius: 2px 3px 4px 2px;
+    box-shadow: 0 1px 2px rgba(43, 43, 43, 0.08), 0 14px 22px -16px rgba(43, 43, 43, 0.4);
+    transform: rotate(1.4deg);
+    transition: transform 0.2s ease;
+  }
+  .sticky-note:hover { transform: rotate(0.4deg) translateY(-1px); }
+  /* 磁钉 */
+  .sticky-note::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: var(--red);
+    box-shadow: 0 1px 2px rgba(43, 43, 43, 0.25);
+  }
+
+  /* ---------------- 侧栏底部的白板笔托 ---------------- */
+  .marker-tray {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    padding: 4px 1px 7px;
+  }
+  .pen {
+    position: relative;
+    width: 27px;
+    height: 7px;
+    border: 1px solid rgba(43, 43, 43, 0.22);
+    border-radius: 2px 3px 3px 2px;
+    background: #ffffff;
+    box-shadow: 0 1px 1px rgba(43, 43, 43, 0.1);
+  }
+  .pen::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: -1px;
+    bottom: -1px;
+    width: 8px;
+    border-radius: 2px 1px 1px 2px;
+    background: var(--pen, var(--blue));
+  }
+  .pen::after {
+    content: '';
+    position: absolute;
+    right: -3px;
+    top: 2px;
+    width: 3px;
+    height: 3px;
+    border: 1px solid rgba(43, 43, 43, 0.2);
+    border-left: none;
+    border-radius: 0 2px 2px 0;
+    background: #eceeea;
+  }
+  .pen-blue { --pen: var(--blue); }
+  .pen-red { --pen: var(--red); }
+  .pen-green { --pen: var(--green); }
+  .pen-ink { --pen: var(--ink); }
+  .eraser {
+    position: relative;
+    width: 30px;
+    height: 13px;
+    border: 1px solid rgba(43, 43, 43, 0.2);
+    border-radius: 3px;
+    background: linear-gradient(180deg, #f3f5f1 0 52%, #cdd3cc 52% 100%);
+    box-shadow: inset 0 1px 0 #ffffff, 0 1px 1px rgba(43, 43, 43, 0.08);
+  }
+  .eraser::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: 2px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(47, 111, 208, 0.35);
+  }
+
+  /* ---------------- 进度条：笔槽 + 马克笔填充 ---------------- */
+  .bar-track {
+    position: relative;
+    background: #f3f5f3;
+    border-radius: 6px;
+  }
+  .bar-fill {
+    box-shadow: inset -2px 0 0 rgba(255, 255, 255, 0.35);
+    transition: width 0.5s ease;
+  }
+}

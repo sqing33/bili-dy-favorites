@@ -1,0 +1,200 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   Y4 · 气象自记纸（Barograph Recording Chart）
+   signature：自记纸网格 + 滚筒孔洞 + 笔尖红曲线 + 笔臂
+   规则：材质类只负责 background / box-shadow / border-radius；
+        绝不写 position / display / padding / height / align-items，
+        免得压掉工具类。
+   ============================================================ */
+
+:root {
+  --paper: #f5f3ea;
+  --paper-light: #faf8f2;
+  --ink: #2a3038;
+  --ink-blue: #1d5c7a;
+  --pen-red: #a8382c;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+  /* 桌面（仪器台面）底纹放 body，根 div 不给背景 */
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background-color: #e7e2d4;
+    background-image:
+      radial-gradient(1200px 700px at 22% -12%, rgba(255, 253, 246, .85), transparent 60%),
+      radial-gradient(900px 620px at 104% 8%, rgba(199, 190, 170, .38), transparent 62%),
+      linear-gradient(180deg, #ece7da 0%, #e7e2d4 46%, #e2dccd 100%);
+    background-attachment: fixed;
+  }
+
+  button, input { font: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 1px solid rgba(29, 92, 122, .7); outline-offset: 2px; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: #e3ddce; }
+  ::-webkit-scrollbar-thumb { background: #c4bda9; border: 2px solid #e3ddce; border-radius: 6px; }
+  ::-webkit-scrollbar-thumb:hover { background: #ada58e; }
+
+  ::selection { background: rgba(29, 92, 122, .18); color: #14455c; }
+}
+
+@layer components {
+
+  /* ---------- 自记纸卡片外壳 ---------- */
+  /* 内环用 box-shadow 画，避免大圆角 + border + overflow-hidden 的白边接缝 */
+  .rec {
+    border-radius: 3px;
+    background-color: var(--paper-light);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .8),
+      inset 0 0 0 1px rgba(42, 48, 56, .13),
+      0 1px 1px rgba(42, 48, 56, .04),
+      0 8px 20px -16px rgba(42, 48, 56, .55);
+  }
+
+  /* 滚筒纸卷边：卡片右缘一道极窄的暗带 + 纸卷高光 */
+  .rec-edge {
+    background-image: linear-gradient(
+      90deg,
+      rgba(42, 48, 56, .085) 0px,
+      rgba(42, 48, 56, .035) 2px,
+      rgba(255, 255, 255, .55) 3px,
+      rgba(255, 255, 255, 0) 5px
+    );
+  }
+
+  /* ---------- 自记纸网格 ---------- */
+  /* 细横线 = 气压刻度（每 2hPa），略粗横线 = 每 10hPa */
+  .rec-grid {
+    background-image: repeating-linear-gradient(
+      180deg,
+      rgba(29, 92, 122, .16) 0px,
+      rgba(29, 92, 122, .16) 1px,
+      rgba(29, 92, 122, 0) 1px,
+      rgba(29, 92, 122, 0) 14px
+    );
+  }
+  .rec-grid-major {
+    background-image: repeating-linear-gradient(
+      180deg,
+      rgba(29, 92, 122, .3) 0px,
+      rgba(29, 92, 122, .3) 1px,
+      rgba(29, 92, 122, 0) 1px,
+      rgba(29, 92, 122, 0) 70px
+    );
+  }
+  /* 竖线 = 时间轴：整点（24 等分）+ 每 6 小时加粗（4 等分）
+     用百分比锚定，轴上时间标注才能和印刷线严格对齐 */
+  .rec-grid-hour {
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        rgba(29, 92, 122, .2) 0px,
+        rgba(29, 92, 122, .2) 1px,
+        rgba(29, 92, 122, 0) 1px,
+        rgba(29, 92, 122, 0) 4.1667%
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgba(29, 92, 122, .34) 0px,
+        rgba(29, 92, 122, .34) 1px,
+        rgba(29, 92, 122, 0) 1px,
+        rgba(29, 92, 122, 0) 25%
+      );
+  }
+
+  /* 纸纤维：极淡噪点，只在卡片上做一层，不铺正文 */
+  .rec-fiber {
+    background-image:
+      radial-gradient(circle at 12% 24%, rgba(42, 48, 56, .05) 0 1px, transparent 1.2px),
+      radial-gradient(circle at 68% 62%, rgba(42, 48, 56, .04) 0 1px, transparent 1.2px),
+      radial-gradient(circle at 41% 87%, rgba(42, 48, 56, .035) 0 1px, transparent 1.2px);
+    background-size: 37px 41px, 53px 47px, 29px 31px;
+  }
+
+  /* 纸的暖调晕染，避免纯白刺眼 */
+  .rec-warm {
+    background-image:
+      radial-gradient(120% 90% at 8% -6%, rgba(255, 252, 240, .9), transparent 58%),
+      radial-gradient(100% 80% at 100% 106%, rgba(196, 186, 164, .22), transparent 60%);
+  }
+
+  /* ---------- 滚筒孔洞（左缘齿孔） ---------- */
+  .rec-holes {
+    background-image: radial-gradient(
+      circle at 6px center,
+      #ded8c7 0 2.6px,
+      rgba(42, 48, 56, .34) 2.6px 3.1px,
+      rgba(255, 255, 255, .55) 3.1px 3.6px,
+      rgba(255, 255, 255, 0) 3.7px
+    );
+    background-size: 12px 16px;
+    background-repeat: repeat-y;
+  }
+  .rec-holes-gutter {
+    background-image: linear-gradient(90deg, rgba(42, 48, 56, .09), rgba(42, 48, 56, 0));
+  }
+
+  /* ---------- 侧栏：仪器面板（比纸深一档的漆面） ---------- */
+  .panel {
+    background-color: #ece7d9;
+    background-image:
+      linear-gradient(180deg, rgba(255, 253, 246, .8), rgba(255, 253, 246, 0) 30%),
+      linear-gradient(180deg, rgba(42, 48, 56, 0) 72%, rgba(42, 48, 56, .07));
+    box-shadow: inset -1px 0 0 rgba(42, 48, 56, .16), 1px 0 0 rgba(255, 255, 255, .4);
+  }
+
+  /* 侧栏导航项：记录笔道一样的左标 */
+  .nav-mark {
+    background-image: linear-gradient(90deg, rgba(29, 92, 122, .14), rgba(29, 92, 122, 0));
+  }
+
+  /* ---------- 墨水蓝按钮 ---------- */
+  .btn-ink {
+    background-color: #1d5c7a;
+    background-image: linear-gradient(180deg, #2a6c8b, #1d5c7a);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 1px 2px rgba(20, 69, 92, .3);
+  }
+  .btn-ink:hover { background-image: linear-gradient(180deg, #2f779a, #1f6488); }
+  .btn-ink:active { background-image: linear-gradient(180deg, #1a5573, #164a63); box-shadow: inset 0 1px 3px rgba(20, 69, 92, .45); }
+
+  .btn-paper {
+    background-color: rgba(255, 255, 255, .72);
+    box-shadow: inset 0 0 0 1px rgba(42, 48, 56, .17), 0 1px 1px rgba(42, 48, 56, .04);
+  }
+  .btn-paper:hover { background-color: #fff; box-shadow: inset 0 0 0 1px rgba(29, 92, 122, .4); }
+  .btn-paper:active { box-shadow: inset 0 1px 3px rgba(42, 48, 56, .18); }
+
+  /* ---------- 引用：笔尖红批注边 ---------- */
+  .pen-note {
+    background-image: linear-gradient(90deg, rgba(168, 56, 44, .9), rgba(168, 56, 44, .55));
+  }
+
+  /* ---------- 输入框：像记录纸上的填写栏 ---------- */
+  .field {
+    background-color: rgba(255, 255, 255, .78);
+    box-shadow: inset 0 1px 2px rgba(42, 48, 56, .07), inset 0 0 0 1px rgba(42, 48, 56, .16);
+  }
+  .field:focus { box-shadow: inset 0 1px 2px rgba(42, 48, 56, .06), inset 0 0 0 1px rgba(29, 92, 122, .55), 0 0 0 3px rgba(29, 92, 122, .12); }
+
+  mark { background: rgba(168, 56, 44, .16); color: #8d2d22; padding: 0 2px; border-radius: 1px; }
+
+  /* 数字统一等宽对齐 */
+  .num { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}

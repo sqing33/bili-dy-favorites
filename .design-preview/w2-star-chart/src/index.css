@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  background: #070b1c;
+  scrollbar-color: #2b3760 #0a0f22;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: #e9edf8;
+  font-family: "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(1100px 640px at 78% -8%, rgba(127, 167, 201, 0.11), transparent 62%),
+    radial-gradient(900px 620px at 8% 105%, rgba(212, 175, 106, 0.06), transparent 60%),
+    linear-gradient(180deg, #0b1026 0%, #0a0f23 48%, #070b1c 100%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(212, 175, 106, 0.3);
+  color: #fff7e8;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #080d1f;
+}
+::-webkit-scrollbar-thumb {
+  background: #263054;
+  border: 2px solid #080d1f;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4670;
+}
+
+@layer base {
+  button, input {
+    font: inherit;
+  }
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 1px solid rgba(212, 175, 106, 0.75);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* 星图分幅：金色细框 + 内环 + 深夜底色 */
+  .plate {
+    position: relative;
+    border: 1px solid rgba(212, 175, 106, 0.55);
+    border-radius: 3px;
+    background:
+      linear-gradient(180deg, rgba(22, 28, 56, 0.86) 0%, rgba(13, 18, 40, 0.92) 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(212, 175, 106, 0.1),
+      inset 0 1px 0 0 rgba(238, 242, 255, 0.04),
+      0 18px 44px -30px rgba(0, 0, 0, 0.95);
+  }
+
+  .plate-hot {
+    border-color: rgba(212, 175, 106, 0.75);
+    box-shadow:
+      inset 0 0 0 1px rgba(212, 175, 106, 0.14),
+      0 0 34px -12px rgba(212, 175, 106, 0.32),
+      0 18px 44px -30px rgba(0, 0, 0, 0.95);
+  }
+
+  .latin {
+    font-family: Georgia, "Times New Roman", "Noto Serif CJK SC", serif;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+  }
+
+  .coord {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+  }
+
+  .gold-rule {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(212, 175, 106, 0.42), transparent);
+  }
+
+  .gold-ring {
+    box-shadow: inset 0 0 0 1px rgba(212, 175, 106, 0.18);
+  }
+
+  /* 坐标尺：侧栏右缘的刻度线 */
+  .chart-edge {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(212, 175, 106, 0.42) 0px,
+      rgba(212, 175, 106, 0.42) 1px,
+      transparent 1px,
+      transparent 12px
+    );
+  }
+  .chart-edge-major {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(212, 175, 106, 0.42) 0px,
+      rgba(212, 175, 106, 0.42) 1px,
+      transparent 1px,
+      transparent 60px
+    );
+  }
+
+  .field-night {
+    background: rgba(7, 11, 28, 0.6);
+    border: 1px solid rgba(212, 175, 106, 0.22);
+    border-radius: 2px;
+    color: #e9edf8;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  }
+  .field-night::placeholder {
+    color: #6f7e9d;
+  }
+  .field-night:hover {
+    border-color: rgba(212, 175, 106, 0.34);
+  }
+  .field-night:focus {
+    outline: none;
+    border-color: rgba(212, 175, 106, 0.6);
+    box-shadow: 0 0 0 3px rgba(212, 175, 106, 0.08);
+    background: rgba(7, 11, 28, 0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

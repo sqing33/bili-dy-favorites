@@ -1,0 +1,204 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   W7 · Bento × 电影分镜（Storyboard）
+   ------------------------------------------------------------
+   Signature：16:9 黑框画格 + 左上镜号框 + 红色镜头运动箭头
+   - 全站每一张卡片、缩略图、详情大图都复用 ShotFrame
+   - 纸白底 + 铅笔灰线；红/蓝只用于场记标注
+   ============================================================ */
+
+:root {
+  --paper: #f7f5ef;
+  --paper-card: #fbfaf5;
+  --paper-deep: #efeadd;
+  --ink: #26231e;
+  --ink-soft: #4b4740;
+  --ink-mute: #6b665c;
+  --ink-faint: #9b9587;
+  --rule: #d3ccbd;
+  --red: #c94034;
+  --blue: #3f5f8f;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(900px 520px at 18% -10%, #fffdf8 0%, rgba(255, 253, 248, 0) 62%),
+      repeating-linear-gradient(0deg, rgba(58, 58, 58, 0.022) 0 1px, transparent 1px 44px);
+    background-attachment: fixed;
+    font-size: 13px;
+    line-height: 1.75;
+  }
+
+  ::selection {
+    background: rgba(201, 64, 52, 0.18);
+    color: var(--ink);
+  }
+
+  mark {
+    background: rgba(201, 64, 52, 0.14);
+    color: var(--ink);
+    padding: 0 2px;
+    box-shadow: inset 0 -1px 0 rgba(201, 64, 52, 0.6);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(63, 95, 143, 0.55);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #cfc8b9;
+    border: 3px solid var(--paper);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b5ad9c;
+  }
+}
+
+/* 场记 REC 点的低频闪烁；系统减弱动态时停用 */
+@keyframes rec-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.25; }
+}
+
+@keyframes arrow-drift-x {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot,
+  .arrow-drift {
+    animation: none;
+  }
+}
+
+@layer components {
+  /* ---------------- 纸页卡片：细边、纸色、极轻投影 ---------------- */
+  .sheet {
+    background: var(--paper-card);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    box-shadow: 0 1px 0 rgba(38, 35, 30, 0.04), 0 14px 24px -26px rgba(38, 35, 30, 0.55);
+  }
+
+  .card-hover {
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-2px);
+    border-color: #8f897b;
+    box-shadow: 0 2px 0 rgba(38, 35, 30, 0.05), 0 20px 32px -24px rgba(38, 35, 30, 0.45);
+  }
+  .card-hover:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 0 rgba(38, 35, 30, 0.04);
+  }
+
+  /* ---------------- 镜号框：黑底白字，底边一道场记红 ---------------- */
+  .shot-tag {
+    background: var(--ink);
+    color: #f7f5ef;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    line-height: 1.5;
+    border-bottom: 2px solid var(--red);
+  }
+
+  .shot-tag-lg {
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    border-bottom-width: 3px;
+  }
+
+  /* ---------------- 马克笔划线 / 高亮 ---------------- */
+  .marker-underline {
+    background-image: linear-gradient(
+      transparent 62%,
+      rgba(201, 64, 52, 0.26) 62%,
+      rgba(201, 64, 52, 0.26) 92%,
+      transparent 92%
+    );
+  }
+
+  .marker-blue-underline {
+    background-image: linear-gradient(
+      transparent 72%,
+      rgba(63, 95, 143, 0.28) 72%,
+      rgba(63, 95, 143, 0.28) 94%,
+      transparent 94%
+    );
+  }
+
+  .hatch-red {
+    background-image: repeating-linear-gradient(
+      135deg,
+      rgba(201, 64, 52, 0.055) 0 1px,
+      transparent 1px 6px
+    );
+  }
+
+  .hatch-ink {
+    background-image: repeating-linear-gradient(
+      135deg,
+      rgba(38, 35, 30, 0.05) 0 1px,
+      transparent 1px 7px
+    );
+  }
+
+  /* ---------------- 进度条：胶片齿孔 ---------------- */
+  .film-track {
+    background: #e9e4d7;
+    border: 1px solid #d3ccbd;
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .film-tick {
+    background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0 6px,
+      rgba(38, 35, 30, 0.16) 6px 7px
+    );
+  }
+
+  .rec-dot {
+    animation: rec-blink 1.4s steps(1, end) infinite;
+  }
+
+  .arrow-drift {
+    animation: arrow-drift-x 2.8s ease-in-out infinite;
+  }
+
+  /* ---------------- 引文用衬线 ---------------- */
+  .serif-quote {
+    font-family: "Noto Serif CJK SC", "Source Han Serif SC", Songti SC, serif;
+  }
+
+  /* ---------------- 场记表页脚的双线 ---------------- */
+  .rule-double {
+    border-top: 1px solid rgba(38, 35, 30, 0.55);
+    border-bottom: 1px solid rgba(38, 35, 30, 0.18);
+  }
+}

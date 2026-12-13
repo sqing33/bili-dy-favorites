@@ -1,0 +1,277 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background-color: #dbe1e2;
+    background-image:
+      radial-gradient(900px 460px at 18% -12%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 72%),
+      radial-gradient(720px 520px at 104% 4%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 70%),
+      repeating-linear-gradient(90deg, rgba(30, 37, 41, .035) 0 1px, rgba(30, 37, 41, 0) 1px 4px);
+    color: #1e2529;
+  }
+  button {
+    -webkit-tap-highlight-color: transparent;
+    font: inherit;
+  }
+  input {
+    font: inherit;
+  }
+  ::selection {
+    background: rgba(207, 74, 26, .22);
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #d3d9db;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #9aa7ab;
+    border: 2px solid #d3d9db;
+  }
+}
+
+@layer components {
+  /* ---------- 拉丝铝底板：全站每张卡片共用 ---------- */
+  .plate {
+    background-color: #eef1f2;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, .55) 0 1px, rgba(255, 255, 255, 0) 1px 2px, rgba(30, 37, 41, .045) 2px 3px, rgba(30, 37, 41, 0) 3px 4px),
+      linear-gradient(112deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, 0) 26%, rgba(30, 37, 41, .035) 56%, rgba(255, 255, 255, .38) 84%, rgba(30, 37, 41, .03) 100%),
+      linear-gradient(180deg, #f8fafa 0%, #eff2f3 38%, #e5eaeb 72%, #eef2f3 100%);
+    border: 1px solid #b8c2c5;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .9),
+      inset 0 -1px 0 rgba(30, 37, 41, .1),
+      0 1px 1px rgba(255, 255, 255, .55),
+      0 10px 20px -14px rgba(20, 30, 35, .6);
+  }
+
+  .plate-dark {
+    background-color: #2b3337;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 1px, rgba(255, 255, 255, 0) 1px 3px),
+      linear-gradient(180deg, #3a4348 0%, #2b3337 55%, #232a2e 100%);
+    border: 1px solid #1b2124;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .14),
+      0 10px 18px -14px rgba(10, 16, 18, .9);
+  }
+
+  /* 四角铆钉（signature 1） */
+  .rivets {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: inherit;
+    background-repeat: no-repeat;
+    background-size: 10px 10px;
+    background-position: left 3px top 3px, right 3px top 3px, left 3px bottom 3px, right 3px bottom 3px;
+    background-image:
+      radial-gradient(circle at 42% 38%, #f6f9fa 0 1.1px, #cfd8da 1.1px 2.2px, #93a0a4 2.2px 3.1px, rgba(30, 37, 41, .22) 3.1px 3.5px, rgba(255, 255, 255, .7) 3.5px 3.9px, rgba(255, 255, 255, 0) 4px),
+      radial-gradient(circle at 42% 38%, #f6f9fa 0 1.1px, #cfd8da 1.1px 2.2px, #93a0a4 2.2px 3.1px, rgba(30, 37, 41, .22) 3.1px 3.5px, rgba(255, 255, 255, .7) 3.5px 3.9px, rgba(255, 255, 255, 0) 4px),
+      radial-gradient(circle at 42% 38%, #f6f9fa 0 1.1px, #cfd8da 1.1px 2.2px, #93a0a4 2.2px 3.1px, rgba(30, 37, 41, .22) 3.1px 3.5px, rgba(255, 255, 255, .7) 3.5px 3.9px, rgba(255, 255, 255, 0) 4px),
+      radial-gradient(circle at 42% 38%, #f6f9fa 0 1.1px, #cfd8da 1.1px 2.2px, #93a0a4 2.2px 3.1px, rgba(30, 37, 41, .22) 3.1px 3.5px, rgba(255, 255, 255, .7) 3.5px 3.9px, rgba(255, 255, 255, 0) 4px);
+  }
+  .rivets-light {
+    background-image:
+      radial-gradient(circle at 42% 38%, #cfd8da 0 1.1px, #a6b2b6 1.1px 2.2px, #5d686e 2.2px 3.1px, rgba(0, 0, 0, .45) 3.1px 3.5px, rgba(255, 255, 255, .3) 3.5px 3.9px, rgba(255, 255, 255, 0) 4px),
+      radial-gradient(circle at 42% 38%, #cfd8da 0 1.1px, #a6b2b6 1.1px 2.2px, #5d686e 2.2px 3.1px, rgba(0, 0, 0, .45) 3.1px 3.5px, rgba(255, 255, 255, .3) 3.5px 3.9px, rgba(255, 255, 255, 0) 4px),
+      radial-gradient(circle at 42% 38%, #cfd8da 0 1.1px, #a6b2b6 1.1px 2.2px, #5d686e 2.2px 3.1px, rgba(0, 0, 0, .45) 3.1px 3.5px, rgba(255, 255, 255, .3) 3.5px 3.9px, rgba(255, 255, 255, 0) 4px),
+      radial-gradient(circle at 42% 38%, #cfd8da 0 1.1px, #a6b2b6 1.1px 2.2px, #5d686e 2.2px 3.1px, rgba(0, 0, 0, .45) 3.1px 3.5px, rgba(255, 255, 255, .3) 3.5px 3.9px, rgba(255, 255, 255, 0) 4px);
+  }
+
+  /* 顶边机加工斜纹（signature 2） */
+  .hatch {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 1;
+    height: 3px;
+    pointer-events: none;
+    border-radius: 4px 4px 0 0;
+    background-image:
+      repeating-linear-gradient(135deg, rgba(30, 37, 41, .38) 0 1px, rgba(30, 37, 41, 0) 1px 4px),
+      linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(30, 37, 41, .1));
+  }
+  .hatch-light {
+    background-image:
+      repeating-linear-gradient(135deg, rgba(255, 255, 255, .34) 0 1px, rgba(255, 255, 255, 0) 1px 4px),
+      linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(0, 0, 0, .18));
+  }
+
+  /* 蚀刻字（signature 3） */
+  .engrave {
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .82), 0 -1px 0 rgba(30, 37, 41, .2);
+  }
+  .engrave-light {
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .55), 0 -1px 0 rgba(255, 255, 255, .16);
+  }
+
+  /* 冲压编号方块（signature 4） */
+  .stamp-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 15px;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 1px;
+    background-image: linear-gradient(180deg, #3b454a, #262d31);
+    color: #eef2f3;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 0 rgba(255, 255, 255, .75);
+  }
+
+  /* 凹槽 / 内嵌区 */
+  .well {
+    background-color: #e1e6e8;
+    background-image: linear-gradient(180deg, rgba(30, 37, 41, .07), rgba(255, 255, 255, .38) 92%);
+    border: 1px solid rgba(30, 37, 41, .14);
+    box-shadow: inset 0 2px 5px rgba(30, 37, 41, .17), inset 0 -1px 0 rgba(255, 255, 255, .85);
+  }
+
+  /* 按钮 */
+  .btn-metal {
+    background-image: linear-gradient(180deg, #fbfcfc 0%, #eef2f3 48%, #dfe5e6 100%);
+    border: 1px solid #a9b5b8;
+    color: #1e2529;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 2px 0 #b2bcbf, 0 4px 8px -5px rgba(20, 30, 35, .55);
+  }
+  .btn-metal:hover {
+    background-image: linear-gradient(180deg, #ffffff 0%, #f4f7f8 48%, #e6ebec 100%);
+    border-color: #97a4a8;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 0 #a7b2b5, 0 6px 12px -6px rgba(20, 30, 35, .6);
+  }
+  .btn-metal:active {
+    border-color: #8d999d;
+    box-shadow: inset 0 3px 6px rgba(30, 37, 41, .3);
+  }
+
+  .btn-accent {
+    background-image: linear-gradient(180deg, #da5a2a 0%, #cf4a1a 46%, #b43f14 100%);
+    border: 1px solid #96340f;
+    color: #fff8f5;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 0 #8e320e, 0 6px 12px -6px rgba(150, 55, 18, .75);
+  }
+  .btn-accent:hover {
+    background-image: linear-gradient(180deg, #e2652f 0%, #d85423 46%, #bd4517 100%);
+  }
+  .btn-accent:active {
+    box-shadow: inset 0 3px 7px rgba(70, 25, 8, .5);
+  }
+
+  /* 蚀刻标签片 */
+  .tag-etch {
+    border: 1px solid rgba(30, 37, 41, .2);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .08));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
+    color: #4c575c;
+  }
+
+  /* 输入槽 */
+  .field {
+    background-color: #e5e9eb;
+    border: 1px solid #a9b5b8;
+    color: #1e2529;
+    box-shadow: inset 0 2px 4px rgba(30, 37, 41, .16), 0 1px 0 rgba(255, 255, 255, .8);
+  }
+  .field::placeholder {
+    color: #78858b;
+  }
+  .field:focus {
+    outline: none;
+    border-color: #8b989c;
+    box-shadow: inset 0 2px 4px rgba(30, 37, 41, .16), 0 0 0 3px rgba(207, 74, 26, .14);
+  }
+
+  /* 进度槽 */
+  .slot {
+    background-color: #dbe1e3;
+    border: 1px solid rgba(30, 37, 41, .18);
+    box-shadow: inset 0 2px 3px rgba(30, 37, 41, .26), inset 0 -1px 0 rgba(255, 255, 255, .7);
+  }
+  .slot-fill {
+    background-image: linear-gradient(180deg, #4d585d, #2b3337);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+  }
+  .slot-fill-accent {
+    background-image: linear-gradient(180deg, #e4693c, #c0451a);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3);
+  }
+  .slot-fill-hatch {
+    background-image: repeating-linear-gradient(135deg, #616d72 0 3px, #3f494e 3px 6px);
+  }
+
+  /* 导航条 */
+  .navrow {
+    color: #4c575c;
+  }
+  .navrow:hover {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .22));
+    box-shadow: inset 0 0 0 1px rgba(30, 37, 41, .09);
+    color: #1e2529;
+  }
+  .navrow-on {
+    background-color: #2b3337;
+    background-image: linear-gradient(180deg, #353e43, #232a2e);
+    color: #f2f6f7;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -2px 5px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .65);
+  }
+  .navrow-on:hover {
+    background-image: linear-gradient(180deg, #3b454a, #262d31);
+    color: #ffffff;
+  }
+
+  /* 检索行 */
+  .srow:hover {
+    background-color: rgba(255, 255, 255, .6);
+  }
+  .srow-on {
+    background-color: #f3f6f7;
+    box-shadow: inset 3px 0 0 #313a3e, inset 0 0 0 1px rgba(30, 37, 41, .12);
+  }
+
+  /* 归纳档位色带 */
+  .tier-hi {
+    background-color: #313a3e;
+    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .1) 0 2px, rgba(255, 255, 255, 0) 2px 5px);
+  }
+  .tier-mid {
+    background-color: #7f8c91;
+    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .22) 0 2px, rgba(255, 255, 255, 0) 2px 5px);
+  }
+  .tier-lo {
+    background-color: #e3e8ea;
+    border: 1px solid rgba(30, 37, 41, .32);
+  }
+
+  /* 侧栏刻度尺（signature 5 的载体） */
+  .rail {
+    background-image:
+      repeating-linear-gradient(0deg, rgba(30, 37, 41, .22) 0 1px, rgba(30, 37, 41, 0) 1px 8px),
+      repeating-linear-gradient(0deg, rgba(30, 37, 41, .34) 0 1px, rgba(30, 37, 41, 0) 1px 40px);
+  }
+
+  /* 高亮命中 */
+  .hit {
+    background: linear-gradient(180deg, rgba(207, 74, 26, 0) 62%, rgba(207, 74, 26, .22) 62%);
+    color: #1e2529;
+  }
+
+  /* 虚线蚀刻外框（空态） */
+  .stamp-box {
+    border: 1px dashed rgba(30, 37, 41, .35);
+    background-image: repeating-linear-gradient(135deg, rgba(30, 37, 41, .04) 0 1px, rgba(30, 37, 41, 0) 1px 7px);
+  }
+}

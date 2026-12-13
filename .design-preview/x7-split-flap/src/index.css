@@ -1,0 +1,226 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: #2a3037 #0d0f12;
+  }
+  body {
+    @apply bg-board-950 font-sans text-bone antialiased;
+  }
+  ::selection {
+    background: #f0b44a;
+    color: #0d0f12;
+  }
+  :where(button, a, input):focus-visible {
+    outline: 1px solid rgba(240, 180, 74, 0.7);
+    outline-offset: 2px;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0d0f12;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2a3037;
+  }
+}
+
+@layer components {
+  /* 出发板底材：拉丝暗面 + 内圈 1px 亮边 */
+  .sf-board {
+    background-color: #14171b;
+    background-image:
+      linear-gradient(180deg, rgba(242, 239, 230, 0.035), rgba(242, 239, 230, 0) 90px),
+      repeating-linear-gradient(90deg, rgba(242, 239, 230, 0.02) 0px, rgba(242, 239, 230, 0.02) 1px, transparent 1px, transparent 4px);
+    box-shadow:
+      inset 0 0 0 1px rgba(242, 239, 230, 0.10),
+      inset 0 1px 0 rgba(255, 255, 255, 0.03),
+      0 24px 50px -38px rgba(0, 0, 0, 0.95);
+    border-radius: 10px;
+  }
+
+  .sf-panel {
+    background-color: #171b1f;
+    background-image: linear-gradient(180deg, rgba(242, 239, 230, 0.03), rgba(0, 0, 0, 0.04));
+    box-shadow: inset 0 0 0 1px rgba(242, 239, 230, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.025);
+    border-radius: 8px;
+  }
+
+  .sf-panel-soft {
+    background-color: #14171b;
+    background-image: linear-gradient(180deg, rgba(242, 239, 230, 0.025), rgba(0, 0, 0, 0.04));
+    box-shadow: inset 0 0 0 1px rgba(242, 239, 230, 0.07);
+    border-radius: 6px;
+  }
+
+  /* 单个翻片：上下明暗 + 中缝 + 两侧铰链暗点 */
+  .sf-flap {
+    color: #f2efe6;
+    background-image:
+      radial-gradient(circle at 0 50%, rgba(0, 0, 0, 0.6) 0 1.2px, rgba(0, 0, 0, 0) 1.8px),
+      radial-gradient(circle at 100% 50%, rgba(0, 0, 0, 0.6) 0 1.2px, rgba(0, 0, 0, 0) 1.8px),
+      linear-gradient(180deg, #262b31 0%, #1f242a 48%, #171b20 52%, #1d2126 100%);
+    box-shadow: inset 0 0 0 1px rgba(242, 239, 230, 0.07), 0 1px 0 rgba(0, 0, 0, 0.35);
+    border-radius: 3px;
+  }
+  .sf-flap::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 50% 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.005));
+    pointer-events: none;
+  }
+  .sf-flap::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: #0a0c0e;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+    pointer-events: none;
+  }
+
+  /* 琥珀点亮片 */
+  .sf-flap-lit {
+    color: #181309;
+    background-image: linear-gradient(180deg, #f6c766 0%, #edb34c 48%, #cf942e 52%, #e5a93f 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 1px 0 rgba(0, 0, 0, 0.35);
+  }
+  .sf-flap-lit::before {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.02));
+  }
+  .sf-flap-lit::after {
+    background: rgba(96, 64, 14, 0.55);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  .sf-flip {
+    animation: sf-clack 0.55s cubic-bezier(0.22, 0.68, 0.32, 1) both;
+  }
+
+  .sf-persp {
+    perspective: 640px;
+  }
+
+  /* 航显点线 */
+  .sf-dotline {
+    background-image: radial-gradient(circle, rgba(242, 239, 230, 0.34) 0.7px, rgba(242, 239, 230, 0) 0.9px);
+    background-size: 4px 2px;
+    background-repeat: repeat-x;
+    background-position: left center;
+  }
+
+  .sf-field {
+    color: #f2efe6;
+    caret-color: #f0b44a;
+    background-color: #0f1215;
+    box-shadow: inset 0 0 0 1px rgba(242, 239, 230, 0.12), inset 0 2px 8px rgba(0, 0, 0, 0.45);
+    border-radius: 5px;
+    transition: box-shadow 0.18s ease;
+  }
+  .sf-field:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 1px rgba(240, 180, 74, 0.55), 0 0 0 3px rgba(240, 180, 74, 0.08);
+  }
+
+  .sf-btn {
+    border-radius: 5px;
+    font-weight: 500;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.1s ease;
+  }
+  .sf-btn:active {
+    transform: translateY(1px);
+  }
+  .sf-btn-primary {
+    color: #16130b;
+    background-color: #f0b44a;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 2px 0 rgba(0, 0, 0, 0.4);
+  }
+  .sf-btn-primary:hover {
+    background-color: #f7c663;
+  }
+  .sf-btn-ghost {
+    color: #cfccc3;
+    background-color: rgba(242, 239, 230, 0.04);
+    box-shadow: inset 0 0 0 1px rgba(242, 239, 230, 0.14);
+  }
+  .sf-btn-ghost:hover {
+    color: #f2efe6;
+    background-color: rgba(242, 239, 230, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(242, 239, 230, 0.24);
+  }
+
+  .sf-chip {
+    border-radius: 4px;
+    color: #9b988f;
+    background-color: rgba(242, 239, 230, 0.04);
+    box-shadow: inset 0 0 0 1px rgba(242, 239, 230, 0.12);
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .sf-chip:hover {
+    color: #f2efe6;
+    background-color: rgba(242, 239, 230, 0.08);
+  }
+  .sf-chip-on {
+    color: #f0b44a;
+    background-color: rgba(240, 180, 74, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(240, 180, 74, 0.4);
+  }
+
+  .sf-tag {
+    color: #b8b5ac;
+    background-color: rgba(242, 239, 230, 0.035);
+    box-shadow: inset 0 0 0 1px rgba(242, 239, 230, 0.10);
+  }
+
+  .sf-nav-on {
+    color: #f0b44a;
+    background-color: rgba(240, 180, 74, 0.10);
+    background-image: linear-gradient(180deg, rgba(240, 180, 74, 0.10), rgba(240, 180, 74, 0.03));
+    box-shadow: inset 0 0 0 1px rgba(240, 180, 74, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .sf-seg {
+    background-color: #23282e;
+    box-shadow: inset 0 0 0 1px rgba(242, 239, 230, 0.05);
+    border-radius: 1px;
+  }
+}
+
+@keyframes sf-clack {
+  0% {
+    transform: rotateX(-88deg);
+    opacity: 0.15;
+  }
+  55% {
+    transform: rotateX(7deg);
+    opacity: 1;
+  }
+  78% {
+    transform: rotateX(-2deg);
+  }
+  100% {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-flip {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

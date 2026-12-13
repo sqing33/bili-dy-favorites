@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------
+   shadcn 的默认 tokens 是「无色」的：--primary 只是一个值，
+   谁也没规定它必须是什么颜色。所以这里把它拆成一组语义色，
+   每个语义各自一个 hue，而不是全站共用一个主色。
+   --------------------------------------------------------------- */
+:root {
+  --bg: #fcfcfd;
+  --fg: #18181b;
+  --muted: #71717a;
+  --line: #e8e8ec;
+
+  /* 动作 / 选中 */
+  --action: #7c3aed;
+  --action-soft: #f5f3ff;
+  --action-line: #ddd6fe;
+
+  /* 平台 */
+  --bili: #f472b6;
+  --bili-soft: #fdf2f8;
+  --bili-line: #fbcfe8;
+  --dy: #fb7185;
+  --dy-soft: #fff1f2;
+  --dy-line: #fecdd3;
+
+  /* 状态 */
+  --ok: #10b981;
+  --ok-soft: #ecfdf5;
+  --run: #f59e0b;
+  --run-soft: #fffbeb;
+  --bad: #ef4444;
+  --bad-soft: #fef2f2;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 分组色：归纳页每组一个 hue，避免三组长得一样 */
+.g-violet { --g: #7c3aed; --g-soft: #f5f3ff; --g-line: #ddd6fe; }
+.g-amber  { --g: #d97706; --g-soft: #fffbeb; --g-line: #fde68a; }
+.g-emerald{ --g: #059669; --g-soft: #ecfdf5; --g-line: #a7f3d0; }
+
+/* 卡片左侧色条 */
+.rail::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 12px; bottom: 12px;
+  width: 2.5px;
+  border-radius: 0 2px 2px 0;
+  background: var(--rail, transparent);
+}
+
+mark { background: #fef08a; color: #18181b; padding: 0 2px; border-radius: 2px; }

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="cupcake">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>daisyUI · cupcake</title>
+<script src="./_vendor/tailwind.js"></script>
+<link rel="stylesheet" href="./_vendor/daisyui.full.css">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+  .shell { display: flex; min-height: 100vh; }
+  .side { width: 214px; flex: 0 0 214px; border-right: 1px solid var(--fallback-b3,oklch(var(--b3))); padding: 18px 12px; position: sticky; top: 0; height: 100vh; }
+  .main { flex: 1; min-width: 0; max-width: 1140px; padding: 26px 32px 60px; }
+  .navitem { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 8px; font-size: 13.5px; cursor: pointer; }
+  .navitem:hover { background: oklch(var(--b2)); }
+  .navitem.on { background: oklch(var(--p) / .16); color: oklch(var(--p)); font-weight: 600; }
+  .sec { font-size: 11px; letter-spacing: .9px; text-transform: uppercase; opacity: .5; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+  .sec::after { content: ""; flex: 1; height: 1px; background: oklch(var(--b3)); }
+  .num { width: 19px; height: 19px; border-radius: 5px; background: oklch(var(--p) / .15); color: oklch(var(--p)); font-size: 11px; font-weight: 700; display: grid; place-items: center; flex: 0 0 19px; margin-top: 2px; }
+  .rowi { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid oklch(var(--b3)); font-size: 13.5px; }
+  .rowi:last-child { border-bottom: 0; }
+  mark { background: oklch(var(--wa) / .3); color: inherit; padding: 0 2px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="flex items-center gap-2 px-2 pb-4 font-semibold text-[14px]"><span class="w-2 h-2 rounded-full bg-primary"></span>收藏夹知识库</div>
+    <nav id="nav" class="space-y-1"></nav>
+    <div class="mt-8 px-2">
+      <div class="text-[10.5px] uppercase tracking-wider opacity-45 mb-1.5">内置主题</div>
+      <select id="theme" class="select select-bordered select-xs w-full" onchange="setTheme(this.value)"></select>
+    </div>
+    <div class="mt-4 px-2 text-[11px] leading-relaxed opacity-55">
+      <div>4 条 · 2 收藏夹</div>
+      <div class="mt-1.5">网关 <span class="text-success">在线</span></div>
+    </div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+<script>
+const ITEMS = [
+  { id:'1', p:'bili', t:'用 Three.js 纯代码渲染薄雾电车街角', s:'不制作三维模型，以网页代码实时搭建并渲染微缩街景。', tags:['Three.js','程序化场景','实时渲染'], a:'某UP主', d:'2026-11-03', dur:'08:24',
+    pts:['先定视觉主题与构图：黄昏街角，明确远/中/近景层次','用基础几何体或程序化代码搭建道路、建筑、路灯、电车与轨道','湿地面用高光泽度+暗反射，让暖光在路面形成光斑','加薄雾并限制可见范围，远景自然隐入雾中'],
+    pit:['雾效过浓会遮住主体，过薄则没有氛围，需按相机距离逐层调','湿地面只靠高光材质而缺少合适灯光，倒影不明显'],
+    q:[{t:'不要先想模型，先想画面里要有哪几层光。',ts:'03:12'}],
+    st:['确定主题与构图','建立场景与相机','程序化搭建几何体','调湿地面与雾','布置灯光层次','加动画循环'] },
+  { id:'2', p:'dy', t:'AI 做塔防游戏：从零到能玩只用了两小时', s:'用 AI 生成关卡与敌人波次，重点在碰撞判定和数值平衡。', tags:['AI编程','游戏开发','塔防'], a:'独立开发者', d:'2026-11-07', dur:'12:31',
+    pts:['先定核心循环：放塔→出怪→扣血→结算，其它都后置','碰撞判定用圆形距离而不是矩形，代码量少一半','波次数值用指数曲线，手填表格容易过难','让 AI 写测试用例，比让它写业务代码更有用'],
+    pit:['一开始就想做多人联机，结果三个月没做出单机','把美术资源当第一优先级'],
+    q:[{t:'能玩比好看重要一百倍。',ts:'00:47'}],
+    st:['定核心循环','写碰撞','配波次','加失败重来','找手感'] },
+  { id:'3', p:'bili', t:'显存不够怎么办：五种降级方案实测', s:'从降分辨率到换模型再到量化，逐个对比显存占用与画质损失。', tags:['显存','量化','本地部署'], a:'技术博主', d:'2026-11-11', dur:'15:08',
+    pts:['降分辨率是最不伤画质的：先降到 720p 再谈别的','量化到 int8 通常省一半显存，肉眼几乎无差','换更小的模型比硬塞大模型效果好'],
+    pit:['只看显存数字不看吞吐，量化后可能更慢'],
+    q:[{t:'先降分辨率，再考虑换模型。',ts:'05:20'}],
+    st:['测基线','降分辨率','量化','换模型','对比'] },
+  { id:'4', p:'dy', t:'Claude 帮我写了个 NPC 对话系统', s:'把角色设定塞进系统提示，用状态机控制话题边界。', tags:['AI编程','游戏开发','NPC'], a:'某游戏UP', d:'2026-11-14', dur:'06:15',
+    pts:['角色设定要写清禁止事项，否则 AI 会自由发挥','用状态机兜住话题边界'],
+    pit:['上下文一长，NPC 就忘了人设'], q:[], st:['写人设','接状态机','测边界'] },
+];
+const GROUPS = [
+  { n:'AI 做游戏：核心循环与手感', one:'都在讲先把玩法跑通、再谈美术和联机。', ids:['2','4'], why:'重复度最高的一组，建议先看第 2 条' },
+  { n:'程序化场景与实时渲染', one:'用代码而非模型搭场景，重点是光照层次。', ids:['1'], why:'唯一一条，含可复用的构图方法' },
+  { n:'本地部署与显存取舍', one:'降分辨率 → 量化 → 换模型的优先级。', ids:['3'], why:'实操性强，可直接照做' },
+];
+const ASK = [
+  { r:'u', t:'AI 做游戏时，碰撞检测一般怎么写比较省事？' },
+  { r:'a', ps:['用圆形距离判定，而不是矩形精确碰撞。对塔防、弹幕这类玩法，圆与圆的距离比较就够用，代码量比 AABB 少一半，也不容易出现「看起来碰到了却没判定」[1]。','数值上建议先定核心循环（放塔→出怪→扣血→结算），把碰撞放在第二步，等手感稳定后再加特效[1]。'],
+    c:[{n:1,t:'AI 做塔防游戏：从零到能玩只用了两小时',ts:'00:47'},{n:2,t:'Claude 帮我写了个 NPC 对话系统',ts:'02:10'}] },
+  { r:'u', t:'那如果要做多人联机呢？' },
+  { r:'a', ps:['资料中未找到相关依据。','你收藏的内容里没有讲到联机同步的部分。可以先补一条相关视频，或者问「塔防的波次数值怎么配」。'], c:[] },
+];
+const TASKS = [
+  { s:'ok', n:'同步 B站收藏夹「AI 相关」', p:100, m:'完成' },
+  { s:'ok', n:'转写 用 Three.js 纯代码渲染薄雾电车街角', p:100, m:'完成' },
+  { s:'run', n:'抽帧 OCR AI 做塔防游戏', p:62, m:'62%' },
+  { s:'fail', n:'转写 某条无音轨内容', p:0, m:'asr_failed' },
+];
+const NAV=[['index','总览','◎'],['items','条目','▤'],['search','检索','⌕'],['ask','问答','✦'],['overview','归纳','◈'],['tasks','任务','⟳']];
+const THEMES = ['cupcake','retro','valentine','synthwave','dracula','forest','emerald','lemonade','cyberpunk','aqua','nord','pastel','autumn','coffee','luxury','night'];
+let page='index', itemId='1';
+function setTheme(t){ document.documentElement.dataset.theme=t; }
+const plat = i => `<span class="badge badge-sm ${i.p==='bili'?'badge-info':'badge-error'} badge-outline">${i.p==='bili'?'B站':'抖音'}</span>`;
+const btn = (t, cls='btn-sm btn-ghost border border-base-300') => `<button class="${cls}">${t}</button>`;
+
+function itemCard(i) {
+  return `<div class="card bg-base-100 border border-base-300 hover:border-primary/40 transition-colors cursor-pointer" onclick="go('item','${i.id}')">
+    <div class="card-body p-4 gap-2">
+      <div class="flex items-center gap-2">${plat(i)}<span class="text-[11px] opacity-50">${i.dur}</span></div>
+      <h3 class="text-[14.5px] font-semibold leading-snug">${i.t}</h3>
+      <p class="text-[12.5px] opacity-65 leading-relaxed">${i.s}</p>
+      <div class="flex flex-wrap gap-1.5">${i.tags.map(t=>`<span class="badge badge-sm badge-ghost">${t}</span>`).join('')}</div>
+      <div class="flex gap-3 pt-1 text-[11px] opacity-45"><span>${i.a}</span><span>收藏 ${i.d}</span></div>
+    </div></div>`;
+}
+const head = (t, sub, acts='') => `<div class="flex items-start justify-between gap-6 mb-6">
+  <div><h1 class="text-[19px] font-semibold">${t}</h1><p class="text-[13px] opacity-60 mt-1">${sub}</p></div>
+  <div class="flex gap-2 shrink-0">${acts}</div></div>`;
+
+const PAGES = {
+  index: () => head('总览','4 条内容已入库 · 最近同步 2 小时前', btn('同步收藏夹')+btn('生成归纳','btn-sm btn-primary'))
+    + `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7">
+        ${[['条目','4',''],['已生成卡片','4','text-success'],['待处理','0','']].map(([k,v,c])=>`
+        <div class="card bg-base-100 border border-base-300"><div class="card-body p-4 gap-0">
+          <div class="text-[11.5px] opacity-55">${k}</div>
+          <div class="text-[22px] font-semibold leading-tight ${c}">${v}</div></div></div>`).join('')}
+      </div>
+      <div class="sec mb-3">最近入库</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">${ITEMS.map(itemCard).join('')}</div>`,
+  items: () => head('条目','共 4 条', btn('全部')+btn('B站')+btn('抖音'))
+    + `<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">${ITEMS.map(itemCard).join('')}</div>`,
+  item: () => { const i=ITEMS.find(x=>x.id===itemId)||ITEMS[0];
+    return head(i.t, i.s, btn('← 返回','btn-sm btn-ghost'))
+    + `<div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-7">
+      <div>
+        <div class="sec mb-2.5">核心要点</div>
+        ${i.pts.map((p,n)=>`<div class="rowi"><span class="num">${n+1}</span><span>${p}</span></div>`).join('')}
+        <div class="sec mb-2.5 mt-6">可执行步骤</div>
+        ${i.st.map((p,n)=>`<div class="rowi"><span class="num">${n+1}</span><span>${p}</span></div>`).join('')}
+        <div class="sec mb-2.5 mt-6">容易踩的坑</div>
+        ${i.pit.map(p=>`<div class="rowi"><span class="text-warning text-[13px] mt-0.5">▲</span><span class="opacity-75">${p}</span></div>`).join('')}
+        <div class="sec mb-2.5 mt-6">原文金句</div>
+        ${i.q.length ? i.q.map(q=>`<div class="border-l-2 border-primary pl-3.5 py-1 my-2"><span class="italic text-[13px]">${q.t}</span><span class="badge badge-sm badge-primary badge-outline ml-2">${q.ts}</span></div>`).join('') : '<div class="text-[13px] opacity-45">这条没有提取到金句</div>'}
+      </div>
+      <aside class="space-y-3">
+        <div class="rounded-lg border border-base-300 bg-gradient-to-br from-base-200 to-base-100 aspect-video grid place-items-center relative">
+          <span class="text-[11.5px] opacity-45">封面 / 代表帧</span>
+          <span class="absolute bottom-2 right-2 bg-base-100/90 px-1.5 py-0.5 rounded text-[11px]">${i.dur}</span>
+        </div>
+        <div class="card bg-base-100 border border-base-300"><div class="card-body p-0">
+          ${[['平台',i.p==='bili'?'B站':'抖音'],['作者',i.a],['时长',i.dur],['收藏于',i.d]].map(([k,v],n,arr)=>`
+          <div class="flex justify-between px-4 py-2.5 text-[12px] ${n<arr.length-1?'border-b border-base-200':''}">
+            <span class="opacity-50">${k}</span><span>${v}</span></div>`).join('')}
+        </div></div>
+        <div class="card bg-base-100 border border-base-300"><div class="card-body p-4">
+          <div class="text-[11px] opacity-45 mb-2">标签</div>
+          <div class="flex flex-wrap gap-1.5">${i.tags.map(t=>`<span class="badge badge-sm badge-ghost">${t}</span>`).join('')}</div>
+        </div></div>
+        <button class="btn btn-sm btn-outline btn-primary w-full">在原站打开 ↗</button>
+      </aside></div>`; },
+  search: () => head('检索','中文子串匹配，结果为原文片段')
+    + `<div class="flex gap-2 mb-4"><input id="q" class="input input-bordered flex-1" value="显存"><button class="btn btn-primary">搜索</button></div>
+      <div class="card bg-base-100 border border-base-300"><div class="card-body p-4">
+      ${ITEMS.filter(i=>i.t.includes('显存')||i.s.includes('显存')).map(i=>`
+        <div class="py-2.5">
+          <div class="flex items-center gap-2 mb-1">${plat(i)}<span class="text-[11px] opacity-45">03:12 · 字幕</span></div>
+          <div class="text-[13.5px] font-semibold">${i.t}</div>
+          <div class="text-[12.5px] opacity-60">…这一段讲<mark>显存</mark>占用过高时的处理办法，先降分辨率再换模型…</div>
+        </div>`).join('')}
+      </div></div>`,
+  ask: () => head('问答','答案只依据你的收藏，每条都带出处')
+    + `<div class="max-w-[760px] space-y-5">${ASK.map(m=>`
+      <div class="flex gap-3">
+        <div class="avatar placeholder"><div class="w-7 rounded ${m.r==='u'?'bg-base-200':'bg-primary text-primary-content'}"><span class="text-[11px]">${m.r==='u'?'我':'AI'}</span></div></div>
+        <div class="flex-1 min-w-0">${m.r==='u'?`<p class="text-[13px]">${m.t}</p>`:`
+          ${m.ps.map(p=>`<p class="text-[13px] leading-relaxed mb-2.5">${p}</p>`).join('')}
+          ${m.c.length?`<div class="space-y-1.5 mt-3">${m.c.map(c=>`
+            <div class="flex items-baseline gap-2 bg-base-200/70 rounded-lg px-2.5 py-1.5 text-[12px]">
+              <span class="text-primary font-semibold text-[11px]">[${c.n}]</span>
+              <span class="truncate opacity-70">${c.t}</span>
+              <span class="ml-auto shrink-0 badge badge-sm badge-primary badge-outline">${c.ts}</span></div>`).join('')}</div>`:''}`}
+        </div></div>`).join('')}
+      <div class="flex gap-2"><input class="input input-bordered flex-1" placeholder="追问…"><button class="btn btn-primary">发送</button></div></div>`,
+  overview: () => head('归纳','读完 4 条卡片后自动分组 · 2026-11-20 14:02', btn('重新生成')+btn('导出 Markdown'))
+    + `<div class="space-y-3">${GROUPS.map((g,n)=>`
+      <div class="card bg-base-100 border border-base-300"><div class="card-body p-0">
+        <div class="flex items-center gap-2.5 px-4 py-3 border-b border-base-200">
+          <span class="badge badge-sm badge-primary">${n+1}</span>
+          <span class="font-semibold text-[14px]">${g.n}</span>
+          <span class="ml-auto text-[11.5px] opacity-45">${g.ids.length} 条</span></div>
+        <div class="px-4 py-3">
+          <p class="text-[12.5px] opacity-60 mb-2.5">${g.one}</p>
+          <div class="alert alert-warning py-2 px-3 text-[12px] mb-2.5"><span>建议：${g.why}</span></div>
+          ${g.ids.map((id,k)=>{const i=ITEMS.find(x=>x.id===id);return`
+          <div class="flex items-center gap-2.5 py-1.5 text-[12.5px] ${k<g.ids.length-1?'border-b border-base-200':''}">
+            <span class="w-4 text-[11px] opacity-40">${k+1}</span><span class="truncate">${i.t}</span>
+            <span class="ml-auto text-[11px] opacity-40">${i.dur}</span></div>`;}).join('')}
+        </div></div></div>`).join('')}</div>`,
+  tasks: () => head('任务','队列 1 个运行中，1 个失败', btn('重试失败'))
+    + `<div class="card bg-base-100 border border-base-300"><div class="card-body p-4">
+      ${TASKS.map((t,n)=>`
+      <div class="flex items-center gap-3 py-2.5 text-[13px] ${n<TASKS.length-1?'border-b border-base-200':''}">
+        <span class="w-2 h-2 rounded-full ${t.s==='ok'?'bg-success':t.s==='run'?'bg-primary':'bg-error'}"></span>
+        <span class="flex-1 truncate">${t.n}</span>
+        <progress class="progress ${t.s==='fail'?'progress-error':'progress-primary'} w-[110px] h-1.5 hidden sm:block" value="${t.p}" max="100"></progress>
+        <span class="w-16 text-right text-[11px] ${t.s==='fail'?'text-error':'opacity-45'}">${t.m}</span></div>`).join('')}
+    </div></div>`,
+};
+
+function render() {
+  document.getElementById('nav').innerHTML = NAV.map(([k,l,ic])=>
+    `<div class="navitem ${page===k?'on':''}" onclick="go('${k}')"><span class="w-4 text-center opacity-80">${ic}</span>${l}</div>`).join('');
+  document.getElementById('main').innerHTML = PAGES[page]();
+  window.scrollTo(0,0);
+}
+function go(p, id) { page=p; if(id) itemId=id; render(); }
+document.getElementById('theme').innerHTML = THEMES.map(t=>`<option value="${t}">${t}</option>`).join('');
+render();
+</script>
+</body></html>

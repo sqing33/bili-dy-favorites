@@ -1,0 +1,1 @@
+{"name":"p-quasar","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0 --port 8109"},"dependencies":{"@quasar/extras":"^2.1.0","quasar":"^2.17.0","vue":"^3.5.12"},"devDependencies":{"@quasar/vite-plugin":"^1.8.1","@vitejs/plugin-vue":"^5.1.4","sass":"^1.80.6","vite":"^5.4.10"}}

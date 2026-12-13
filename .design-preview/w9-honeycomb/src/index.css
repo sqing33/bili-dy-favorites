@@ -1,0 +1,156 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    margin: 0;
+    background-color: #fdf6e3;
+    color: #3b2a1a;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  ::selection {
+    background: #f6c453;
+    color: #3b2a1a;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #fdf6e3;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #e7ce97;
+    border: 3px solid #fdf6e3;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #d99a2b;
+  }
+  mark {
+    background: linear-gradient(180deg, transparent 38%, rgba(246, 196, 83, 0.62) 38%);
+    color: inherit;
+    padding: 0 1px;
+    border-radius: 2px;
+  }
+  button,
+  a,
+  input {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 2px solid rgba(184, 121, 26, 0.55);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* 全站奶油底 + 极淡六边形蜂巢纹 */
+  .comb-page {
+    background-color: #fdf6e3;
+    background-image:
+      radial-gradient(1100px 500px at 74% -8%, rgba(246, 196, 83, 0.30), rgba(253, 246, 227, 0) 66%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cg fill='none' stroke='%23d99a2b' stroke-opacity='.18' stroke-width='1'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: auto, 56px 100px;
+  }
+
+  /* 深褐木质侧栏 + 暗蜂蜜蜂巢纹 */
+  .comb-dark {
+    background-color: #2f2114;
+    background-image:
+      radial-gradient(520px 360px at 86% -6%, rgba(246, 196, 83, 0.22), rgba(47, 33, 20, 0) 68%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cg fill='none' stroke='%23f6c453' stroke-opacity='.14' stroke-width='1'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: auto, 56px 100px;
+  }
+
+  /* 只画纹、不铺底的覆盖层 */
+  .comb-grid {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cg fill='none' stroke='%23d99a2b' stroke-opacity='.18' stroke-width='1'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 56px 100px;
+  }
+
+  /* 蜂蜡色面板：封面、hero 装饰底 */
+  .comb-honey {
+    background-color: #f8e3ab;
+    background-image:
+      linear-gradient(140deg, rgba(255, 251, 238, 0.92), rgba(246, 196, 83, 0.30)),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cg fill='none' stroke='%23b8791a' stroke-opacity='.20' stroke-width='1'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: auto, 56px 100px;
+  }
+
+  /* 蜡质卡片：内环用 inset shadow，避免圆角 + overflow 的白边 */
+  .wax-card {
+    border-radius: 14px;
+    background:
+      linear-gradient(180deg, rgba(255, 253, 246, 0.98), rgba(255, 249, 235, 0.94) 48%, rgba(253, 241, 209, 0.82)),
+      #fffaf0;
+    box-shadow:
+      inset 0 0 0 1px rgba(217, 154, 43, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -3px 10px rgba(217, 154, 43, 0.10),
+      0 1px 2px rgba(59, 42, 26, 0.05),
+      0 10px 24px -18px rgba(59, 42, 26, 0.5);
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+  }
+  .wax-hover:hover {
+    box-shadow:
+      inset 0 0 0 1px rgba(217, 154, 43, 0.56),
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      inset 0 -3px 10px rgba(217, 154, 43, 0.13),
+      0 1px 2px rgba(59, 42, 26, 0.06),
+      0 18px 32px -18px rgba(59, 42, 26, 0.42);
+  }
+
+  .wax-chip {
+    border-radius: 5px;
+    background: rgba(255, 250, 240, 0.72);
+    box-shadow: inset 0 0 0 1px rgba(217, 154, 43, 0.30);
+  }
+
+  .comb-dash {
+    background-image: linear-gradient(90deg, rgba(217, 154, 43, 0.55) 0 4px, transparent 4px 8px);
+    background-size: 8px 1px;
+    background-repeat: repeat-x;
+  }
+
+  .comb-track {
+    background-color: #fdf0c7;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cg fill='none' stroke='%23d99a2b' stroke-opacity='.30' stroke-width='1'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 14px 25px;
+    box-shadow: inset 0 1px 2px rgba(184, 121, 26, 0.18);
+  }
+
+  .gold-title {
+    background-image: linear-gradient(96deg, #3b2a1a 0%, #5f3f1c 52%, #8a5a13 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hex-clip {
+    -webkit-clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  }
+
+  .bee-float {
+    animation: bee-bob 5.5s ease-in-out infinite;
+    transform-origin: center;
+  }
+}
+
+@keyframes bee-bob {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bee-float {
+    animation: none;
+  }
+}

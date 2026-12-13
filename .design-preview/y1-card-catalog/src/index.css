@@ -1,0 +1,209 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #e7e3d9;
+  }
+
+  body {
+    background-color: #e7e3d9;
+    color: #241f19;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* 阅览室桌面：极细的纸灰底纹，密度很低，不抢卡纸 */
+    background-image:
+      radial-gradient(circle at 17% 24%, rgba(36, 31, 25, 0.05) 0 0.6px, transparent 1.4px),
+      radial-gradient(circle at 68% 71%, rgba(36, 31, 25, 0.04) 0 0.7px, transparent 1.5px),
+      repeating-linear-gradient(93deg, rgba(36, 31, 25, 0.022) 0 1px, transparent 1px 13px);
+    background-size: 71px 63px, 127px 103px, 13px 100%;
+  }
+
+  ::selection {
+    background-color: #e2d0b4;
+    color: #241f19;
+  }
+
+  :focus-visible {
+    outline: 2px solid #8a5a2b;
+    outline-offset: 2px;
+  }
+
+  mark {
+    background: #ecdcbe;
+    color: #241f19;
+    box-shadow: inset 0 -1px 0 #8a5a2b;
+  }
+}
+
+@layer components {
+  /* ---------- 目录柜木料（只给侧栏与抽屉框用） ---------- */
+  .wood {
+    background-color: #7a5230;
+    background-image:
+      repeating-linear-gradient(94deg, rgba(40, 24, 10, 0.16) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(94deg, rgba(255, 232, 196, 0.06) 0 1px, transparent 1px 19px),
+      radial-gradient(ellipse 58% 8% at 26% 30%, rgba(40, 24, 10, 0.20), transparent 70%),
+      radial-gradient(ellipse 44% 6% at 74% 66%, rgba(40, 24, 10, 0.16), transparent 70%),
+      linear-gradient(172deg, #8a5f39 0%, #7a5230 46%, #674427 100%);
+  }
+
+  .wood-drawer {
+    background-color: #7d5531;
+    background-image:
+      repeating-linear-gradient(91deg, rgba(40, 24, 10, 0.20) 0 1px, transparent 1px 6px),
+      repeating-linear-gradient(91deg, rgba(255, 230, 190, 0.05) 0 1px, transparent 1px 15px),
+      radial-gradient(ellipse 40% 60% at 22% 46%, rgba(40, 24, 10, 0.22), transparent 72%),
+      linear-gradient(176deg, #8e6238 0%, #7a5230 60%, #6a4526 100%);
+  }
+
+  /* ---------- 卡纸 ---------- */
+  .cardstock {
+    background-color: #faf7ee;
+    background-image:
+      radial-gradient(circle at 22% 34%, rgba(36, 31, 25, 0.045) 0 0.6px, transparent 1.3px),
+      radial-gradient(circle at 71% 77%, rgba(36, 31, 25, 0.035) 0 0.6px, transparent 1.4px),
+      linear-gradient(178deg, #fdfaf3 0%, #f8f4ea 100%);
+    background-size: 53px 47px, 89px 73px, auto;
+  }
+
+  /* 穿孔缺口：下缘中央的半圆孔，孔壁是下层卡纸的暗色 */
+  .notch {
+    width: 15px;
+    height: 9px;
+    border-bottom-left-radius: 15px;
+    border-bottom-right-radius: 15px;
+    background: linear-gradient(to bottom, #c3b596 0%, #a9997a 46%, #d5cab2 100%);
+    box-shadow:
+      inset 0 2px 3px rgba(36, 31, 25, 0.45),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  .notch-sm {
+    width: 11px;
+    height: 7px;
+    border-bottom-left-radius: 11px;
+    border-bottom-right-radius: 11px;
+  }
+
+  /* 打字机字段带 */
+  .typeband {
+    background-color: #f2ece0;
+    background-image: linear-gradient(to bottom, #f4efe4 0%, #eee6d6 100%);
+    border-bottom: 1px solid #c8bda6;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+  }
+
+  /* 字段名：小号大写等宽 */
+  .label-cap {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    line-height: 1.7;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #857b6a;
+  }
+
+  /* 层叠卡片的转角缺口：相邻卡片上缘的两个角，露出下层卡纸 */
+  .stack-corner {
+    width: 11px;
+    height: 5px;
+  }
+
+  .stack-corner-l {
+    border-top-left-radius: 11px;
+    background: linear-gradient(to bottom, #b6a685 0%, #d8cdb4 100%);
+    box-shadow: inset 0 1px 2px rgba(36, 31, 25, 0.35);
+  }
+
+  .stack-corner-r {
+    border-top-right-radius: 11px;
+    background: linear-gradient(to bottom, #b6a685 0%, #d8cdb4 100%);
+    box-shadow: inset 0 1px 2px rgba(36, 31, 25, 0.35);
+  }
+
+  /* 相邻卡片的切边厚度 */
+  .cut-lip {
+    background: linear-gradient(to bottom, #ded3ba 0%, #c8bb9e 100%);
+  }
+
+  /* ---------- 黄铜件 ---------- */
+  .brass {
+    background: linear-gradient(100deg, #7d5f2c 0%, #c9a15a 24%, #f4e0ae 47%, #cfa75f 68%, #85642f 100%);
+  }
+
+  .brass-pull {
+    background: linear-gradient(100deg, #75582a 0%, #b8904a 18%, #f0dba8 46%, #c9a15a 66%, #7d5d2b 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 246, 220, 0.8),
+      inset 0 -1px 2px rgba(45, 30, 8, 0.55),
+      0 1px 2px rgba(36, 31, 25, 0.45);
+  }
+
+  .brass-screw {
+    background: radial-gradient(circle at 34% 30%, #f4e0ae 0%, #c9a15a 45%, #7d5f2c 100%);
+    box-shadow: inset 0 0 0 1px rgba(45, 30, 8, 0.5);
+  }
+
+  .brass-rod {
+    background: linear-gradient(to right, #7d5f2c 0%, #e2c489 38%, #f6e6bb 52%, #b8904a 74%, #71532a 100%);
+  }
+
+  /* ---------- 标签 / 纸片 ---------- */
+  .label-slot {
+    background-color: #efe6d1;
+    background-image: linear-gradient(to bottom, #f6efdf 0%, #e6dcc3 100%);
+    box-shadow:
+      inset 0 1px 2px rgba(36, 31, 25, 0.35),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  .call-slip {
+    background-color: #f6efdf;
+    background-image: linear-gradient(to bottom, #f9f3e5 0%, #f0e8d5 100%);
+    box-shadow: inset 0 0 0 1px rgba(36, 31, 25, 0.12);
+  }
+
+  .rod-well {
+    background: linear-gradient(to bottom, #d5c9ac 0%, #efe8d8 40%, #f7f2e6 100%);
+    box-shadow: inset 0 3px 5px rgba(36, 31, 25, 0.25);
+  }
+
+  /* 抽屉内壁 */
+  .drawer-well {
+    background: linear-gradient(to bottom, #cabb9d 0%, #e3dac3 22%, #eee7d7 100%);
+  }
+
+  /* 卡背的卡片堆叠：下层卡纸的暗边 */
+  .stack-under {
+    background-color: #e6ddc9;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 1px rgba(36, 31, 25, 0.12);
+  }
+
+  .rule-line {
+    border-color: #c8bda6;
+  }
+
+  .tint-violet { background-color: #efe9f3; }
+  .tint-amber { background-color: #f6eeda; }
+  .tint-moss { background-color: #e7eee1; }
+  .edge-violet { border-color: #c9b8d6; }
+  .edge-amber { border-color: #ddc79a; }
+  .edge-moss { border-color: #b9cdb0; }
+  .hue-violet { color: #5f4a72; }
+  .hue-amber { color: #8a5a2b; }
+  .hue-moss { color: #4f6b45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

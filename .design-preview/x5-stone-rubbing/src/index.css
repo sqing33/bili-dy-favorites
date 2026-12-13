@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #ece7dc;
+  }
+
+  body {
+    background-color: #ece7dc;
+    color: #1d1d1b;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background-image:
+      radial-gradient(circle at 18% 22%, rgba(138, 133, 122, 0.10) 0 0.6px, transparent 1.4px),
+      radial-gradient(circle at 72% 63%, rgba(138, 133, 122, 0.10) 0 0.7px, transparent 1.5px),
+      repeating-linear-gradient(94deg, rgba(138, 133, 122, 0.05) 0 1px, transparent 1px 9px);
+    background-size: 61px 57px, 113px 97px, 9px 100%;
+  }
+
+  ::selection {
+    background-color: #a83228;
+    color: #ece7dc;
+  }
+
+  :focus-visible {
+    outline: 2px solid #a83228;
+    outline-offset: 2px;
+  }
+
+  mark {
+    background: transparent;
+    color: inherit;
+  }
+}
+
+@layer components {
+  /* 拓片墨底：深黑 + 斑驳白点，像从碑面揭下来的湿拓 */
+  .rub {
+    background-color: #1d1d1b;
+    background-image:
+      radial-gradient(ellipse 62% 44% at 18% 10%, rgba(236, 231, 220, 0.05), transparent 62%),
+      radial-gradient(ellipse 48% 58% at 84% 82%, rgba(236, 231, 220, 0.05), transparent 65%),
+      radial-gradient(circle at 14% 28%, rgba(236, 231, 220, 0.20) 0 0.9px, transparent 2px),
+      radial-gradient(circle at 46% 66%, rgba(236, 231, 220, 0.15) 0 0.7px, transparent 1.7px),
+      radial-gradient(circle at 78% 34%, rgba(236, 231, 220, 0.20) 0 1px, transparent 2px),
+      radial-gradient(circle at 62% 88%, rgba(236, 231, 220, 0.15) 0 0.6px, transparent 1.6px),
+      radial-gradient(circle at 88% 58%, rgba(236, 231, 220, 0.15) 0 0.8px, transparent 1.8px);
+    background-size: auto, auto, 57px 49px, 83px 71px, 109px 97px, 67px 89px, 131px 79px;
+    box-shadow: inset 0 0 0 1px rgba(236, 231, 220, 0.15);
+  }
+
+  /* 宣纸：米白 + 纤维 + 石粉 */
+  .slip {
+    background-color: #ece7dc;
+    background-image:
+      linear-gradient(101deg, rgba(138, 133, 122, 0.05) 0 1px, transparent 1px),
+      repeating-linear-gradient(88deg, rgba(138, 133, 122, 0.05) 0 1px, transparent 1px 11px),
+      radial-gradient(circle at 24% 38%, rgba(138, 133, 122, 0.10) 0 0.6px, transparent 1.4px),
+      radial-gradient(circle at 71% 74%, rgba(138, 133, 122, 0.10) 0 0.7px, transparent 1.5px);
+    background-size: 37px 100%, 13px 100%, 79px 67px, 109px 91px;
+    box-shadow: inset 0 0 0 1px rgba(21, 21, 21, 0.15);
+  }
+
+  /* 碑石断面：hero 的不规则毛边 */
+  .edge-slab {
+    clip-path: polygon(
+      0 1.6%, 1.4% 0.3%, 8% 1.1%, 21% 0.2%, 39% 1.2%, 55% 0.2%, 71% 1.0%, 86% 0.3%, 97.5% 1.2%, 100% 2.4%,
+      99.5% 19%, 100% 38%, 99.4% 57%, 100% 76%, 99.3% 97.6%, 97% 100%, 83% 99.2%, 66% 99.8%, 49% 99.1%, 31% 99.8%, 14% 99.1%, 2.4% 100%, 0 97.4%,
+      0.6% 78%, 0 59%, 0.5% 40%, 0 21%
+    );
+  }
+
+  /* 拓片板：问答里的 AI 回答，边口略有磕碰 */
+  .edge-board {
+    clip-path: polygon(
+      0 1.4%, 1% 0.2%, 22% 0.9%, 44% 0.1%, 67% 0.8%, 88% 0.2%, 99.2% 1.2%, 100% 3%,
+      99.6% 34%, 100% 66%, 99.4% 97.6%, 98% 100%, 70% 99.4%, 38% 99.9%, 4% 99.2%, 0 97.4%,
+      0.5% 66%, 0 35%
+    );
+  }
+
+  /* 拓片局部：检索结果的小碎片 */
+  .edge-frag {
+    clip-path: polygon(
+      0 5px, 5px 1px, 24px 5px, 62px 1px, 118px 5px, 50% 1px, 66% 5px, 81% 2px, 93% 5px, 100% 1px,
+      100% 24%, calc(100% - 3px) 47%, 100% 71%, 99% 100%,
+      95% calc(100% - 2px), 84% calc(100% - 5px), 61% calc(100% - 1px), 37% calc(100% - 5px), 14% calc(100% - 1px), 3px calc(100% - 4px),
+      1px 72%, 0 45%, 2px 22%
+    );
+  }
+
+  /* 宣纸签：问答里用户问题的毛边 */
+  .edge-slip {
+    clip-path: polygon(
+      0 4px, 7px 1px, 26px 4px, 58% 1px, 78% 4px, 92% 1.5px, 100% 3px,
+      100% 50%, 99.4% 97%, 94% calc(100% - 2px), 70% calc(100% - 4px), 41% calc(100% - 1px), 12% calc(100% - 3px), 2px calc(100% - 1px),
+      0 70%, 1px 32%
+    );
+  }
+
+  /* 朱砂印章：边缘崩一点，才是盖上去的 */
+  .seal-chip {
+    clip-path: polygon(4% 0, 97% 1%, 100% 7%, 99% 94%, 94% 100%, 5% 98%, 0 93%, 1% 6%);
+  }
+
+  /* 检索高亮：只留一道朱砂框，不改字色 */
+  .mark-seal {
+    background: transparent;
+    color: inherit;
+    box-shadow: inset 0 0 0 1px #a83228;
+  }
+
+  /* 刻痕数字：内凹的凿口 */
+  .carve {
+    background-color: #e2dccd;
+    box-shadow:
+      inset 0 1px 2px rgba(21, 21, 21, 0.25),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 0 0 1px rgba(21, 21, 21, 0.15);
+  }
+
+  /* 凿刻进度：凹槽与凿痕 */
+  .notch {
+    background-image: repeating-linear-gradient(90deg, rgba(21, 21, 21, 0.10) 0 1px, transparent 1px 7px);
+  }
+
+  .notch-fill {
+    background-image: repeating-linear-gradient(90deg, rgba(236, 231, 220, 0.30) 0 1px, transparent 1px 7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

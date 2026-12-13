@@ -1,0 +1,269 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   W1 · 液态金属 Liquid Chrome
+   ------------------------------------------------------------
+   底色：近黑石墨 #0a0a0c → #16161a
+   材质：铬银渐变 #f5f5fa → #9a9aa6 → #e8e8ee
+   虹彩：紫 / 青 / 粉，只在倒角与高光处出现，低饱和、不发光
+   signature：
+     ① 铬珠 .lq-bead —— 出现在 logo、当前导航、每个小节标题
+     ② 金属倒角 .lq-card —— 1px 渐变描边 + hover 时缓慢滑过的光带
+     ③ hero 里的 goo 液态铬球 —— SVG 滤镜融合，缓慢聚散
+   ============================================================ */
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+
+  body {
+    background-color: #0a0a0c;
+    color: #e8e8ee;
+    background-image:
+      radial-gradient(900px 520px at 76% -10%, rgba(232, 232, 238, .055), transparent 68%),
+      radial-gradient(720px 460px at -10% 105%, rgba(185, 168, 232, .05), transparent 70%),
+      radial-gradient(640px 420px at 110% 82%, rgba(168, 216, 232, .035), transparent 72%);
+    background-attachment: fixed;
+  }
+
+  ::selection { background: rgba(232, 232, 238, .22); color: #ffffff; }
+
+  mark {
+    background: linear-gradient(180deg, rgba(247, 247, 251, .20), rgba(247, 247, 251, .10));
+    color: #ffffff;
+    border-radius: 3px;
+    padding: 0 3px;
+    box-shadow: inset 0 -1px 0 rgba(247, 247, 251, .38);
+  }
+}
+
+@layer components {
+  /* 铬字：金属渐变裁进文字 */
+  .chrome-text {
+    background-image: linear-gradient(104deg, #f7f7fb 0%, #d6d6df 24%, #8f8f9c 44%, #e8e8ee 58%, #a9a9b6 77%, #f2f2f7 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding-bottom: 2px;
+  }
+
+  /* 金属倒角：1px 渐变边框 + 深色面板 + 柔和内阴影 */
+  .lq-card {
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background:
+      linear-gradient(160deg, rgba(33, 33, 41, .96) 0%, rgba(21, 21, 27, .97) 42%, rgba(13, 13, 17, .99) 100%) padding-box,
+      linear-gradient(152deg,
+        rgba(247, 247, 251, .56) 0%,
+        rgba(154, 154, 166, .14) 26%,
+        rgba(247, 247, 251, .06) 52%,
+        rgba(185, 168, 232, .30) 82%,
+        rgba(168, 216, 232, .26) 100%) border-box;
+    box-shadow:
+      inset 0 0 0 1px rgba(247, 247, 251, .025),
+      inset 0 1px 0 rgba(247, 247, 251, .08),
+      inset 0 -24px 48px -36px rgba(0, 0, 0, .9),
+      0 20px 40px -30px rgba(0, 0, 0, .85);
+    isolation: isolate;
+    transition: transform .35s cubic-bezier(.2, .7, .25, 1), box-shadow .35s ease;
+  }
+
+  /* hover：一道低亮度光带缓慢滑过面板（background-position 移动，不出边界） */
+  .lq-card::before {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background-image: linear-gradient(112deg,
+      transparent 30%,
+      rgba(247, 247, 251, .05) 42%,
+      rgba(232, 232, 238, .13) 50%,
+      rgba(185, 168, 232, .10) 56%,
+      transparent 68%);
+    background-size: 260% 100%;
+    background-position: 150% 0;
+    background-repeat: no-repeat;
+    transition: background-position 1.35s cubic-bezier(.25, .6, .25, 1);
+  }
+  .lq-card:hover::before { background-position: -40% 0; }
+
+  .lq-hover { transition: transform .35s cubic-bezier(.2, .7, .25, 1), box-shadow .35s ease; }
+  .lq-hover:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgba(247, 247, 251, .08),
+      inset 0 -24px 48px -36px rgba(0, 0, 0, .9),
+      0 28px 50px -32px rgba(0, 0, 0, .95),
+      0 0 0 1px rgba(247, 247, 251, .05);
+  }
+  .lq-hover:active { transform: translateY(0) scale(.997); }
+
+  /* 内嵌式金属描边（导航选中、徽章、输入框外圈） */
+  .lq-rim {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(180deg, rgba(26, 26, 33, .92), rgba(15, 15, 20, .96)) padding-box,
+      linear-gradient(150deg,
+        rgba(247, 247, 251, .32) 0%,
+        rgba(154, 154, 166, .10) 42%,
+        rgba(185, 168, 232, .22) 78%,
+        rgba(168, 216, 232, .20) 100%) border-box;
+    box-shadow: inset 0 1px 0 rgba(247, 247, 251, .09), 0 1px 2px rgba(0, 0, 0, .4);
+  }
+
+  /* 铬珠：全站 signature，出现在 logo / 当前导航 / 小节标题 / 步骤节点 */
+  .lq-bead {
+    border-radius: 9999px;
+    background: radial-gradient(circle at 32% 26%,
+      #ffffff 0%,
+      #f2f2f8 13%,
+      #cfcfda 32%,
+      #8a8a96 55%,
+      #43434d 76%,
+      #1b1b22 90%,
+      #3a3a45 100%);
+    box-shadow: inset 0 0 0 1px rgba(247, 247, 251, .28), 0 1px 2px rgba(0, 0, 0, .65);
+    flex: none;
+  }
+
+  /* 液态铬主按钮：银面 + 暗字，hover 时光泽横向推移 */
+  .lq-btn-chrome {
+    color: #0b0b0e;
+    border: 1px solid rgba(247, 247, 251, .55);
+    background-image: linear-gradient(102deg, #f7f7fb 0%, #d9d9e2 30%, #f2f2f8 46%, #b9b9c6 74%, #e8e8ee 100%);
+    background-size: 220% 100%;
+    background-position: 0% 50%;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .9),
+      inset 0 -1px 0 rgba(0, 0, 0, .35),
+      0 2px 5px rgba(0, 0, 0, .5),
+      0 14px 28px -20px rgba(232, 232, 238, .5);
+    transition: background-position .55s cubic-bezier(.25, .7, .25, 1), transform .16s ease, box-shadow .2s ease;
+  }
+  .lq-btn-chrome:hover {
+    background-position: 94% 50%;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .95),
+      inset 0 -1px 0 rgba(0, 0, 0, .35),
+      0 3px 7px rgba(0, 0, 0, .5),
+      0 16px 30px -18px rgba(232, 232, 238, .6);
+  }
+  .lq-btn-chrome:active { transform: translateY(1px) scale(.996); }
+
+  /* 暗面金属按钮 */
+  .lq-btn-ghost {
+    color: #c6c6d2;
+    border: 1px solid rgba(154, 154, 166, .22);
+    background: linear-gradient(180deg, rgba(26, 26, 33, .9), rgba(14, 14, 19, .95));
+    box-shadow: inset 0 1px 0 rgba(247, 247, 251, .05);
+    transition: border-color .22s ease, color .22s ease, background .22s ease, transform .16s ease;
+  }
+  .lq-btn-ghost:hover {
+    color: #ffffff;
+    border-color: rgba(247, 247, 251, .38);
+    background: linear-gradient(180deg, rgba(32, 32, 40, .95), rgba(17, 17, 23, .98));
+  }
+  .lq-btn-ghost:active { transform: translateY(1px); }
+
+  /* 输入框：内凹镜面 */
+  .lq-field {
+    border: 1px solid rgba(154, 154, 166, .20);
+    border-radius: 10px;
+    background: linear-gradient(180deg, #0b0b0f, #121217) padding-box;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8), inset 0 0 0 1px rgba(247, 247, 251, .02);
+    color: #ececf2;
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  .lq-field::placeholder { color: #63636d; }
+  .lq-field:focus {
+    outline: none;
+    border-color: rgba(216, 216, 226, .45);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8), 0 0 0 3px rgba(232, 232, 238, .06);
+  }
+
+  /* 侧栏：拉丝金属 */
+  .lq-metal {
+    background-color: #0c0c10;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(247, 247, 251, .022) 0 1px, transparent 1px 4px),
+      radial-gradient(240px 420px at 8% 0%, rgba(232, 232, 238, .055), transparent 72%),
+      linear-gradient(180deg, rgba(26, 26, 33, .55), rgba(10, 10, 13, .92));
+  }
+
+  /* hero 压暗罩：左侧压住文字区，右侧放行铬液球 */
+  .lq-hero-veil {
+    background: linear-gradient(90deg,
+      #111116 0%,
+      rgba(17, 17, 22, .92) 34%,
+      rgba(17, 17, 22, .60) 50%,
+      rgba(17, 17, 22, .18) 64%,
+      transparent 78%);
+  }
+
+  /* 最近入库的铬液面 */
+  .lq-pool {
+    background:
+      radial-gradient(120% 90% at 50% 112%, rgba(232, 232, 238, .12), transparent 48%),
+      radial-gradient(80% 60% at 22% 8%, rgba(185, 168, 232, .10), transparent 60%),
+      radial-gradient(70% 60% at 84% 18%, rgba(168, 216, 232, .08), transparent 60%),
+      linear-gradient(180deg, #0b0b0f, #101015);
+  }
+  .lq-orb {
+    border-radius: 9999px;
+    background: radial-gradient(ellipse at 38% 30%,
+      #ffffff 0%,
+      #f2f2f8 8%,
+      #cfcfda 22%,
+      #8a8a96 42%,
+      #4a4a55 62%,
+      #202028 78%,
+      #6a6a76 94%,
+      #b9b9c6 100%);
+    box-shadow: 0 24px 40px -28px rgba(232, 232, 238, .4), inset 0 0 30px rgba(0, 0, 0, .35);
+    filter: blur(.2px);
+  }
+
+  /* 进度条：流动的铬 */
+  .lq-bar {
+    overflow: hidden;
+    border-radius: 9999px;
+    background: #1b1b21;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8);
+  }
+  .lq-bar > i {
+    display: block;
+    height: 100%;
+    border-radius: 9999px;
+    background-image: linear-gradient(90deg, #5b5b66, #e8e8ee 45%, #9a9aa6 70%, #d6d6df);
+    background-size: 200% 100%;
+    animation: bar-flow 3.2s linear infinite;
+  }
+  .lq-bar-fail > i {
+    background-image: linear-gradient(90deg, #7a4b57, #dfa0b0 55%, #9a5b69);
+    animation: none;
+  }
+  .lq-bar-run > i {
+    background-image: linear-gradient(90deg, #6f664c, #d9c189 50%, #8a7f60, #e8e8ee);
+  }
+
+  /* goo 球：CSS transform 围绕自身中心 */
+  .lq-blob {
+    transform-box: fill-box;
+    transform-origin: center;
+    will-change: transform;
+  }
+}
+
+/* 进度条光泽：raw CSS 引用，需在这里定义（Tailwind 只会输出被 utility 使用的 keyframes） */
+@keyframes bar-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lq-blob, .lq-orb, .lq-bar > i { animation: none !important; }
+  .lq-card, .lq-hover { transition: none !important; }
+}

@@ -1,0 +1,209 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   N2 · Bento × 孔版印刷 Riso
+   纸 #f0e9dc / 卡 #f6f1e7 · 墨黑 #1a1a1a
+   油墨一 荧光粉 #ff4f8b · 油墨二 riso 蓝 #0f5fd6
+   叠印处一律交给 mix-blend-mode: multiply 自己算，不手调色
+   ============================================================ */
+
+:root{
+  --paper:#f0e9dc;
+  --card:#f6f1e7;
+  --ink:#1a1a1a;
+  --pink:#ff4f8b;
+  --blue:#0f5fd6;
+}
+
+html { -webkit-font-smoothing:antialiased; }
+
+/* 新闻纸底：三层极淡条纹模拟纸纤维 + 轻微网点，透明度全部 ≤.035 */
+body{
+  background-color:var(--paper);
+  background-image:
+    repeating-linear-gradient(0deg,  rgba(26,26,26,.030) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(26,26,26,.022) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(41deg, rgba(26,26,26,.018) 0 1px, transparent 1px 9px);
+  background-attachment:fixed;
+  color:var(--ink);
+}
+
+/* ---------- 卡片：零圆角 / 2px，1px 墨线，无投影 ---------- */
+.riso-card{
+  position:relative;
+  background:var(--card);
+  border:1px solid rgba(26,26,26,.8);
+  border-radius:2px;
+  box-shadow:0 1px 0 rgba(26,26,26,.05);
+}
+
+/* 纸纹：两层极淡 repeating-linear-gradient，multiply，不脏正文 */
+.paper-grain::after{
+  content:'';
+  position:absolute; inset:0;
+  pointer-events:none;
+  border-radius:inherit;
+  background-image:
+    repeating-linear-gradient(47deg,  rgba(26,26,26,.032) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-43deg, rgba(26,26,26,.026) 0 1px, transparent 1px 9px);
+  mix-blend-mode:multiply;
+}
+
+/* ---------- signature 1：双色套印错位 ---------- */
+/* 标题：底层墨蓝 + 上层荧光粉，两层都 multiply，上层偏移 3px/2px */
+.riso-title{ position:relative; isolation:isolate; font-weight:900; letter-spacing:-.035em; }
+.riso-title > .rt-ghost,
+.riso-title > .rt-ink{ display:block; }
+.riso-title > .rt-ghost{
+  position:absolute; inset:0;
+  color:var(--blue);
+  mix-blend-mode:multiply;
+  transform:translate(-1.5px,-1px);
+  pointer-events:none;
+}
+.riso-title > .rt-ink{
+  position:relative;
+  color:var(--pink);
+  mix-blend-mode:multiply;
+  transform:translate(1.5px,1px);
+}
+
+/* 油墨层：任何色块都是「一层墨」，彼此 multiply 叠印 */
+.ink-layer{
+  position:absolute; inset:0;
+  pointer-events:none;
+  mix-blend-mode:multiply;
+}
+.ink-pink{ background:rgba(255,79,139,.72); }
+.ink-blue{ background:rgba(15,95,214,.60); }
+.ink-pink-solid{ background:var(--pink); }
+.ink-blue-solid{ background:var(--blue); }
+.ink-black{ background:rgba(26,26,26,.82); }
+
+/* 边缘轻微不规则：套印块四角 1–2px 抖动，像手工撕的纸边 */
+.ink-rough{
+  clip-path:polygon(
+    0 1px, 34% 0, 68% 2px, 100% 0,
+    99% 38%, 100% 74%, 98% 100%,
+    61% 99%, 26% 100%, 0 98%, 1% 52%
+  );
+}
+
+/* ---------- signature 2：印刷网点 halftone ---------- */
+.halftone{
+  background-image:radial-gradient(circle, var(--ht,var(--blue)) 1px, transparent 1.2px);
+  background-size:4px 4px;
+}
+.halftone-coarse{
+  background-image:radial-gradient(circle, var(--ht,var(--blue)) 1.7px, transparent 1.9px);
+  background-size:7px 7px;
+}
+/* 网点从密到疏：粗网点在后、细网点在前，mask 做密度衰减 */
+.halftone-ramp{
+  background-image:
+    radial-gradient(circle, var(--ht,var(--blue)) 1.7px, transparent 1.9px),
+    radial-gradient(circle, var(--ht,var(--blue)) 1px,   transparent 1.2px);
+  background-size:8px 8px, 4px 4px;
+  background-position:2px 2px, 0 0;
+}
+.halftone-fade-b{
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.88) 24%,rgba(0,0,0,.42) 58%,rgba(0,0,0,0) 100%);
+          mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.88) 24%,rgba(0,0,0,.42) 58%,rgba(0,0,0,0) 100%);
+}
+.halftone-fade-t{
+  -webkit-mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.88) 24%,rgba(0,0,0,.42) 58%,rgba(0,0,0,0) 100%);
+          mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.88) 24%,rgba(0,0,0,.42) 58%,rgba(0,0,0,0) 100%);
+}
+.halftone-fade-l{
+  -webkit-mask-image:linear-gradient(to left,#000 0%,rgba(0,0,0,.85) 26%,rgba(0,0,0,.40) 60%,rgba(0,0,0,0) 100%);
+          mask-image:linear-gradient(to left,#000 0%,rgba(0,0,0,.85) 26%,rgba(0,0,0,.40) 60%,rgba(0,0,0,0) 100%);
+}
+.halftone-fade-r{
+  -webkit-mask-image:linear-gradient(to right,#000 0%,rgba(0,0,0,.85) 26%,rgba(0,0,0,.40) 60%,rgba(0,0,0,0) 100%);
+          mask-image:linear-gradient(to right,#000 0%,rgba(0,0,0,.85) 26%,rgba(0,0,0,.40) 60%,rgba(0,0,0,0) 100%);
+}
+
+/* ---------- signature 3：油墨不匀 ---------- */
+/* 三层错向 repeating-linear-gradient，透明度全部 ≤.06，multiply */
+.ink-noise::after{
+  content:'';
+  position:absolute; inset:0;
+  pointer-events:none;
+  border-radius:inherit;
+  background-image:
+    repeating-linear-gradient(53deg,  rgba(26,26,26,.055) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-37deg, rgba(26,26,26,.045) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(9deg,   rgba(26,26,26,.035) 0 1px, transparent 1px 13px);
+  mix-blend-mode:multiply;
+}
+.ink-noise{ position:relative; }
+
+/* ---------- signature 4：印刷标记 ---------- */
+/* 裁切角线：两条 1px 线交叉 */
+.crop{ position:absolute; width:15px; height:15px; pointer-events:none; }
+.crop::before,.crop::after{ content:''; position:absolute; background:rgba(26,26,26,.7); }
+.crop::before{ top:7px; left:0; width:15px; height:1px; }
+.crop::after{ left:7px; top:0; width:1px; height:15px; }
+
+/* ---------- 交互：hover / active ---------- */
+/* 卡片 hover：粉版整体错位 2px 露出来 —— 套不准的那一下 */
+.card-shift{
+  transition:box-shadow 130ms linear, transform 130ms linear, border-color 130ms linear;
+}
+.card-shift:hover{
+  border-color:rgba(26,26,26,1);
+  box-shadow:2px 2px 0 rgba(255,79,139,.55);
+  transform:translate(-1px,-1px);
+}
+.card-shift:active{ transform:translate(0,0); box-shadow:0 0 0 rgba(255,79,139,0); }
+
+/* 主按钮：蓝版 + 粉版错位硬边 */
+.btn-plate{
+  box-shadow:2px 2px 0 rgba(255,79,139,.85);
+  transition:box-shadow 120ms linear, transform 120ms linear, background-color 120ms linear;
+}
+.btn-plate:hover{ box-shadow:3px 3px 0 rgba(255,79,139,.95); transform:translate(-1px,-1px); }
+.btn-plate:active{ box-shadow:1px 1px 0 rgba(255,79,139,.9); transform:translate(1px,1px); }
+
+/* 次按钮：hover 浮起一层粉墨 */
+.btn-ghost{ transition:background-color 120ms linear, transform 120ms linear, border-color 120ms linear; }
+.btn-ghost:hover{ background:rgba(255,79,139,.16); border-color:rgba(26,26,26,1); }
+.btn-ghost:active{ transform:translateY(1px); background:rgba(255,79,139,.26); }
+
+/* 输入框：聚焦时粉版错位 2px */
+.field{
+  transition:box-shadow 120ms linear, border-color 120ms linear, background-color 120ms linear;
+}
+.field:focus{
+  outline:none;
+  border-color:rgba(15,95,214,.9);
+  box-shadow:2px 2px 0 rgba(255,79,139,.6);
+}
+
+/* 导航当前项：粉墨底 + 蓝版错位竖条 */
+.nav-on{ background:rgba(255,79,139,.20); box-shadow:inset 3px 0 0 var(--blue); }
+.nav-off{ transition:background-color 120ms linear, color 120ms linear; }
+.nav-off:hover{ background:rgba(26,26,26,.06); }
+
+/* 引用行 hover：粉版错位 */
+.cite-row{ transition:box-shadow 120ms linear, transform 120ms linear, border-color 120ms linear; }
+.cite-row:hover{ border-color:rgba(26,26,26,1); box-shadow:2px 2px 0 rgba(255,79,139,.5); transform:translate(-1px,-1px); }
+
+/* ---------- 荧光笔高亮 ---------- */
+mark{
+  background:rgba(255,79,139,.45);
+  color:var(--ink);
+  font-weight:700;
+  padding:0 3px;
+  border-radius:1px;
+  mix-blend-mode:multiply;
+}
+
+::selection{ background:rgba(255,79,139,.55); color:var(--ink); }
+
+::-webkit-scrollbar{ width:12px; height:12px; }
+::-webkit-scrollbar-track{ background:var(--paper); }
+::-webkit-scrollbar-thumb{ background:rgba(26,26,26,.55); border:3px solid var(--paper); }
+::-webkit-scrollbar-thumb:hover{ background:var(--ink); }

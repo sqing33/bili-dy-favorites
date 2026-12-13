@@ -1,0 +1,231 @@
+@tailwind base;
+@tailwind components;
+
+/* ============================================================
+   R6 · POP ART — 材质层
+   故意写在 @tailwind utilities 之前：同特异度时工具类可以覆盖它。
+   这里只碰 background / border / shadow / 伪元素，不碰 position /
+   display / padding，避免压掉 className 里的布局工具类。
+   ============================================================ */
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: #fffdf6;
+  color: #141414;
+}
+
+::selection {
+  background: #ffd23f;
+  color: #141414;
+}
+
+/* ---- 1. 黑墨框 + 硬偏移投影：全站每张卡的基础材质 ---- */
+.pop-card {
+  background-color: #fffdf6;
+  border: 3px solid #141414;
+  box-shadow: 6px 6px 0 #141414;
+}
+
+.pop-plate {
+  box-shadow: 4px 4px 0 #141414;
+}
+
+.pop-lift {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.pop-lift:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 9px 9px 0 #141414;
+}
+.pop-lift:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #141414;
+}
+
+/* ---- 2. 网点：只用于装饰带 / 卡片抬头 / 标题底，正文区绝不铺 ---- */
+.dots-w {
+  background-image: radial-gradient(rgba(255, 253, 246, 0.55) 1.15px, transparent 1.25px);
+  background-size: 7px 7px;
+  background-repeat: repeat;
+}
+.dots-k {
+  background-image: radial-gradient(rgba(20, 20, 20, 0.28) 1.15px, transparent 1.25px);
+  background-size: 8px 8px;
+  background-repeat: repeat;
+}
+.dots-k-tight {
+  background-image: radial-gradient(rgba(20, 20, 20, 0.34) 1.05px, transparent 1.15px);
+  background-size: 5px 5px;
+  background-repeat: repeat;
+}
+.dots-w-wide {
+  background-image: radial-gradient(rgba(255, 253, 246, 0.42) 1.7px, transparent 1.8px);
+  background-size: 12px 12px;
+  background-repeat: repeat;
+}
+.dots-k-wide {
+  background-image: radial-gradient(rgba(20, 20, 20, 0.2) 1.5px, transparent 1.6px);
+  background-size: 13px 13px;
+  background-repeat: repeat;
+}
+
+/* ---- 3. 星爆 / 爆炸形：clip-path 生成，不用位图 ---- */
+.burst {
+  clip-path: polygon(50.00% 5.00%, 57.51% 21.99%, 75.00% 6.70%, 70.51% 29.49%, 88.97% 27.50%, 78.01% 42.49%, 100.00% 50.00%, 78.01% 57.51%, 88.97% 72.50%, 70.51% 70.51%, 75.00% 93.30%, 57.51% 78.01%, 50.00% 95.00%, 42.49% 78.01%, 25.00% 93.30%, 29.49% 70.51%, 11.03% 72.50%, 21.99% 57.51%, 0.00% 50.00%, 21.99% 42.49%, 11.03% 27.50%, 29.49% 29.49%, 25.00% 6.70%, 42.49% 21.99%);
+}
+
+.pop-sun-ray {
+  background-image: repeating-conic-gradient(from 0deg, rgba(20, 20, 20, 0.14) 0deg 7deg, transparent 7deg 14deg);
+}
+
+.pop-stripe {
+  background-image: repeating-linear-gradient(45deg, #141414 0 5px, transparent 5px 12px);
+}
+
+.pop-stripe-sun {
+  background-image: repeating-linear-gradient(45deg, rgba(255, 210, 63, 0.9) 0 6px, transparent 6px 13px);
+}
+
+/* ---- 4. 粗黑描边按钮 ---- */
+.pop-btn {
+  border: 3px solid #141414;
+  background-color: #fffdf6;
+  box-shadow: 4px 4px 0 #141414;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+.pop-btn:hover {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 6px 6px 0 #141414;
+  background-color: #ffd23f;
+}
+.pop-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #141414;
+}
+.pop-btn-red {
+  background-color: #e63946;
+  color: #fffdf6;
+}
+.pop-btn-red:hover {
+  background-color: #c02233;
+  color: #fffdf6;
+}
+.pop-btn-ink {
+  background-color: #141414;
+  color: #fffdf6;
+}
+.pop-btn-ink:hover {
+  background-color: #2e2a24;
+  color: #ffd23f;
+}
+
+/* ---- 5. 侧栏导航条 ---- */
+.pop-nav {
+  border: 3px solid #141414;
+  background-color: #fffdf6;
+  color: #141414;
+  box-shadow: 3px 3px 0 #141414;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+.pop-nav:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 #141414;
+  background-color: #ffd23f;
+}
+.pop-nav:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 #141414;
+}
+.pop-nav-on,
+.pop-nav-on:hover {
+  background-color: #e63946;
+  color: #fffdf6;
+  box-shadow: 5px 5px 0 #141414;
+  transform: translate(-1px, -1px);
+}
+
+/* ---- 6. 输入框 ---- */
+.pop-input {
+  border: 3px solid #141414;
+  background-color: #fffdf6;
+  transition: box-shadow 0.12s ease, background-color 0.12s ease;
+}
+.pop-input:hover {
+  background-color: #fffef9;
+}
+.pop-input:focus {
+  outline: none;
+  background-color: #ffffff;
+  box-shadow: 4px 4px 0 #e63946;
+}
+.pop-input::placeholder {
+  color: #8d8579;
+}
+
+/* ---- 7. 进度条：条纹填充 ---- */
+.pop-bar {
+  height: 14px;
+  border: 3px solid #141414;
+  background-color: #fffdf6;
+  box-shadow: 2px 2px 0 #141414;
+  overflow: hidden;
+}
+.pop-bar > span {
+  display: block;
+  height: 100%;
+  background-color: #e63946;
+  background-image: repeating-linear-gradient(45deg, rgba(255, 253, 246, 0.38) 0 5px, transparent 5px 11px);
+  transition: width 0.4s ease;
+}
+.pop-bar > span.is-ink {
+  background-color: #141414;
+}
+
+/* ---- 8. 硬墨字阴影（只用于彩色/白字大写标题） ---- */
+.ts-ink-2 {
+  text-shadow: 2px 2px 0 #141414;
+}
+.ts-ink-3 {
+  text-shadow: 3px 3px 0 #141414;
+}
+
+/* ---- 9. 对话气泡：只用 border-radius 组合出尖角 ---- */
+.bubble-l {
+  border-radius: 18px 18px 18px 4px;
+}
+.bubble-r {
+  border-radius: 18px 18px 4px 18px;
+}
+
+/* ---- 10. 滚动条也做粗黑 ---- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #141414 #fbf1da;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: #fbf1da;
+}
+*::-webkit-scrollbar-thumb {
+  background: #141414;
+  border: 2px solid #fbf1da;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-lift,
+  .pop-btn,
+  .pop-nav,
+  .page-in {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@tailwind utilities;

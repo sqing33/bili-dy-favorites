@@ -1,0 +1,178 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   V3 · 霓虹手写招牌（Neon hand-lettering）
+   signature：手绘弯管 SVG 灯管 + 双层辉光（core + halo）
+   规则：辉光只挂在装饰层（框线 / 下划线 / 图标 / 数字），
+        正文一律不上 filter；细灯管全部用 1:1 或 non-scaling-stroke 的 SVG path。
+   ============================================================ */
+
+:root {
+  --night-950: #0b0b12;
+  --night-900: #101018;
+  --night-850: #14141f;
+  --night-800: #171722;
+  --frost: #d8d8e2;
+  --frost-dim: #9a9bb0;
+  --pink: #ff5fa2;
+  --cyan: #4de1ff;
+  --amber: #ffcf5c;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+
+  body {
+    color: var(--frost);
+    background-color: var(--night-900);
+    background-image:
+      radial-gradient(1100px 640px at 88% -12%, rgba(255, 95, 162, .10), transparent 62%),
+      radial-gradient(900px 620px at -12% 46%, rgba(77, 225, 255, .07), transparent 60%),
+      radial-gradient(760px 520px at 64% 118%, rgba(255, 207, 92, .055), transparent 60%),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, .015) 0 1px, transparent 1px 176px);
+    background-attachment: fixed;
+  }
+
+  mark {
+    background: rgba(255, 95, 162, .18);
+    color: #ffe0ec;
+    border-radius: 2px;
+    padding: 0 3px;
+    box-shadow: inset 0 -1px 0 rgba(255, 95, 162, .55);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  ::selection { background: rgba(255, 95, 162, .38); color: #fff; }
+
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #242434;
+    border: 3px solid var(--night-900);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: #34344a; }
+}
+
+@layer components {
+
+  /* ---------------- 哑光深色牌面（边框用 inset 内环，避免圆角白缝） ---------------- */
+  .sign-card {
+    background:
+      linear-gradient(180deg, rgba(29, 29, 43, .92), rgba(20, 20, 31, .97));
+    border-radius: 12px;
+    box-shadow:
+      inset 0 0 0 1px rgba(216, 216, 226, .07),
+      inset 0 1px 0 rgba(255, 255, 255, .05),
+      0 24px 48px -36px #000;
+    transition: box-shadow .28s ease;
+  }
+  .sign-card:hover {
+    box-shadow:
+      inset 0 0 0 1px rgba(216, 216, 226, .14),
+      inset 0 1px 0 rgba(255, 255, 255, .07),
+      0 26px 56px -34px #000;
+  }
+
+  /* ---------------- 输入框：暗槽 + 聚焦时亮一根粉管 ---------------- */
+  .sign-field {
+    background: rgba(11, 11, 18, .66);
+    border-radius: 8px;
+    box-shadow:
+      inset 0 0 0 1px rgba(216, 216, 226, .10),
+      inset 0 1px 0 rgba(255, 255, 255, .03);
+    transition: box-shadow .22s ease, background-color .22s ease;
+  }
+  .sign-field:focus {
+    background: rgba(11, 11, 18, .92);
+    outline: none;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 95, 162, .55),
+      0 0 16px rgba(255, 95, 162, .16);
+  }
+
+  /* ---------------- 标题的有限辉光：只给字，不给正文 ---------------- */
+  .neon-title {
+    text-shadow:
+      0 0 22px rgba(255, 95, 162, .22),
+      0 0 3px rgba(255, 255, 255, .10);
+  }
+  .neon-title-cyan {
+    text-shadow:
+      0 0 22px rgba(77, 225, 255, .20),
+      0 0 3px rgba(255, 255, 255, .08);
+  }
+
+  /* ---------------- 检索命中 ---------------- */
+  .neon-mark {
+    background: rgba(255, 95, 162, .16);
+    color: #ffe0ec;
+    border-radius: 2px;
+    padding: 0 3px;
+    box-shadow: inset 0 -1px 0 rgba(255, 95, 162, .5);
+  }
+
+  /* ---------------- 缩略图牌面：街灯斜洒 + 暗部 ---------------- */
+  .sign-thumb {
+    background:
+      radial-gradient(320px 190px at 62% 36%, rgba(255, 95, 162, .13), transparent 72%),
+      radial-gradient(260px 180px at 18% 78%, rgba(77, 225, 255, .08), transparent 72%),
+      linear-gradient(160deg, #191926 0%, #101019 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(216, 216, 226, .06),
+      inset 0 1px 0 rgba(255, 255, 255, .04);
+  }
+
+  /* ---------------- 名单行 hover ---------------- */
+  .sign-row {
+    transition: background-color .18s ease;
+  }
+  .sign-row:hover {
+    background: rgba(255, 255, 255, .035);
+  }
+
+  /* ---------------- 页面进场 ---------------- */
+  .page-in {
+    animation: neon-page-in .36s cubic-bezier(.2, .7, .3, 1) both;
+  }
+
+  /* ---------------- 偶发接触不良的灯管（只用透明度，不闪文字） ---------------- */
+  .open-flicker {
+    animation: neon-tube-flicker 8s linear infinite;
+  }
+  .lamp-flicker {
+    animation: neon-tube-flicker 11s linear infinite;
+    animation-delay: 2.4s;
+  }
+}
+
+@keyframes neon-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes neon-tube-flicker {
+  0%, 16%, 19%, 21.5%, 54%, 57.5%, 100% { opacity: 1; }
+  17% { opacity: .38; }
+  18% { opacity: .9; }
+  20% { opacity: .62; }
+  55% { opacity: .45; }
+  56.5% { opacity: .9; }
+  70% { opacity: .82; }
+  71% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open-flicker,
+  .lamp-flicker,
+  .page-in {
+    animation: none;
+  }
+  .sign-card,
+  .sign-field {
+    transition: none;
+  }
+}

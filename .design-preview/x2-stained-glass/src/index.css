@@ -1,0 +1,323 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: #14161c;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #14161c;
+    background-image:
+      radial-gradient(1100px 540px at 78% -6%, rgba(184, 134, 47, 0.06), transparent 62%),
+      radial-gradient(900px 620px at 4% 0%, rgba(31, 63, 122, 0.1), transparent 58%),
+      radial-gradient(1000px 700px at 50% 112%, rgba(74, 47, 107, 0.08), transparent 65%),
+      linear-gradient(180deg, #14161c 0%, #101217 100%);
+    background-attachment: fixed;
+    color: #efe9dc;
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+    font-size: 13px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgba(184, 134, 47, 0.35);
+    color: #fff6e6;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 1px solid rgba(226, 189, 121, 0.7);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #101216;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #2a2f3a;
+    border: 2px solid #101216;
+    border-radius: 6px;
+  }
+}
+
+@layer components {
+  /* 石墙：横竖砌缝 + 顶部一束暖光 */
+  .wall {
+    background-color: #16181f;
+    background-image:
+      linear-gradient(180deg, rgba(255, 244, 226, 0.045), rgba(255, 244, 226, 0) 24%),
+      repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.32) 0, rgba(0, 0, 0, 0.32) 1px, transparent 1px, transparent 84px),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 68px),
+      radial-gradient(420px 300px at 50% 0%, rgba(184, 134, 47, 0.08), transparent 72%),
+      linear-gradient(180deg, #1b1d25 0%, #14161c 62%, #111318 100%);
+  }
+
+  /* 石灰岩卡体：不用 border，内环用 inset 阴影画 */
+  .stone-card {
+    border-radius: 9px;
+    background-image:
+      linear-gradient(180deg, rgba(255, 244, 224, 0.045), rgba(255, 244, 224, 0) 22%),
+      linear-gradient(165deg, #1c2029 0%, #171a21 46%, #14161c 100%);
+    box-shadow:
+      inset 0 0 0 1px #2b303b,
+      inset 0 1px 0 rgba(255, 244, 224, 0.055),
+      0 22px 44px -32px rgba(0, 0, 0, 0.9);
+  }
+
+  /* 彩色玻璃带：--segs 由 JS 内联写入（铅条分隔的 4-5 段玻璃） */
+  .glass-band {
+    background-image:
+      linear-gradient(180deg, rgba(255, 247, 230, 0.28), rgba(255, 247, 230, 0.03) 46%, rgba(0, 0, 0, 0.3)),
+      linear-gradient(90deg, rgba(10, 11, 14, 0.26), rgba(10, 11, 14, 0.26)),
+      var(--segs, linear-gradient(90deg, #8e2030, #1f3f7a, #1f5c46, #b8862f, #4a2f6b));
+    background-size: 100% 100%;
+    box-shadow:
+      inset 0 0 0 1px #0a0b0e,
+      inset 0 1px 0 rgba(255, 246, 226, 0.22),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.7);
+  }
+
+  /* 小节标题横带：玻璃更暗，托住文字车削牌 */
+  .glass-rail {
+    background-image:
+      linear-gradient(180deg, rgba(255, 247, 230, 0.1), rgba(0, 0, 0, 0.3)),
+      linear-gradient(90deg, rgba(10, 11, 14, 0.56), rgba(10, 11, 14, 0.62)),
+      var(--segs, linear-gradient(90deg, #8e2030, #1f3f7a, #1f5c46, #b8862f, #4a2f6b));
+    background-size: 100% 100%;
+    box-shadow:
+      inset 0 0 0 1px #0a0b0e,
+      inset 0 1px 0 rgba(255, 246, 226, 0.14),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.75);
+  }
+
+  /* 尖拱窗形：外层铅框 + 内层玻璃 */
+  .arch-frame,
+  .arch-glass {
+    clip-path: polygon(50% 0%, 100% 25%, 100% 100%, 0% 100%, 0% 25%);
+  }
+
+  .arch-frame {
+    background-color: #0a0b0e;
+  }
+
+  .arch-glass {
+    box-shadow:
+      inset 0 0 0 1px rgba(10, 11, 14, 0.75),
+      inset 0 2px 2px rgba(255, 246, 224, 0.3),
+      inset 0 -7px 14px rgba(0, 0, 0, 0.55);
+  }
+
+  .inset-line {
+    box-shadow: inset 0 0 0 1px #262b35;
+  }
+
+  .inset-lead {
+    box-shadow:
+      inset 0 0 0 1px #0a0b0e,
+      inset 0 1px 0 rgba(255, 245, 225, 0.16);
+  }
+
+  .glass-pill {
+    border-radius: 3px;
+    box-shadow:
+      inset 0 0 0 1px rgba(10, 11, 14, 0.9),
+      inset 0 1px 0 rgba(255, 245, 225, 0.18),
+      inset 0 -2px 5px rgba(0, 0, 0, 0.4);
+  }
+
+  .tag-chip {
+    border-radius: 3px;
+    background-color: rgba(255, 244, 224, 0.035);
+    box-shadow: inset 0 0 0 1px #262b35;
+    color: #b3ab9c;
+  }
+
+  .well-field {
+    border-radius: 6px;
+    background-image: linear-gradient(180deg, #0e1015 0%, #14171e 100%);
+    box-shadow:
+      inset 0 0 0 1px #2a2f39,
+      inset 0 2px 8px rgba(0, 0, 0, 0.55);
+    color: #efe9dc;
+    outline: none;
+  }
+
+  .well-field::placeholder {
+    color: #8b8578;
+  }
+
+  .well-field:focus {
+    box-shadow:
+      inset 0 0 0 1px rgba(226, 189, 121, 0.55),
+      inset 0 0 14px rgba(184, 134, 47, 0.12),
+      inset 0 2px 8px rgba(0, 0, 0, 0.55);
+  }
+
+  .btn-amber {
+    border-radius: 6px;
+    background-image:
+      linear-gradient(180deg, rgba(255, 249, 231, 0.42), rgba(255, 249, 231, 0) 46%),
+      linear-gradient(160deg, #d8ad5e 0%, #b8862f 48%, #8a611f 100%);
+    box-shadow:
+      inset 0 0 0 1px #4b3410,
+      inset 0 1px 0 rgba(255, 252, 240, 0.45),
+      inset 0 -2px 6px rgba(59, 38, 8, 0.5),
+      0 2px 10px rgba(0, 0, 0, 0.35);
+    color: #1c1407;
+  }
+
+  .btn-amber:hover {
+    filter: brightness(1.08);
+  }
+
+  .btn-amber:active {
+    filter: brightness(0.95);
+    transform: translateY(1px);
+  }
+
+  .btn-stone {
+    border-radius: 6px;
+    background-image: linear-gradient(180deg, #232730 0%, #1a1d25 100%);
+    box-shadow:
+      inset 0 0 0 1px #313743,
+      inset 0 1px 0 rgba(255, 245, 225, 0.07);
+    color: #d8d1c3;
+  }
+
+  .btn-stone:hover {
+    filter: brightness(1.12);
+    color: #efe9dc;
+  }
+
+  .btn-stone:active {
+    filter: brightness(0.96);
+    transform: translateY(1px);
+  }
+
+  .niche-active {
+    border-radius: 4px;
+    background-image: linear-gradient(90deg, rgba(226, 189, 121, 0.1), rgba(255, 244, 224, 0.03));
+    box-shadow:
+      inset 0 0 0 1px rgba(226, 189, 121, 0.2),
+      inset 2px 0 0 rgba(226, 189, 121, 0.65);
+  }
+
+  .tab-active {
+    border-radius: 4px;
+    background-image: linear-gradient(180deg, rgba(226, 189, 121, 0.1), rgba(226, 189, 121, 0.03));
+    box-shadow: inset 0 0 0 1px rgba(226, 189, 121, 0.25);
+  }
+
+  /* 琥珀玻璃条：用户提问 / 关键建议 */
+  .amber-pane {
+    border-radius: 6px;
+    background-image:
+      linear-gradient(180deg, rgba(255, 250, 232, 0.5), rgba(255, 250, 232, 0) 42%),
+      linear-gradient(135deg, #d8b268 0%, #c19640 48%, #a0752a 100%);
+    box-shadow:
+      inset 0 0 0 1px #5a3f12,
+      inset 0 1px 0 rgba(255, 253, 244, 0.5),
+      inset 0 -8px 18px rgba(94, 60, 10, 0.28);
+    color: #241a08;
+  }
+
+  .pit-pane {
+    border-radius: 6px;
+    background-image: linear-gradient(135deg, rgba(142, 32, 48, 0.24), rgba(78, 15, 26, 0.12));
+    box-shadow:
+      inset 0 0 0 1px rgba(142, 32, 48, 0.45),
+      inset 0 1px 0 rgba(255, 220, 220, 0.06);
+  }
+
+  /* 步骤窗格：一块块竖排的彩窗石板 */
+  .stone-step {
+    border-radius: 5px;
+    background-image: linear-gradient(180deg, #1b1f27 0%, #15181f 100%);
+    box-shadow: inset 0 0 0 1px #262b35;
+  }
+
+  /* 任务进度：被光填满的玻璃窗 */
+  .task-track {
+    border-radius: 3px;
+    background-image: linear-gradient(180deg, #0d0f14 0%, #12151b 100%);
+    box-shadow:
+      inset 0 0 0 1px #0a0b0e,
+      inset 0 0 0 2px #242833,
+      inset 0 2px 6px rgba(0, 0, 0, 0.65);
+  }
+
+  .task-fill {
+    border-radius: 1px;
+    background-image:
+      linear-gradient(180deg, rgba(255, 248, 225, 0.34), rgba(255, 248, 225, 0.04) 55%, rgba(0, 0, 0, 0.18)),
+      var(--fill, linear-gradient(180deg, #6fb298, #1f5c46));
+    box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.35);
+  }
+
+  .glass-mark {
+    border-radius: 2px;
+    background-image: linear-gradient(180deg, rgba(232, 190, 110, 0.42), rgba(184, 134, 47, 0.3));
+    box-shadow:
+      inset 0 0 0 1px rgba(10, 11, 14, 0.7),
+      inset 0 1px 0 rgba(255, 245, 220, 0.25);
+    color: #f6e3b8;
+  }
+
+  .anim-rise {
+    animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+
+  .anim-breathe {
+    animation: breathe 6.5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

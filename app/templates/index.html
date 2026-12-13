@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{%- import "_ui.html" as ui %}
+{% block title %}总览 · 收藏夹知识库{% endblock %}
+{% block content %}
+
+{%- set first = items[0] if items else None %}
+{%- set rest = items[1:] if items else [] %}
+
+{#- ==================== HERO：直接画在方格纸上的一张纸 ==================== -#}
+{% call ui.sheet(rot=-0.3, tape='y', on_grid=True, cls='hero') %}
+  <div class="hero-row">
+    <div class="hero-main">
+      <div class="hero-kicker">
+        <span class="hand">NOTEBOOK · 收藏夹知识库</span>
+        {{ ui.rule('', '#4a90d9', 1.6) }}
+      </div>
+      <h1 class="hero-title">{{ counts.total }} 段收藏，<span class="mk">一页读完</span></h1>
+      <p class="hero-lead">每条收藏都已转成结构化卡片：要点、可执行步骤、容易踩的坑。需要时再问它，答案会标出来源。</p>
+      <div class="hero-acts">
+        <a class="btn btn-md btn-primary" href="/ask">{{ ui.icon('sparkles', 'ico-13') }}直接提问</a>
+        <a class="btn btn-md" href="/overview">看归纳</a>
+        <a class="btn btn-md" href="/collect">{{ ui.icon('download', 'ico-13') }}去采集</a>
+        <span class="hand">最近同步</span>
+      </div>
+    </div>
+
+    {#- 页边手写批注：圈注数字 + 弯箭头 -#}
+    <div class="hero-note">
+      {% call ui.ring('r') %}<span class="n">{{ counts.total }}</span>{% endcall %}
+      <span class="cap">条收藏</span>
+      {{ ui.arrow('arrow') }}
+      <span class="tail hand">都读完了</span>
+    </div>
+  </div>
+{% endcall %}
+
+{#- ==================== BENTO：左侧大卡 + 右侧窄列 ==================== -#}
+<div class="bento">
+  {% call ui.sheet(rot=-0.4, seed='a', cls='bento-main') %}
+    <div class="feature">
+      <div class="feature-top">
+        <span class="l">{{ ui.tick('y') }}<span>最近入库</span></span>
+        <span class="r hand">01 / {{ '%02d' % (items | length) }}</span>
+      </div>
+      {%- if first %}
+      <a class="feature-link" href="/items/{{ first.item_id }}">
+        {{ ui.thumb(first) }}
+        <div class="feature-title">{{ first.card_title or first.title }}</div>
+        {%- if first.card_summary %}<div class="feature-sum">{{ first.card_summary }}</div>{% endif %}
+        <div class="feature-foot">
+          {%- for t in (first.tags or [])[:4] %}{{ ui.tag(t) }}{% endfor %}
+          <span class="hand">{{ first.author_name or '' }}</span>
+        </div>
+      </a>
+      {%- else %}
+      {{ ui.empty_box('还没有条目。配置采集器后同步一个收藏夹。') }}
+      {%- endif %}
+    </div>
+  {% endcall %}
+
+  <div class="bento-side">
+    {#- 三个指标：每个数字都圈一下 -#}
+    {% call ui.sheet(rot=0.3, seed='b') %}
+      <div class="metrics">
+        {%- set mets = [('条目', counts.total, 'list', 'p'), ('已生成卡片', counts.ready, 'check', 'b'), ('待处理', counts.pending, 'clock', 'p')] %}
+        {%- for k, v, ic, color in mets %}
+        <div class="metric-row">
+          <span class="metric-k">{{ ui.icon(ic, 'ico-12') }}{{ k }}</span>
+          {% call ui.ring(color) %}<span class="metric-v">{{ v }}</span>{% endcall %}
+        </div>
+        {%- if not loop.last %}{{ ui.rule() }}{% endif %}
+        {%- endfor %}
+      </div>
+    {% endcall %}
+
+    {#- 归纳摘要 -#}
+    {% call ui.sheet(rot=-0.3, seed='c', lift=True) %}
+      <a class="digest" href="/overview">
+        <div class="digest-top">
+          <span class="l">{{ ui.tick('b') }}<span>归纳</span></span>
+          {{ ui.icon('chevron-right', 'ico-13') }}
+        </div>
+        <div class="digest-line">
+          {%- if groups %}
+          已分成 <span class="wavy">{{ groups | length }} 组</span>{% if groups[0].why %}，{{ groups[0].why }}{% endif %}
+          {%- else %}
+          还没有归纳结果，去生成一份。
+          {%- endif %}
+        </div>
+        {%- if groups %}
+        <div class="digest-list">
+          {%- for g in groups[:3] %}
+          <div class="digest-row">
+            {{ ui.tick(['b', 'r', 'p'][loop.index0 % 3]) }}
+            <span class="nm">{{ g.name }}</span>
+            <span class="ct hand">{{ g.item_ids | length }}</span>
+          </div>
+          {%- endfor %}
+        </div>
+        <div class="digest-bars">
+          <i style="background:rgba(74,144,217,.55)"></i>
+          <i style="background:rgba(229,83,61,.5)"></i>
+          <i style="background:rgba(122,122,122,.45)"></i>
+        </div>
+        {%- endif %}
+      </a>
+    {% endcall %}
+  </div>
+</div>
+
+{#- ==================== 横条便签 ==================== -#}
+{% call ui.sheet(rot=0.2, seed='b', tape='b', cls='notestrip') %}
+  {{ ui.icon('quote', 'ico-15 ico-fill ico-blue') }}
+  <span class="txt">答案只依据你的收藏，每条都标出处</span>
+  <span class="hand">SOURCE {{ counts.ready }} / {{ counts.total }}</span>
+{% endcall %}
+
+{#- ==================== 其余条目 ==================== -#}
+{%- if rest %}
+{{ ui.sec('其余条目', '点击进入详情') }}
+<div class="grid-cards">
+  {%- for it in rest %}{{ ui.item_card(it, loop.index0) }}{% endfor %}
+</div>
+{%- endif %}
+
+{% endblock %}

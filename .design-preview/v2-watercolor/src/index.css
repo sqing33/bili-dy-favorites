@@ -1,0 +1,243 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   V2 · Bento × 水彩晕染 (Watercolor)
+   ------------------------------------------------------------
+   色块是湿的，字是干的。
+   · 颜色只活在绝对定位的装饰 SVG 里，文字层永远不套滤镜
+   · 纸面：棉白纸 #fdfcf8；墨：柔黑 #3a3a3a
+   · 颜料：靛蓝 / 赭石 / 灰绿 / 胭脂，wet-on-wet 叠色用 multiply
+   · 细线（<13px）一律走 SVG path，避免被滤镜包围盒裁切
+   ============================================================ */
+
+:root {
+  --paper: #fdfcf8;
+  --paper-deep: #f7f2e8;
+  --ink: #3a3a3a;
+  --ink-soft: #55524b;
+  --ink-mute: #797469;
+  --line: #ded7ca;
+  --indigo: #4a6fa5;
+  --ochre: #c08a5a;
+  --sage: #8fa383;
+  --rouge: #c98a8a;
+  --serif: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    color: var(--ink);
+    background-color: var(--paper);
+    /* 大片湿纸底色：局部有色晕，大部分留白 */
+    background-image:
+      radial-gradient(ellipse 72% 54% at 4% -12%, rgba(74, 111, 165, 0.075), transparent 62%),
+      radial-gradient(ellipse 58% 44% at 102% 8%, rgba(201, 138, 138, 0.055), transparent 64%),
+      radial-gradient(ellipse 68% 52% at 68% 108%, rgba(143, 163, 131, 0.055), transparent 66%);
+    background-attachment: fixed;
+  }
+
+  mark {
+    color: inherit;
+    font-weight: 600;
+    padding: 0 2px;
+    border-radius: 2px;
+    background-image: linear-gradient(
+      180deg,
+      transparent 14%,
+      rgba(192, 138, 90, 0.26) 14%,
+      rgba(192, 138, 90, 0.26) 88%,
+      transparent 88%
+    );
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  ::selection {
+    background: rgba(192, 138, 90, 0.26);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid rgba(74, 111, 165, 0.55);
+    outline-offset: 3px;
+  }
+
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #ded7ca;
+    border: 3px solid var(--paper);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: #c9c0af; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* ---------------- 纸卡：极淡纸面 + 内环铅笔线，不用 border ---------------- */
+  .wc-card {
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgba(255, 253, 246, 0.7), transparent 58%),
+      linear-gradient(176deg, rgba(255, 254, 250, 0.9), rgba(253, 251, 244, 0.74));
+    border-radius: 17px 6px 19px 8px / 8px 19px 7px 17px;
+    box-shadow: inset 0 0 0 1px rgba(58, 58, 58, 0.055),
+      0 1px 0 rgba(255, 255, 255, 0.65),
+      0 18px 34px -26px rgba(58, 58, 58, 0.34);
+  }
+
+  .wc-card-hover {
+    transition: transform 0.36s cubic-bezier(0.2, 0.7, 0.3, 1),
+      box-shadow 0.36s ease, background-color 0.36s ease;
+  }
+  .wc-card-hover:hover {
+    transform: translateY(-2.5px);
+    box-shadow: inset 0 0 0 1px rgba(58, 58, 58, 0.07),
+      0 2px 0 rgba(255, 255, 255, 0.7),
+      0 24px 42px -26px rgba(58, 58, 58, 0.43);
+  }
+
+  /* 水彩晕染本身：只挂在装饰 SVG 上（组件里再加 block / absolute / pointer-events-none） */
+  .wc-wash {
+    mix-blend-mode: multiply;
+    overflow: visible;
+  }
+
+  /* ---------------- 颜料点 / 水渍形标签 ---------------- */
+  .pigment {
+    border-radius: 57% 43% 52% 48% / 55% 59% 41% 45%;
+  }
+  .pigment-indigo { background: #4a6fa5; }
+  .pigment-ochre  { background: #c08a5a; }
+  .pigment-sage   { background: #8fa383; }
+  .pigment-rouge  { background: #c98a8a; }
+
+  .tag {
+    border-radius: 52% 48% 55% 45% / 58% 48% 52% 42%;
+    box-shadow: inset 0 0 0 1px rgba(58, 58, 58, 0.035);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+  }
+  .tag-indigo { color: #395475; background: rgba(74, 111, 165, 0.13); }
+  .tag-ochre  { color: #8a5a32; background: rgba(192, 138, 90, 0.15); }
+  .tag-sage   { color: #5e7052; background: rgba(143, 163, 131, 0.18); }
+  .tag-rouge  { color: #8d5151; background: rgba(201, 138, 138, 0.17); }
+
+  /* ---------------- 刷色按钮：文字在上面，颜料层在下面，互不干扰 ---------------- */
+  .btn-brush {
+    color: #fffdf7;
+    background: transparent;
+    border-radius: 4px 13px 5px 11px / 11px 5px 13px 5px;
+    font-weight: 600;
+    letter-spacing: 0.015em;
+    transition: transform 0.18s ease, color 0.18s ease;
+  }
+  .btn-brush::before {
+    content: '';
+    position: absolute;
+    inset: -2px -6px -2px -4px;
+    z-index: -1;
+    background: linear-gradient(100deg, #4a6fa5, #406392 62%, #4d73a9);
+    border-radius: 4px 15px 5px 12px / 13px 5px 14px 5px;
+    filter: url(#wc-soft);
+    transform: rotate(-0.6deg);
+    opacity: 0.96;
+    transition: transform 0.22s ease, opacity 0.22s ease, background 0.22s ease;
+  }
+  .btn-brush:hover { transform: translateY(-1px); }
+  .btn-brush:hover::before { transform: rotate(-0.2deg) scale(1.018); opacity: 1; }
+  .btn-brush:active { transform: translateY(1px); }
+  .btn-brush:active::before { transform: rotate(0.2deg) scale(0.99); }
+
+  .btn-quiet {
+    color: var(--ink-soft);
+    background: rgba(255, 254, 250, 0.42);
+    box-shadow: inset 0 0 0 1px rgba(58, 58, 58, 0.085);
+    border-radius: 5px 12px 6px 10px / 10px 5px 12px 5px;
+    transition: color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  }
+  .btn-quiet:hover {
+    color: var(--ink);
+    background: rgba(74, 111, 165, 0.075);
+    box-shadow: inset 0 0 0 1px rgba(74, 111, 165, 0.14);
+    transform: translateY(-1px);
+  }
+  .btn-quiet:active { transform: translateY(0); background: rgba(74, 111, 165, 0.11); }
+
+  /* ---------------- 输入框：纸面 + 内环，focus 晕一层靛蓝 ---------------- */
+  .wc-field {
+    color: var(--ink);
+    background: rgba(255, 254, 250, 0.72);
+    border-radius: 13px 5px 15px 6px / 7px 13px 6px 12px;
+    box-shadow: inset 0 0 0 1px rgba(58, 58, 58, 0.085),
+      0 10px 26px -26px rgba(58, 58, 58, 0.4);
+    outline: none;
+    transition: background-color 0.22s ease, box-shadow 0.22s ease;
+  }
+  .wc-field::placeholder { color: #9a9488; }
+  .wc-field:focus {
+    background: rgba(255, 254, 250, 0.96);
+    box-shadow: inset 0 0 0 1px rgba(74, 111, 165, 0.34),
+      0 0 0 4px rgba(74, 111, 165, 0.06),
+      0 10px 26px -24px rgba(58, 58, 58, 0.36);
+  }
+
+  /* ---------------- 任务进度：一道颜料痕 ---------------- */
+  .paint-track {
+    background: rgba(58, 58, 58, 0.065);
+    border-radius: 52% 48% 55% 45% / 90% 100% 76% 84%;
+    box-shadow: inset 0 0 0 1px rgba(58, 58, 58, 0.035);
+  }
+  .paint-strip {
+    border-radius: 54% 46% 52% 48% / 86% 96% 72% 80%;
+    transition: width 0.65s cubic-bezier(0.2, 0.7, 0.3, 1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+  .paint-run::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 30%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, transparent, rgba(255, 253, 247, 0.56), transparent);
+    animation: paint-run 2.8s ease-in-out infinite;
+  }
+
+  /* ---------------- 页面进场 ---------------- */
+  .page-enter { animation: fade-up 0.42s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+  /* ---------------- 大字水印 ---------------- */
+  .wc-watermark {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 500;
+    line-height: 0.8;
+    color: rgba(58, 58, 58, 0.055);
+    letter-spacing: -0.06em;
+    user-select: none;
+  }
+
+  /* ---------------- 小标签文字 ---------------- */
+  .eyebrow {
+    font-size: 10.5px;
+    line-height: 1.5;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .serif { font-family: var(--serif); }
+}

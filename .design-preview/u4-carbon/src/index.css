@@ -1,0 +1,318 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   U4 · 复写纸 Carbon Copy —— 材质层
+   signature ①：每张卡背后垫一张错位 3px 的蓝色碳副本（.cc::before）
+   signature ②：表单编号抬头（表单 A-01 + 虚线延伸 + ///）
+   signature ③：回形针夹在卡片上沿
+   signature ④：橡皮图章日期 + 打字机等宽字段
+   signature ⑤：复写纸叠 + 笔尖（侧栏角落装置）
+   ============================================================ */
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  /* 桌面底纹画在 body（canvas）上：卡片背后 z-index:-1 的碳副本才不会被盖住 */
+  body {
+    background-color: #e5e3db;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(43, 43, 47, 0.016) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(43, 43, 47, 0.012) 0 1px, transparent 1px 4px);
+  }
+  :focus-visible {
+    outline: 2px solid rgba(63, 95, 143, 0.55);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: rgba(63, 95, 143, 0.22);
+  }
+}
+
+@layer components {
+  /* ---------- 桌面 / 纸面底纹 ---------- */
+  .desk-grain {
+    background-color: #e5e3db;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(43, 43, 47, 0.016) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(43, 43, 47, 0.012) 0 1px, transparent 1px 4px);
+  }
+  .side-grain {
+    background-color: #efede5;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(43, 43, 47, 0.02) 0 1px, transparent 1px 3px);
+  }
+
+  /* ---------- ① 碳副本：卡片外壳 ---------- */
+  /* .cc 自身不画背景、不建层叠上下文，::before 才能真正垫到纸面背后 */
+  .cc {
+    position: relative;
+  }
+  .cc::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translate(3px, 3px);
+    z-index: -1;
+    background-color: rgba(63, 95, 143, 0.2);
+    background-image: repeating-linear-gradient(
+      0deg,
+      rgba(63, 95, 143, 0.16) 0 1px,
+      transparent 1px 6px
+    );
+    border: 1px solid rgba(63, 95, 143, 0.46);
+    filter: blur(0.3px);
+    transition: transform 0.16s ease, background-color 0.16s ease;
+    pointer-events: none;
+  }
+  .cc-lift::before {
+    transition: transform 0.16s ease, background-color 0.16s ease;
+  }
+  .cc-lift:hover::before {
+    transform: translate(5px, 5px);
+    background-color: rgba(63, 95, 143, 0.28);
+  }
+  .cc-lift:active::before {
+    transform: translate(2px, 2px);
+  }
+
+  /* 顶层洋葱皮纸 */
+  .cc-face {
+    position: relative;
+    background-color: #f7f5f0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(43, 43, 47, 0.02) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(43, 43, 47, 0.014) 0 1px, transparent 1px 5px);
+    border: 1px solid #ddd8cb;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .cc-lift:hover .cc-face {
+    transform: translate(-1px, -1px);
+    border-color: #c6c0b0;
+    box-shadow: 0 2px 6px rgba(43, 43, 47, 0.07);
+  }
+  .cc-lift:active .cc-face {
+    transform: translate(0, 0);
+    box-shadow: none;
+  }
+  /* 强调面：碳蓝淡染的纸（只给"当前/被选中"的卡） */
+  .cc-face-tint {
+    background-color: #f2f4f8;
+    border-color: #c3cddc;
+  }
+
+  /* ---------- ② 表单编号抬头 ---------- */
+  .cc-head {
+    border-bottom: 1px solid #e1dcd0;
+  }
+  .cc-no {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 9.5px;
+    line-height: 1.4;
+    letter-spacing: 0.2em;
+    color: #8a867d;
+    white-space: nowrap;
+  }
+  .cc-hr {
+    background-image: repeating-linear-gradient(
+      90deg,
+      #cdc7b9 0 4px,
+      transparent 4px 9px
+    );
+  }
+  .cc-hr-solid {
+    background-color: #ddd8cb;
+  }
+  .cc-slash {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: #93a6c0;
+  }
+  .cc-title {
+    font-family: 'Noto Serif CJK SC', 'Source Han Serif SC', Songti SC, SimSun, serif;
+    color: #2b2b2f;
+    letter-spacing: 0.01em;
+  }
+
+  /* ---------- ④ 橡皮图章 ---------- */
+  .cc-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transform: rotate(-5deg);
+    border: 2px solid rgba(63, 95, 143, 0.55);
+    box-shadow: inset 0 0 0 1px rgba(63, 95, 143, 0.3);
+    color: #3f5f8f;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.1em;
+    background-color: rgba(63, 95, 143, 0.04);
+  }
+  .cc-stamp-sm {
+    border-width: 1px;
+    box-shadow: inset 0 0 0 1px rgba(63, 95, 143, 0.22);
+  }
+
+  /* ---------- 线条 / 分隔 ---------- */
+  .cc-hair {
+    background-color: #e1dcd0;
+  }
+  .cc-dash {
+    background-image: repeating-linear-gradient(90deg, #d0cabb 0 5px, transparent 5px 10px);
+  }
+  .cc-dash-v {
+    background-image: repeating-linear-gradient(0deg, #d0cabb 0 5px, transparent 5px 10px);
+  }
+
+  /* ---------- 按钮 ---------- */
+  .cc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid #cdc7b9;
+    background-color: #fbfaf6;
+    color: #2b2b2f;
+    transition: background-color 0.14s ease, border-color 0.14s ease,
+      transform 0.1s ease, color 0.14s ease;
+  }
+  .cc-btn:hover {
+    background-color: #f2efe7;
+    border-color: #b6afa0;
+  }
+  .cc-btn:active {
+    transform: translateY(1px);
+    background-color: #eae6dc;
+  }
+  .cc-btn-primary {
+    border-color: #35527c;
+    background-color: #3f5f8f;
+    color: #f7f5f0;
+    box-shadow: 2px 2px 0 rgba(63, 95, 143, 0.22);
+  }
+  .cc-btn-primary:hover {
+    background-color: #35527c;
+    border-color: #2c4568;
+    box-shadow: 3px 3px 0 rgba(63, 95, 143, 0.3);
+  }
+  .cc-btn-primary:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 rgba(63, 95, 143, 0.3);
+  }
+
+  /* ---------- 表单输入 ---------- */
+  .cc-input {
+    border: 1px solid #cdc7b9;
+    background-color: #fdfcf8;
+    color: #2b2b2f;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .cc-input::placeholder {
+    color: #a5a096;
+  }
+  .cc-input:hover {
+    border-color: #b6afa0;
+  }
+  .cc-input:focus {
+    outline: none;
+    border-color: #3f5f8f;
+    box-shadow: 0 0 0 3px rgba(63, 95, 143, 0.13);
+  }
+
+  /* ---------- 复选框 / 表格行 ---------- */
+  .cc-box {
+    border: 1px solid #bdb6a7;
+    background-color: #fdfcf8;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+  }
+  .cc-box:hover {
+    border-color: #3f5f8f;
+  }
+  .cc-box-on {
+    border-color: #3f5f8f;
+    background-color: rgba(63, 95, 143, 0.1);
+  }
+  .cc-row {
+    transition: background-color 0.13s ease;
+  }
+  .cc-row:hover {
+    background-color: #f1eee6;
+  }
+
+  /* ---------- 进度尺 ---------- */
+  .cc-track {
+    border: 1px solid #d5d0c4;
+    background-color: #fdfcf8;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(43, 43, 47, 0.05) 0 1px,
+      transparent 1px 6px
+    );
+  }
+  .cc-fill {
+    background-color: #3f5f8f;
+    transition: width 0.45s cubic-bezier(0.22, 0.7, 0.3, 1);
+  }
+  .cc-fill-ink {
+    background-color: #6f6b63;
+  }
+
+  /* ---------- 标签 ---------- */
+  .cc-tag {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #d5d0c4;
+    background-color: #fbfaf6;
+    color: #57544e;
+    transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+  }
+  .cc-tag:hover {
+    border-color: #3f5f8f;
+    color: #3f5f8f;
+    background-color: rgba(63, 95, 143, 0.06);
+  }
+
+  /* ---------- 侧栏导航 ---------- */
+  .cc-nav {
+    border-left: 2px solid transparent;
+    color: #57544e;
+    transition: background-color 0.14s ease, color 0.14s ease,
+      border-color 0.14s ease, transform 0.14s ease;
+  }
+  .cc-nav:hover {
+    background-color: #e6e2d8;
+    color: #2b2b2f;
+  }
+  .cc-nav:active {
+    transform: translateX(1px);
+  }
+  .cc-nav-on {
+    border-left-color: #3f5f8f;
+    background-color: rgba(63, 95, 143, 0.1);
+    color: #3f5f8f;
+  }
+
+  /* ---------- 侧栏右缘：一叠复写纸的切口 ---------- */
+  .cc-edge {
+    background-image: linear-gradient(
+      90deg,
+      rgba(63, 95, 143, 0.32) 0 1px,
+      rgba(63, 95, 143, 0.14) 1px 2px,
+      rgba(63, 95, 143, 0.3) 2px 3px,
+      transparent 3px
+    );
+  }
+
+  /* ---------- 打字机字段 ---------- */
+  .cc-type {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #57544e;
+  }
+  .cc-underline {
+    border-bottom: 1px solid #c6c0b0;
+  }
+}

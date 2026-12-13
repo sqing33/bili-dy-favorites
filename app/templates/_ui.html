@@ -1,0 +1,174 @@
+{#
+  ============================================================
+  N5 · Bento × 手绘笔记本 —— 材质宏库
+  signature：SVG feTurbulence + feDisplacementMap 手绘抖动边框
+  约定：方框 → .sketch-frame（filter 抖动，元素高宽需 ≥14px）
+       细线 → 手绘 SVG 波浪 path（不用滤镜，避免被滤镜区域裁掉）
+  ============================================================
+#}
+
+{# ---------- 内联图标（lucide 几何，symbol 在 base.html 里） ---------- #}
+{%- macro icon(name, cls='') -%}
+<svg class="ico {{ cls }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"/></svg>
+{%- endmacro -%}
+
+{# ---------- 手绘抖动边框层 ---------- #}
+{%- macro frame(seed='a', cls='') -%}
+{%- set s = {'a':'','b':'f-b','c':'f-c'}.get(seed, '') -%}
+<span aria-hidden="true" class="sketch-frame {{ s }} {{ cls }}"></span>
+{%- endmacro -%}
+
+{# ---------- 胶带 ---------- #}
+{%- macro tape_strip(tone='y', cls='') -%}
+<span aria-hidden="true" class="tape tape-{{ tone }} {{ cls }}"></span>
+{%- endmacro -%}
+
+{# ---------- 纸片：白纸底 + 手绘边框 + 柔和投影（可挂胶带 / 可悬浮） ---------- #}
+{%- macro sheet(rot=0, seed='a', tape=None, on_grid=False, lift=False, cls='', href=None, style='') -%}
+{%- set tag = 'a' if href else 'div' -%}
+<{{ tag }} class="sheet{{ ' on-grid' if on_grid }}{{ ' lift' if lift }}{{ ' ' ~ cls if cls }}" style="--rot:{{ rot }}deg{{ ';' ~ style if style }}"{% if href %} href="{{ href }}"{% endif %}>
+  {{ frame(seed) }}
+  {%- if tape %}{{ tape_strip(tape) }}{% endif %}
+  {{ caller() }}
+</{{ tag }}>
+{%- endmacro -%}
+
+{# ---------- 荧光笔高亮 ---------- #}
+{%- macro mk(tone='y', cls='') -%}
+{%- set t = {'y':'','b':'mk-b','r':'mk-r','ink':'mk-ink'}.get(tone, '') -%}
+<span class="mk {{ t }} {{ cls }}">{{ caller() }}</span>
+{%- endmacro -%}
+
+{# ---------- 荧光笔顿笔 ---------- #}
+{%- macro tick(tone='y') -%}
+{%- set t = {'y':'','b':'mk-tick-b','r':'mk-tick-r','p':'mk-tick-p'}.get(tone, '') -%}
+<span aria-hidden="true" class="mk-tick {{ t }}"></span>
+{%- endmacro -%}
+
+{# ---------- 圈注 ---------- #}
+{%- macro ring(color='r', cls='') -%}
+{%- set c = {'r':'','b':'ring-b','p':'ring-p','y':'ring-y'}.get(color, '') -%}
+<span class="ring-wrap {{ cls }}"><span class="ring-in">{{ caller() }}</span><span aria-hidden="true" class="ring {{ c }}"></span></span>
+{%- endmacro -%}
+
+{# ---------- 手绘弯箭头 ---------- #}
+{%- macro arrow(cls='', color='#7a7a7a') -%}
+<svg aria-hidden="true" viewBox="0 0 120 64" fill="none" class="{{ cls }}"><g class="f-c" stroke="{{ color }}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 C 34 2, 66 17, 93 45"/><path d="M93 45 L 78 42 M93 45 L 89 30"/></g></svg>
+{%- endmacro -%}
+
+{# ---------- 手绘横线（细线一律走 path，不用滤镜） ---------- #}
+{%- macro rule(cls='', color='#cfcbba', w=1.4) -%}
+<svg aria-hidden="true" viewBox="0 0 300 6" preserveAspectRatio="none" class="rule-svg {{ cls }}"><path d="M0 3.1 C 42 2.1, 74 4.2, 112 3.0 S 196 2.0, 232 3.5 S 282 2.5, 300 3.0" fill="none" stroke="{{ color }}" stroke-width="{{ w }}" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+{%- endmacro -%}
+
+{# ---------- 手绘竖线 ---------- #}
+{%- macro vrule(cls='', color='#cfcbba', w=1.4) -%}
+<svg aria-hidden="true" viewBox="0 0 6 200" preserveAspectRatio="none" class="vrule-svg {{ cls }}"><path d="M3.1 0 C 2.1 30, 4.2 62, 3.0 100 S 2.0 160, 3.2 200" fill="none" stroke="{{ color }}" stroke-width="{{ w }}" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+{%- endmacro -%}
+
+{# ---------- 按钮（href 有值时渲染成 <a>） ---------- #}
+{%- macro btn(label, href=None, primary=False, small=False, cls='', type='button', style='') -%}
+{%- set tag = 'a' if href else 'button' -%}
+<{{ tag }} class="btn {{ 'btn-sm' if small else 'btn-md' }}{{ ' btn-primary' if primary }} {{ cls }}"{% if href %} href="{{ href }}"{% else %} type="{{ type }}"{% endif %}{% if style %} style="{{ style }}"{% endif %}>{{ caller() if caller else label }}</{{ tag }}>
+{%- endmacro -%}
+
+{# ---------- 小节标题：荧光笔顿笔 + 手绘横线 ---------- #}
+{%- macro sec(t, aside='', tone='y') -%}
+<div class="sec">
+  <span class="sec-l">{{ tick(tone) }}<span class="sec-t">{{ t }}</span></span>
+  {{ rule('sec-rule') }}
+  {%- if aside %}<span class="sec-aside hand">{{ aside }}</span>{% endif %}
+</div>
+{%- endmacro -%}
+
+{# ---------- 页头（acts 用 {% call %} 传） ---------- #}
+{%- macro head(t, sub='') -%}
+<div class="page-head">
+  <div class="page-head-t">
+    <h1 class="page-title">{{ t }}</h1>
+    {%- if sub %}<p class="page-sub">{{ sub }}</p>{% endif %}
+  </div>
+  {%- if caller %}<div class="page-acts">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro -%}
+
+{# ---------- 平台标签 ---------- #}
+{%- macro plat(p) -%}
+{%- set key = 'bilibili' if p in ('bilibili', 'bili') else 'douyin' -%}
+<span class="plat {{ 'plat-bili' if key == 'bilibili' else 'plat-dy' }}">{{ PLAT_LABEL.get(key, key) }}</span>
+{%- endmacro -%}
+
+{# ---------- 普通标签 ---------- #}
+{%- macro tag(t) -%}
+<span class="tag">{{ t }}</span>
+{%- endmacro -%}
+
+{# ---------- 输入框（手绘边框层在 input 之上，pointer-events:none） ---------- #}
+{%- macro field(name, value='', placeholder='', icon_name='', autofocus=False, type='text', id='', cls='') -%}
+<div class="field {{ cls }}">
+  {%- if icon_name %}<span class="field-icon">{{ icon(icon_name, 'ico-15') }}</span>{% endif %}
+  <input class="field-input" type="{{ type }}" name="{{ name }}" value="{{ value }}" placeholder="{{ placeholder }}"{% if id %} id="{{ id }}"{% endif %}{% if autofocus %} autofocus{% endif %}>
+  {{ frame('b') }}
+</div>
+{%- endmacro -%}
+
+{# ---------- 进度条：手绘凹槽 + 马克笔填充 ---------- #}
+{%- macro bar(pct, fill='rgba(74,144,217,.55)', cls='') -%}
+<div class="bar {{ cls }}">{{ frame('b', 'soft') }}<span class="bar-track"><span class="bar-fill fill-marker" style="width:{{ pct }}%;background:{{ fill }}"></span></span></div>
+{%- endmacro -%}
+
+{# ---------- 检索命中：把关键词涂成荧光笔黄（片段本身不含 HTML） ---------- #}
+{%- macro highlight(text, q) -%}
+{%- if q and text and q in text -%}
+{%- for part in text.split(q) -%}{{ part }}{% if not loop.last %}<mark>{{ q }}</mark>{% endif %}{%- endfor -%}
+{%- else -%}{{ text }}{%- endif -%}
+{%- endmacro -%}
+
+{# ---------- 空态：虚线手绘框 ---------- #}
+{%- macro empty_box(text) -%}
+<div class="empty-box">{{ frame('b', 'soft dash') }}<span class="hand">{{ text }}</span></div>
+{%- endmacro -%}
+
+{# ---------- 空态：无框 ---------- #}
+{%- macro empty_plain(text) -%}
+<div class="empty-plain hand">{{ text }}</div>
+{%- endmacro -%}
+
+{# ---------- 提示条 ---------- #}
+{%- macro notice(text) -%}
+<div class="notice">{{ frame('c', 'red') }}{{ text }}</div>
+{%- endmacro -%}
+
+{# ---------- 条目卡（总览 / 条目页共用） ---------- #}
+{%- macro item_card(it, n=0, large=False) -%}
+{%- set rot = 0.35 if n % 2 else -0.4 -%}
+<a class="sheet lift item-card" href="/items/{{ it.item_id }}" style="--rot:{{ rot }}deg">
+  {{ frame(['a','b','c'][n % 3]) }}
+  {%- if n % 3 == 1 %}{{ tape_strip('y') }}{% endif %}
+  <div class="ic-top">
+    {{ plat(it.platform) }}
+    <span class="hand ic-dur">{{ it.duration_ms | ms if it.duration_ms else '' }}</span>
+    {{ icon('arrow-right', 'ic-arrow') }}
+  </div>
+  <div class="ic-title{{ ' lg' if large }}">{{ it.card_title or it.title }}</div>
+  {%- if it.card_summary %}<div class="ic-sum">{{ it.card_summary }}</div>{% endif %}
+  {%- if it.tags %}
+  <div class="ic-tags">{% for t in it.tags[:4] %}{{ tag(t) }}{% endfor %}</div>
+  {%- endif %}
+  <div class="ic-foot">
+    <span>{{ it.author_name or '' }}</span>
+    <span class="sep">·</span>
+    <span class="hand">{{ it.collected_at | date }}</span>
+  </div>
+</a>
+{%- endmacro -%}
+
+{# ---------- 缩略图占位（铅笔斜排线 + 圈注播放键） ---------- #}
+{%- macro thumb(it, small=False) -%}
+<div class="thumb hatch{{ ' thumb-sm' if small }}">
+  {{ frame('b') }}
+  <span class="thumb-play"><span aria-hidden="true" class="ring ring-b"></span>{{ icon('play', 'ico-17 ico-fill ico-red' if not small else 'ico-13 ico-fill ico-red') }}</span>
+  <span class="thumb-plat">{{ plat(it.platform) }}</span>
+  <span class="thumb-dur hand">{{ it.duration_ms | ms if it.duration_ms else '' }}</span>
+</div>
+{%- endmacro -%}

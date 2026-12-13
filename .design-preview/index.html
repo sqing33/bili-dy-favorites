@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>组件库样式对比 · 总入口</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#fbfaff;color:#1c1830;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:40px 32px 80px}
+  .wrap{max-width:1160px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 6px;letter-spacing:-.3px}
+  .sub{font-size:13px;color:#6b6480;margin-bottom:6px}
+  .note{font-size:12px;color:#8b849c;margin-bottom:28px}
+  .grp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8b849c;font-weight:600;margin:28px 0 12px;display:flex;align-items:center;gap:12px}
+  .grp::after{content:"";flex:1;height:1px;background:#ece8f5}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  a.card{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #ece8f5;border-radius:12px;padding:16px;text-decoration:none;color:inherit;transition:.15s}
+  a.card:hover{border-color:#a78bfa;box-shadow:0 4px 18px -8px rgba(124,58,237,.35);transform:translateY(-1px)}
+  .row1{display:flex;align-items:center;gap:8px}
+  .name{font-size:14.5px;font-weight:600}
+  .port{margin-left:auto;font-size:11px;color:#a49fb5;font-family:ui-monospace,monospace}
+  .desc{font-size:12.5px;color:#6b6480;line-height:1.6}
+  .swatch{display:flex;align-items:center;gap:6px;margin-top:2px}
+  .dot{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.06)}
+  .hex{font-size:11px;color:#8b849c;font-family:ui-monospace,monospace}
+  .tag{font-size:10.5px;padding:1px 6px;border-radius:4px;background:#f3f0fb;color:#6b5f8f}
+  .tag.warn{background:#fff7ed;color:#9a5b12}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>收藏夹知识库 · 前端样式对比</h1>
+  <div class="sub">7 个页面（总览 / 条目 / 详情 / 检索 / 问答 / 归纳 / 任务），数据完全一致，只换样式层</div>
+  <div class="note">全部浅色主题 · 同一份 <code>data.js</code> · 点开即看，端口固定不变</div>
+
+  <div class="grp">自带非蓝主色的组件库（你这次要看的）</div>
+  <div class="grid" id="g1"></div>
+
+  <div class="grp">本轮 4 个"好看"方向</div>
+  <div class="grid" id="g3"></div>
+
+  <div class="grp">Bento 混合变体 · 第一批（S1 骨架 × 5 种材质语言）</div>
+  <div class="grid" id="g4"></div>
+
+  <div class="grp">Bento 混合变体 · 第二批（再 5 种完全不同的材质语言）</div>
+  <div class="grid" id="g5"></div>
+
+  <div class="grp">Bento 混合变体 · 第三批（借 5 个行业的视觉语言）</div>
+  <div class="grid" id="g6"></div>
+
+  <div class="grp">Bento 混合变体 · 第四批（按概念渲染图实现）</div>
+  <div class="grid" id="g7"></div>
+
+  <div class="grp">Bento 混合变体 · 第五批（不给参考图，各自发明）</div>
+  <div class="grid" id="g8"></div>
+
+  <div class="grp">Bento 混合变体 · 第六批（纸与线的四种减法）</div>
+  <div class="grid" id="g9"></div>
+
+  <div class="grp">Bento 混合变体 · 第七批（N5 技法的五种演化）</div>
+  <div class="grid" id="g10"></div>
+
+  <div class="grp">Bento 混合变体 · 第八批（十种随机自由风格）</div>
+  <div class="grid" id="g11"></div>
+
+  <div class="grp">Bento 混合变体 · 第九批（十种材质与工艺）</div>
+  <div class="grid" id="g12"></div>
+
+  <div class="grp">Bento 混合变体 · 第十批（十种仪器、档案与印刷设备）</div>
+  <div class="grid" id="g13"></div>
+
+  <div class="grp">参照组：之前几版</div>
+  <div class="grid" id="g2"></div>
+</div>
+
+<script>
+const DEMOS = [
+  { g: 1, port: 8106, name: 'daisyUI', desc: '纯 CSS 类名 + 16 套内置主题，主题切换器在右上角', color: '#f9a8d4', hex: 'valentine 粉', tag: '主题切换', kind: 'html' },
+  { g: 1, port: 8107, name: 'Chakra UI', desc: 'React，品牌色取 teal，默认设计语言偏柔和圆润', color: '#0d9488', hex: '#0d9488 teal' },
+  { g: 1, port: 8108, name: 'Vuetify', desc: 'Vue，Material Design，主色深紫，卡片描边风格', color: '#673ab7', hex: '#673ab7 deep purple' },
+  { g: 1, port: 8109, name: 'Quasar', desc: 'Vue，Material 但品牌色可整体替换，这里是珊瑚橙', color: '#f0571e', hex: '#f0571e coral' },
+  { g: 1, port: 8110, name: 'PrimeVue', desc: 'Vue，Aura 预设 + 自定义 emerald 色阶，最"产品化"', color: '#10b981', hex: '#10b981 emerald' },
+  { g: 1, port: 8112, name: 'shadcn · 多色调', desc: 'React，shadcn 骨架 + 语义色：紫=动作，粉/玫红=平台，绿橙红=状态，归纳页每组一个 hue', color: '#7c3aed', hex: '紫 + 粉/玫 + 绿橙红', tag: '本轮新增' },
+  { g: 1, port: 8111, name: 'Magic UI', desc: '不是组件库，是 shadcn 的动效层：流光边框、数字滚动、流星、跑马灯', color: '#8b5cf6', hex: '#8b5cf6 violet', tag: '需配 shadcn', kind: 'warn' },
+  { g: 2, port: 8113, name: 'S1 · Bento 纸感', desc: '衬线大标题 + 暖橙 + Cult UI 四层纸边框 + Aceternity 聚光，bento 布局', color: '#c2410c', hex: '暖橙 ember', tag: '好看候选' },
+  { g: 2, port: 8114, name: 'S2 · 杂志排版', desc: '无卡片、无侧栏，Noto Serif 大标题 + 极细分隔线 + 报头式导航，最"读本"', color: '#8f1d14', hex: '深红 accent', tag: '好看候选' },
+  { g: 2, port: 8115, name: 'S3 · 玻璃拟态', desc: '紫蓝双色柔光背景 + 细网格 + backdrop-blur 玻璃面板，问答复用气泡', color: '#5b4bdb', hex: '靛紫 iris', tag: '好看候选' },
+  { g: 2, port: 8116, name: 'S4 · Linear 风格', desc: '极高信息密度 + 全局键位 + 侧栏收藏夹树 + 表格化任务，最"工具"', color: '#5e6ad2', hex: '蓝紫 brand', tag: '好看候选' },
+  { g: 4, port: 8117, name: 'M1 · Bento × 瑞士网格', desc: '零圆角零阴影，报纸栏线 + 超大幽灵编号，信号红全站只出现在三处', color: '#e0301e', hex: '#e0301e 信号红', tag: 'Bento 混合' },
+  { g: 4, port: 8118, name: 'M2 · Bento × 新拟态', desc: '全站零边框，靠双向光影做凹凸；按钮按下会陷进材料里', color: '#0e7c86', hex: '#0e7c86 teal', tag: 'Bento 混合' },
+  { g: 4, port: 8119, name: 'M3 · Bento × 暗色霓虹', desc: '唯一暗色：网格背景 + 霓虹辉光边 + 全站等宽元数据', color: '#22d3ee', hex: '#22d3ee cyan', tag: 'Bento 混合' },
+  { g: 4, port: 8120, name: 'M4 · Bento × 和纸水墨', desc: '和纸纤维纹理 + 朱红印章按钮 + 墨迹渐隐分隔线', color: '#2b4c7e', hex: '#2b4c7e 藍', tag: 'Bento 混合' },
+  { g: 4, port: 8121, name: 'M5 · Bento × 粗野拼贴', desc: '3px 黑边 + 5px 硬投影 + 实色块格子，按下有位移反馈', color: '#ffd23f', hex: '#ffd23f 黄', tag: 'Bento 混合' },
+  { g: 5, port: 8122, name: 'N1 · Bento × 蓝图制图', desc: '深蓝图纸 + 技术网格 + 图框标题栏 + 角尺标记 + 尺寸标注线', color: '#0e2a47', hex: '#ffb703 标注橙', tag: '第二批' },
+  { g: 5, port: 8123, name: 'N2 · Bento × 孔版印刷', desc: '新闻纸 + 荧光粉/蓝双色套印错位 + 网点 halftone + 裁切标记', color: '#ff4f8b', hex: '粉 + 蓝 叠印', tag: '第二批' },
+  { g: 5, port: 8124, name: 'N3 · Bento × 像素游戏机', desc: '深紫 CRT + 像素阶梯边框 + 扫描线 + 8-bit 分段血条', color: '#1b1033', hex: '#ffd166 像素黄', tag: '第二批' },
+  { g: 5, port: 8125, name: 'N4 · Bento × 折纸几何', desc: 'clip-path 切角 + 折角翻起 + 折痕明暗三阶，无描边靠面分层', color: '#6c4bf4', hex: '#6c4bf4 折紫', tag: '第二批' },
+  { g: 5, port: 8126, name: 'N5 · Bento × 手绘笔记本', desc: '方格纸 + SVG 湍流滤镜手绘抖动边框 + 荧光笔 + 胶带纸片', color: '#4a90d9', hex: '#ffe066 荧光黄', tag: '第二批' },
+  { g: 6, port: 8127, name: 'P1 · Bento × 装饰艺术', desc: '深墨蓝 + 双金线边框 + 放射扇形 + 阶梯装饰角，几何对称', color: '#c9a227', hex: '#c9a227 金', tag: '第三批' },
+  { g: 6, port: 8128, name: 'P2 · Bento × 织物缝纫', desc: '亚麻编织纹理 + 虚线缝线边框 + 布标签 + 拼布块', color: '#b8543f', hex: '#b8543f 砖红缝线', tag: '第三批' },
+  { g: 6, port: 8129, name: 'P3 · Bento × 等高线地形', desc: '地形色阶 + 不规则等高线 + 坐标网格 + 海拔标注 + 比例尺', color: '#a8c9a0', hex: '#c1440e 标记', tag: '第三批' },
+  { g: 6, port: 8130, name: 'P4 · Bento × 电路板', desc: '深绿基板 + 直角/45° 走线 + 金焊盘过孔 + 丝印位号', color: '#0d3b2e', hex: '#d4a72c 焊盘金', tag: '第三批' },
+  { g: 6, port: 8131, name: 'P5 · Bento × 早期 Mac GUI', desc: 'System 1 风格：立体斜面 + 标题栏条纹 + 1bit 抖动网点 + 零圆角', color: '#d4d0c8', hex: '#000080 选中蓝', tag: '第三批' },
+  { g: 7, port: 8132, name: 'R1 · Bento × 生物形态', desc: '六种不对称圆角轮换 + 苔绿柔光 + 叶脉弧线 + 双卵石标记', color: '#2f5d43', hex: '苔绿 + 陶土', tag: '第四批' },
+  { g: 7, port: 8133, name: 'R2 · Bento × 枯山水', desc: '每卡一层耙沙同心圆（圆心逐卡不同）+ 多边形切面石组 + 苔绿', color: '#7d8c6a', hex: '#7d8c6a 苔', tag: '第四批' },
+  { g: 7, port: 8134, name: 'R3 · Bento × 剪纸叠层', desc: '多层错位纸片真实投影 + 底边双层波浪纸沿 + 剪纸风景', color: '#e8836f', hex: '#e8836f 珊瑚', tag: '第四批' },
+  { g: 7, port: 8135, name: 'R4 · Bento × 孟菲斯', desc: '3px 黑描边 + 6px 硬投影 + 越界几何母题 + 斜贴条标题', color: '#ff3d7f', hex: '#ff3d7f 热粉', tag: '第四批' },
+  { g: 7, port: 8136, name: 'R5 · Bento × 水磨石', desc: 'SVG 碎石基质 + 抛光水泥厚板 + 碎瓷片标签 + 珊瑚衬线序号', color: '#e08a72', hex: '#e08a72 珊瑚', tag: '第四批' },
+  { g: 7, port: 8137, name: 'R6 · Bento × 波普漫画', desc: '3px 墨框 + 硬偏移投影 + 网点抬头带 + clip-path 星爆 + 气泡', color: '#e63946', hex: '#e63946 红', tag: '第四批' },
+  { g: 8, port: 8138, name: 'T1 · Bento × 铜版乐谱', desc: '五线谱卡头 + 排练记号方框 + 符头项目符号 + ff/mf/p 力度等级', color: '#b23a2a', hex: '朱砂 + 乌墨', tag: '第五批' },
+  { g: 8, port: 8139, name: 'T2 · Bento × 邮票集邮册', desc: '齿孔边 + 邮戳销印 + 雕版横纹纸面 + 册封布纹侧栏', color: '#b23f2a', hex: '#b23f2a 朱红', tag: '第五批' },
+  { g: 8, port: 8140, name: 'T3 · Bento × 塔台进程单', desc: '票券切角 + 穿孔边 + 卡槽色带 + 条码图章 + 雷达扫描视窗', color: '#c2410c', hex: '卡槽色带 + 信号红', tag: '第五批' },
+  { g: 8, port: 8141, name: 'T4 · Bento × 钞票钢版雕刻', desc: '双线票框 + 波浪雕刻带 + 内摆线花徽 + 冠字号微缩文字', color: '#2f3a5c', hex: '靛墨 + 赭金雕线', tag: '第五批' },
+  { g: 8, port: 8142, name: 'T5 · Bento × 工业铭牌', desc: '拉丝铝底纹 + 四角铆钉 + 冲压编号 + 蚀刻下凹文字 + 表盘', color: '#9aa3ab', hex: '拉丝铝 + 冲压黑', tag: '第五批' },
+  { g: 9, port: 8143, name: 'U1 · Bento × 铅笔素描', desc: 'SVG 湍流手抖勾边（描两遍）+ 排线阴影 + 手指涂抹；平台靠排线方向区分', color: '#4a4a48', hex: '石墨灰 + 红铅笔', tag: '第六批' },
+  { g: 9, port: 8144, name: 'U2 · Bento × 白底蓝图', desc: '浅纸上的青蓝制图线，零填充；带箭头尺寸标注 + 四角 L 角标 + 45° 剖面线', color: '#2f6d9e', hex: '#e07a1f 标注橙', tag: '第六批' },
+  { g: 9, port: 8145, name: 'U3 · Bento × 白绣亚麻', desc: '全站无彩色填充，层级只靠白绣线凸起：扇贝 eyelet 边 + 缎面绣 + 抽纱 + 法式结', color: '#f2ede2', hex: '#5b674e 鼠尾草', tag: '第六批' },
+  { g: 9, port: 8146, name: 'U4 · Bento × 复写纸', desc: '每张卡背后错位 3px 的蓝色碳副本 + 表单编号抬头 + 回形针 + 橡皮图章', color: '#3f5f8f', hex: '#3f5f8f 碳蓝', tag: '第六批' },
+  { g: 10, port: 8147, name: 'V1 · Bento × 黑板粉笔', desc: '墨绿黑板 + 粉笔颗粒与擦痕 + 湍流抖动粉笔框 + 楷体板书 + 木质粉笔槽', color: '#2c3a34', hex: '#f2d98b 粉笔黄', tag: '第七批' },
+  { g: 10, port: 8148, name: 'V2 · Bento × 水彩晕染', desc: '棉纸留白 + 四色水彩毛边晕染（displacement+blur）+ 颜料刷痕按钮', color: '#4a6fa5', hex: '#4a6fa5 靛蓝', tag: '第七批' },
+  { g: 10, port: 8149, name: 'V3 · Bento × 霓虹手写招牌', desc: '深夜底 + 手绘灯管曲线 + 双层辉光 + 局部 flicker + OPEN 小灯牌', color: '#ff5fa2', hex: '#ff5fa2 霓虹粉', tag: '第七批' },
+  { g: 10, port: 8150, name: 'V4 · Bento × 古航海图', desc: '羊皮纸 + 抖动海岸线 + 罗盘与方位线 + 双线图框 + 图名框', color: '#a4553f', hex: '#a4553f 朱褐', tag: '第七批' },
+  { g: 10, port: 8151, name: 'V5 · Bento × 白板马克笔', desc: '纯白板 + 四色马克笔框线 + 8–10fps 三帧线条沸腾（仅装饰）+ 白板托盘', color: '#2f6fd0', hex: '#2f6fd0 马克笔蓝', tag: '第七批' },
+  { g: 11, port: 8152, name: 'W1 · Bento × 液态金属', desc: '近黑石墨底 + goo 滤镜液态铬球 + 铬银渐变标题 + 金属倒角光带', color: '#9a9aa6', hex: '铬银 + 虹彩', tag: '第八批' },
+  { g: 11, port: 8153, name: 'W2 · Bento × 星图', desc: '深夜蓝 + 金色星座连线 + 同心坐标圈 + 月相条 + 拉丁星名', color: '#d4af6a', hex: '#d4af6a 金', tag: '第八批' },
+  { g: 11, port: 8154, name: 'W3 · Bento × 建筑模型', desc: '泡沫板/椴木/牛皮纸 + 板材切边厚度 + 比例尺图签 + 橙色胶带', color: '#d8c39a', hex: '#e06b3c 模型橙', tag: '第八批' },
+  { g: 11, port: 8155, name: 'W4 · Bento × 地铁线路图', desc: '6px 彩色线路 + 45° 折弯 + 站点刻度 + 换乘环 + 等宽线路牌', color: '#2f6fd0', hex: '红/蓝/绿/黄/紫 线路色', tag: '第八批' },
+  { g: 11, port: 8156, name: 'W5 · Bento × 暗房接触印相', desc: '齿孔胶片条 + 灰阶接触印相表 + 红蜡笔圈选 + 画幅编号', color: '#c0392b', hex: '#c0392b 安全灯红', tag: '第八批' },
+  { g: 11, port: 8157, name: 'W6 · Bento × 唱片封套', desc: '方形封套 + 黑胶盘探出 + 书脊目录号 + Side A/B 曲目表', color: '#d95f2b', hex: '#d95f2b 封套橙', tag: '第八批' },
+  { g: 11, port: 8158, name: 'W7 · Bento × 电影分镜', desc: '16:9 画格 + SC 镜号 + PAN/TILT/ZOOM 运动箭头 + 场记表页脚', color: '#3a3a3a', hex: '石墨 + 标记红蓝', tag: '第八批' },
+  { g: 11, port: 8159, name: 'W8 · Bento × 软木板拍立得', desc: '软木颗粒 + 拍立得白框 + 图钉 + 牛皮纸索引卡 + 胶带', color: '#b98a55', hex: '#b98a55 软木', tag: '第八批' },
+  { g: 11, port: 8160, name: 'W9 · Bento × 蜂巢', desc: '六边形网格 + 蜡质渐变卡片 + 蜂巢簇 + 手绘蜜蜂', color: '#f6c453', hex: '#f6c453 蜜黄', tag: '第八批' },
+  { g: 11, port: 8161, name: 'W10 · Bento × 家具说明书', desc: '纯白 + 2px 线稿 + 等轴测爆炸图 + 编号黑圆 + ×N 数量标注', color: '#0058a3', hex: '#0058a3 宜家蓝', tag: '第八批' },
+  { g: 12, port: 8162, name: 'X1 · Bento × 青花瓷', desc: '白瓷釉面 + 钴蓝缠枝 + 双圈青花线 + 朱砂款印', color: '#1e4f8f', hex: '#1e4f8f 钴蓝', tag: '第九批' },
+  { g: 12, port: 8163, name: 'X2 · Bento × 哥特彩窗', desc: '深石灰黑 + 铅条分割的宝石玻璃 + 玫瑰窗 + 透光', color: '#8e2030', hex: '红/蓝/绿/琥珀玻璃', tag: '第九批' },
+  { g: 12, port: 8164, name: 'X3 · Bento × 洛可可', desc: '奶油/腮红/鼠尾草 + 细金线 + 贝壳卷草 + 椭圆浮雕框', color: '#c9a96a', hex: '#c9a96a 金', tag: '第九批' },
+  { g: 12, port: 8165, name: 'X4 · Bento × 竹简', desc: '竹黄简条 + 竹节 + 朱红编绳 + 竖排装饰标题', color: '#bfa066', hex: '#a63a2a 朱绳', tag: '第九批' },
+  { g: 12, port: 8166, name: 'X5 · Bento × 碑刻拓片', desc: '黑底白字拓片 + 石花毛边 + 方形朱砂印章', color: '#1d1d1b', hex: '#a83228 朱砂', tag: '第九批' },
+  { g: 12, port: 8167, name: 'X6 · Bento × 植物标本', desc: '牛皮台纸 + 压制蕨叶 + 手写采集标签 + 亚麻胶带', color: '#8a9a6b', hex: '#8a9a6b 压制绿', tag: '第九批' },
+  { g: 12, port: 8168, name: 'X7 · Bento × 航班翻牌板', desc: '机械翻片 + 航显列头 + 琥珀状态灯 + 翻转动画', color: '#0d0f12', hex: '#f0b44a 琥珀', tag: '第九批' },
+  { g: 12, port: 8169, name: 'X8 · Bento × 蒸汽朋克', desc: '深皮革 + 立体黄铜 + 齿轮 + 压力表 + 四角铆钉', color: '#b08d4f', hex: '#b08d4f 黄铜', tag: '第九批' },
+  { g: 12, port: 8170, name: 'X9 · Bento × 靛蓝蜡染', desc: '深靛布面 + 白色蜡裂 + 重复母题 + 防染描边', color: '#1b2f52', hex: '#f2ede0 蜡白', tag: '第九批' },
+  { g: 12, port: 8171, name: 'X10 · Bento × 泥金手抄本', desc: '犊皮纸 + 泥金首字母 + 藤蔓边框 + 朱砂 rubric', color: '#b8913f', hex: '#b8913f 金箔', tag: '第九批' },
+  { g: 13, port: 8172, name: 'Y1 · Bento × 卡片目录', desc: '木质抽屉柜 + 3×5 索引卡 + 穿孔缺口 + 打字机字段带 + 黄铜拉手', color: '#8a5a2b', hex: '#8a5a2b 榉木棕', tag: '第十批' },
+  { g: 13, port: 8173, name: 'Y2 · Bento × 岩芯记录', desc: '纵向分层柱状图 + 岩性色带 + 岩芯盒格槽 + 深度标尺', color: '#b05c1e', hex: '#b05c1e 赭石', tag: '第十批' },
+  { g: 13, port: 8174, name: 'Y3 · Bento × 木刻版画', desc: '白底黑线 + 刀刻斜切角 + 45° 排线阴影 + 套色色版', color: '#b23a2a', hex: '#b23a2a 朱红', tag: '第十批' },
+  { g: 13, port: 8175, name: 'Y4 · Bento × 气象自记纸', desc: '滚筒记录纸时间网格 + 笔尖曲线 + 齿孔边 + 笔臂', color: '#1d5c7a', hex: '#1d5c7a 墨水蓝', tag: '第十批' },
+  { g: 13, port: 8176, name: 'Y5 · Bento × 观片灯箱', desc: '背光乳白面板 + 灰阶胶片 + 金属夹 + 灰阶标尺', color: '#3a6b7a', hex: '#3a6b7a 冷蓝', tag: '第十批' },
+  { g: 13, port: 8177, name: 'Y6 · Bento × 国际象棋谱', desc: '代数记号导航 + 棋子字形 + 棋盘角 + 评估符号分级', color: '#4a7c59', hex: '#4a7c59 棋盘绿', tag: '第十批' },
+  { g: 13, port: 8178, name: 'Y7 · Bento × 铅活字', desc: '金属字粒凸起立体 + 版框缝隙 + 字盘格位侧栏', color: '#4a4a52', hex: '#8a3a2a 朱墨', tag: '第十批' },
+  { g: 13, port: 8179, name: 'Y8 · Bento × 冰霜结晶', desc: '六重对称分形霜枝 + 冷玻璃底 + 边缘霜粒', color: '#4a7fa8', hex: '#4a7fa8 冰蓝', tag: '第十批' },
+  { g: 13, port: 8180, name: 'Y9 · Bento × 磁带卡座', desc: '双卷盘磁带窗 + 计数轮 + 电平表 + 卡座按键侧栏', color: '#c2571a', hex: '#c2571a 琥珀', tag: '第十批' },
+  { g: 13, port: 8181, name: 'Y10 · Bento × 电话交换机', desc: '塞孔排 + 柔性塞绳连线 + 金属插头 + 摘机指示灯', color: '#2f4f4f', hex: '#8a6a3a 铜', tag: '第十批' },
+  { g: 3, port: 8099, name: '手写 CSS + HTMX', desc: '无框架，纯 Jinja2 模板风格，最轻', color: '#1a1f28', hex: '中性' },
+  { g: 3, port: 8100, name: 'Ant Design', desc: 'React，企业后台标准解，克制', color: '#1677ff', hex: '#1677ff' },
+  { g: 3, port: 8101, name: 'shadcn/ui + Tailwind', desc: 'React，无运行时依赖，主色黑白，靠布局取胜', color: '#18181b', hex: '黑白' },
+  { g: 3, port: 8102, name: 'Mantine', desc: 'React，indigo 主色，间距体系最舒服', color: '#4c6ef5', hex: '#4c6ef5 indigo' },
+  { g: 3, port: 8103, name: 'MUI', desc: 'React，Material 官方，信息密度最高', color: '#1976d2', hex: '#1976d2' },
+  { g: 3, port: 8104, name: 'Element Plus', desc: 'Vue，国内后台最常见，中文适配好', color: '#409eff', hex: '#409eff' },
+  { g: 3, port: 8105, name: 'Naive UI', desc: 'Vue，薄荷绿主色，自带完整主题系统', color: '#18a058', hex: '#18a058 mint' },
+]
+
+const host = location.hostname
+for (const d of DEMOS) {
+  const a = document.createElement('a')
+  a.className = 'card'
+  a.href = `http://${host}:${d.port}/`
+  a.target = '_blank'
+  a.innerHTML = `
+    <div class="row1">
+      <span class="name">${d.name}</span>
+      <span class="port">:${d.port}</span>
+    </div>
+    <div class="desc">${d.desc}</div>
+    <div class="swatch">
+      <span class="dot" style="background:${d.color}"></span>
+      <span class="hex">${d.hex}</span>
+      ${d.tag ? `<span class="tag ${d.kind === 'warn' ? 'warn' : ''}">${d.tag}</span>` : ''}
+    </div>`
+  const SLOT = { 1: 'g1', 2: 'g3', 3: 'g2', 4: 'g4', 5: 'g5', 6: 'g6', 7: 'g7', 8: 'g8', 9: 'g9', 10: 'g10', 11: 'g11', 12: 'g12', 13: 'g13' }
+  document.getElementById(SLOT[d.g]).appendChild(a)
+}
+</script>
+</body>
+</html>

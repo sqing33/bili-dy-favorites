@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{%- import "_ui.html" as ui %}
+{% block title %}任务 · 收藏夹知识库{% endblock %}
+{% block content %}
+
+{%- set done = jobs | selectattr('status', 'equalto', 'done') | list | length %}
+{%- set running = jobs | selectattr('status', 'in', ['running', 'retry_wait']) | list | length %}
+{%- set failed = jobs | selectattr('status', 'in', ['failed', 'blocked']) | list | length %}
+{%- set blocked = jobs | selectattr('status', 'equalto', 'blocked') | list | length %}
+
+{% call ui.head('任务', 'PG 的 jobs 表是事实源，Redis 只负责唤醒 worker。队列 ' ~ running ~ ' 个运行中，' ~ failed ~ ' 个失败。') %}
+  {%- if blocked %}
+  <button class="btn btn-md btn-primary" type="button"
+          onclick="bdfPost('/api/v1/jobs/resume-blocked', {}, this)">批量恢复 {{ blocked }}</button>
+  {%- endif %}
+  <a class="btn btn-sm" href="/collect">{{ ui.icon('download', 'ico-13') }}去采集</a>
+  <a class="btn btn-md" href="/tasks">{{ ui.icon('refresh-cw', 'ico-13') }}刷新</a>
+{% endcall %}
+
+<div class="chips">
+  <span class="mk">完成 {{ done }}</span>
+  <span class="mk mk-b">运行中 {{ running }}</span>
+  <span class="mk mk-r">失败 {{ failed }}</span>
+</div>
+
+{#- ==================== 风控事件：只暂停等人工，不自动重试（§7.2.5） ==================== -#}
+{%- if risk %}
+{{ ui.sec('风控事件', (risk | length) ~ ' 条待人工确认', 'r') }}
+{% call ui.sheet(rot=-0.25, seed='c', cls='risk-sheet') %}
+  <div class="risk-list">
+    {%- for r in risk %}
+    {%- set sev = (r.severity or 'low') | lower %}
+    {%- set sevcls = 'state-bad' if sev in ('high', 'critical') else ('state-warn' if sev == 'medium' else 'state-idle') %}
+    <div class="risk">
+      <div class="risk-b">
+        <div class="risk-t">
+          <span class="state {{ sevcls }}">{{ r.severity or 'low' }}</span>
+          {{ ui.plat(r.platform) }}
+          <span>{{ r.kind }}</span>
+          {%- if r.signal %}<span class="state state-idle">{{ r.signal }}</span>{% endif %}
+        </div>
+        {%- if r.detail %}<div class="risk-d">{{ r.detail }}</div>{% endif %}
+        <div class="risk-m hand">{{ r.ts | dt }}{% if r.job_id %} · job {{ r.job_id }}{% endif %}</div>
+      </div>
+      <div class="risk-act">
+        <button class="btn btn-sm" type="button"
+                onclick="bdfPost('/api/v1/risk/{{ r.id }}/ack', {note:'人工已处理'}, this)">已处理</button>
+      </div>
+    </div>
+    {%- if not loop.last %}{{ ui.rule() }}{% endif %}
+    {%- endfor %}
+  </div>
+{% endcall %}
+{%- endif %}
+
+{#- ==================== 账号态 + 当日配额 ==================== -#}
+{%- if accounts %}
+{{ ui.sec('账号态', '暂停原因与恢复条件', 'b') }}
+{% call ui.sheet(rot=0.25, seed='b') %}
+  <div class="acct-list">
+    {%- for a in accounts %}
+    {%- set st = a.state or 'UNKNOWN' %}
+    {%- set stcls = 'state-ok' if st == 'OK' else ('state-warn' if st == 'DEGRADED' else ('state-bad' if st in ('PAUSED_NEEDS_HUMAN', 'AUTH_EXPIRED', 'AUTH_MISSING') else 'state-idle')) %}
+    <div class="acct">
+      {{ ui.plat(a.platform) }}
+      <span class="state {{ stcls }}">{{ st }}</span>
+      <span class="rs">
+        {%- if a.reason_text or a.reason_code %}<b>{{ a.reason_text or a.reason_code }}</b>{% else %}正常{% endif %}
+        {%- if a.pause_until %} · 暂停至 {{ a.pause_until | dt }}{% endif %}
+      </span>
+      <span class="tm hand">{% if a.last_ok_at %}最近成功 {{ a.last_ok_at | dt }}{% else %}尚无成功记录{% endif %}</span>
+    </div>
+    {%- if not loop.last %}{{ ui.rule() }}{% endif %}
+    {%- endfor %}
+  </div>
+  {%- if quota %}
+  {{ ui.rule() }}
+  <div class="quota-row">
+    {%- for q in quota %}
+    {%- set lim = q.limit_value or 0 %}
+    {%- set pct = ((q.used or 0) / lim * 100) | round(0, 'floor') if lim else 0 %}
+    <div class="quota">
+      <span>{{ q.platform }} · {{ q.bucket }}</span>
+      {{ ui.bar(pct if pct <= 100 else 100, 'rgba(229,83,61,.45)' if pct >= 90 else 'rgba(74,144,217,.5)') }}
+      <span class="qn hand">{{ q.used or 0 }} / {{ lim }}</span>
+    </div>
+    {%- endfor %}
+  </div>
+  {%- endif %}
+{% endcall %}
+{%- endif %}
+
+{#- ==================== 任务列表 ==================== -#}
+{{ ui.sec('队列', (jobs | length) ~ ' 条', 'y') }}
+{% call ui.sheet(rot=-0.2, seed='a') %}
+  <div class="joblist">
+    {%- for j in jobs %}
+    {%- set s = 'fail' if j.status in ('failed', 'blocked') else ('run' if j.status in ('running', 'retry_wait') else ('ok' if j.status == 'done' else 'idle')) %}
+    {%- set pct = 100 if s == 'ok' else (62 if s == 'run' else (8 if j.status == 'queued' else 0)) %}
+    {%- set fill = 'rgba(229,83,61,.45)' if s == 'fail' else ('rgba(255,224,102,.95)' if s == 'run' else 'rgba(74,144,217,.5)') %}
+    <div class="job">
+      <span class="job-ic">
+        {%- if s == 'ok' %}{{ ui.icon('check', 'ico-13 ico-blue') }}
+        {%- elif s == 'run' %}<span class="run"></span>
+        {%- elif s == 'fail' %}{{ ui.icon('x', 'ico-13 ico-red') }}
+        {%- else %}{{ ui.icon('clock', 'ico-12 ico-pencil') }}{% endif %}
+        <span aria-hidden="true" class="ring {{ 'ring-b' if s == 'ok' else ('' if s == 'fail' else 'ring-p') }}"></span>
+      </span>
+      <span class="job-name">{{ j.type }} · {{ j.stage }}<span class="job-sub"> {{ j.queue }} · {{ j.attempt }}/{{ j.max_attempts }}{% if j.error_code %} · {{ j.error_code }}{% endif %}{% if j.blocked_reason %} · {{ j.blocked_reason }}{% endif %}</span></span>
+      <span class="job-bar">{{ ui.bar(pct, fill) }}</span>
+      <span class="job-m {{ s }} hand">{{ j.status }}</span>
+      <span class="job-acts">
+        {%- if j.status == 'blocked' %}
+        <button class="btn btn-sm btn-primary" type="button" hx-post="/api/v1/jobs/{{ j.id }}/resume" hx-swap="none">恢复</button>
+        {%- elif j.status in ('failed', 'cancelled') %}
+        <button class="btn btn-sm" type="button" hx-post="/api/v1/jobs/{{ j.id }}/retry" hx-swap="none">重试</button>
+        {%- elif j.status in ('queued', 'retry_wait') %}
+        <button class="btn btn-sm" type="button" hx-post="/api/v1/jobs/{{ j.id }}/cancel" hx-swap="none">取消</button>
+        {%- endif %}
+      </span>
+    </div>
+    {%- if not loop.last %}{{ ui.rule() }}{% endif %}
+    {%- else %}
+    {{ ui.empty_plain('没有任务') }}
+    {%- endfor %}
+  </div>
+{% endcall %}
+
+{% call ui.sheet(rot=0.25, seed='b', cls='queues', style='margin-top:24px') %}
+  {%- for name, h in queues.items() %}
+  <div class="qbox">{{ ui.tick(['b', 'r', 'p'][loop.index0 % 3]) }}{{ name }} <b>{{ h.get('queued', 0) }}</b> / {{ h.get('running', 0) }} / {{ h.get('failed', 0) }}</div>
+  {%- endfor %}
+{% endcall %}
+
+{% call ui.sheet(rot=0.25, seed='b', cls='notestrip', style='margin-top:16px') %}
+  {{ ui.icon('clock', 'ico-13 ico-pencil') }}
+  <span class="txt">失败任务可单独重试，不影响已完成项；blocked 需要人工过完风控再恢复</span>
+  <span class="hand">QUEUE {{ jobs | length }}</span>
+{% endcall %}
+
+{#- 任务动作：htmx 负责无 body 的 job 操作，bdfPost（base.html）负责需要 JSON body 的
+    批量恢复与风控确认；两者都只在成功时刷新页面，CSRF 头由 base.html 统一回填。 -#}
+
+{% endblock %}

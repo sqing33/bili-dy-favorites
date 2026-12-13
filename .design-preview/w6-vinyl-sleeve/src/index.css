@@ -1,0 +1,125 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: #ece6da;
+  background-image: radial-gradient(rgba(27, 23, 18, 0.05) 0.5px, transparent 0.6px);
+  background-size: 5px 5px;
+  color: #1b1712;
+}
+
+::selection {
+  background: #d95f2b;
+  color: #f7f2e6;
+}
+
+@layer components {
+  /* 纸板封套：内环用 inset shadow，避免圆角接缝 */
+  .sleeve-card {
+    background: #f4eee1;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgba(27, 23, 18, 0.22), 0 12px 26px -24px rgba(27, 23, 18, 0.65);
+  }
+
+  .sleeve-card-lift {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .vinyl-card:hover .sleeve-card-lift,
+  .vinyl-card:focus-within .sleeve-card-lift {
+    transform: translateY(-2px);
+    box-shadow: inset 0 0 0 1px rgba(27, 23, 18, 0.3), 0 20px 34px -22px rgba(27, 23, 18, 0.7);
+  }
+
+  .paper-card {
+    background: #f7f2e6;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgba(27, 23, 18, 0.18);
+  }
+
+  .cover-inner {
+    border-radius: 1px;
+    box-shadow: inset 0 0 0 1px rgba(27, 23, 18, 0.32);
+  }
+
+  /* 竖排书脊目录号 */
+  .spine-text {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+  }
+
+  /* 黑胶从封套右侧探出：静止 0，悬停再滑出 */
+  .disc-peek {
+    transform: translate(0, -50%);
+    transition: transform 0.55s cubic-bezier(0.2, 0.75, 0.2, 1);
+    will-change: transform;
+  }
+
+  .vinyl-card:hover .disc-peek,
+  .vinyl-card:focus-within .disc-peek {
+    transform: translate(8%, -50%);
+  }
+
+  .disc-out {
+    transform: translate(0, -50%);
+    transition: transform 0.6s cubic-bezier(0.2, 0.75, 0.2, 1);
+  }
+
+  .vinyl-card:hover .disc-out,
+  .vinyl-card:focus-within .disc-out {
+    transform: translate(8%, -50%);
+  }
+
+  /* 曲目表引导点 */
+  .track-dots {
+    border-bottom: 1px dotted rgba(27, 23, 18, 0.3);
+  }
+
+  /* 压片进度：细密纹槽 */
+  .groove-track {
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(27, 23, 18, 0.1) 0 3px,
+      rgba(27, 23, 18, 0.18) 3px 4px
+    );
+  }
+
+  .stamp {
+    border: 1px solid currentColor;
+    letter-spacing: 0.16em;
+    line-height: 1;
+  }
+
+  /* 侧栏导航序号由伪元素提供，按钮文案保持纯净 */
+  .nav-tab::before {
+    content: attr(data-no);
+    width: 15px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    opacity: 0.5;
+  }
+
+  .nav-tab[aria-current='page']::before {
+    opacity: 0.75;
+  }
+
+  /* 黑胶盘：同心纹 + 标签 */
+  .vinyl-disc {
+    border-radius: 9999px;
+    background: repeating-radial-gradient(
+      circle at 50% 50%,
+      #13100c 0px,
+      #13100c 2px,
+      #1f1b15 2px,
+      #1f1b15 2.7px
+    );
+    box-shadow: 0 3px 12px rgba(20, 17, 13, 0.35), inset 0 0 0 1px rgba(247, 242, 230, 0.08);
+  }
+}

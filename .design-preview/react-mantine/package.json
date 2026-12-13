@@ -1,0 +1,3 @@
+{"name":"p-mantine","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0 --port 8102"},
+"dependencies":{"react":"^18.3.1","react-dom":"^18.3.1","@mantine/core":"^7.15.0","@mantine/hooks":"^7.15.0","@tabler/icons-react":"^3.21.0"},
+"devDependencies":{"@vitejs/plugin-react":"^4.3.3","vite":"^5.4.10","postcss":"^8.4.47","postcss-preset-mantine":"^1.17.0","postcss-simple-vars":"^7.0.1"}}

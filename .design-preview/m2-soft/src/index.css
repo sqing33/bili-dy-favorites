@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+body { background: #e8edf4; color: #2c3542; }
+
+/* ===== M2 材质：页面与卡片同一块材料，零边框，全靠双向光影 ===== */
+
+/* 可点元素：hover 抬升，active 按进材料里（signature） */
+.press-raise {
+  background: #e8edf4;
+  box-shadow: 3px 3px 8px #c8d0dc, -3px -3px 8px #ffffff;
+  transition: box-shadow .22s ease, transform .22s ease, color .2s ease;
+}
+.press-raise:hover { box-shadow: 6px 6px 14px #c8d0dc, -6px -6px 14px #ffffff; transform: translateY(-1px); }
+.press-raise:active { box-shadow: inset 4px 4px 10px #c8d0dc, inset -4px -4px 10px #ffffff; transform: translateY(1px); }
+
+/* accent 实心按钮：同样的按下逻辑，陷进 accent 材料 */
+.press-accent {
+  background: #0e7c86; color: #fff;
+  box-shadow: 3px 3px 8px #c8d0dc, -3px -3px 8px #ffffff;
+  transition: box-shadow .22s ease, transform .22s ease, filter .2s ease;
+}
+.press-accent:hover { box-shadow: 6px 6px 14px #c8d0dc, -6px -6px 14px #ffffff; transform: translateY(-1px); filter: saturate(1.08) brightness(1.03); }
+.press-accent:active { box-shadow: inset 3px 3px 8px #0a5f67, inset -3px -3px 8px #149aa5; transform: translateY(1px); }
+
+/* 大卡片：hover 轻微浮起，active 整块按进去 */
+.press-card { transition: box-shadow .28s ease, transform .28s ease; }
+.press-card:hover { box-shadow: 10px 10px 24px #c8d0dc, -10px -10px 24px #ffffff; transform: translateY(-2px); }
+.press-card:active { box-shadow: inset 4px 4px 10px #c8d0dc, inset -4px -4px 10px #ffffff; transform: translateY(0); }
+
+/* 凹槽输入框：无边框，focus 时凹得更深 + 一圈极淡青色 */
+.groove-input {
+  background: #e8edf4;
+  box-shadow: inset 2px 2px 6px #c3ccd9, inset -2px -2px 6px #ffffff;
+  transition: box-shadow .2s ease;
+}
+.groove-input:focus {
+  box-shadow: inset 3px 3px 9px #bcc6d4, inset -3px -3px 9px #ffffff, 0 0 0 3px rgba(14,124,134,.12);
+}
+.groove-input::placeholder { color: #7c8797; }
+
+/* 凹槽分隔线（横向/竖向），代替一切描边 */
+.groove-rule { height: 2px; border-radius: 999px; background: #e8edf4;
+  box-shadow: inset 1px 1px 3px #c3ccd9, inset -1px -1px 3px #ffffff; }
+.groove-rule-v { width: 3px; border-radius: 999px; background: #e8edf4;
+  box-shadow: inset 1px 1px 3px #c3ccd9, inset -1px -1px 3px #ffffff; }
+
+/* 进度条：凹槽容器 + accent 填充条 */
+.groove-track { background: #e8edf4; box-shadow: inset 2px 2px 6px #c3ccd9, inset -2px -2px 6px #ffffff; }
+.groove-fill {
+  background: linear-gradient(90deg, #0e7c86, #14949f);
+  box-shadow: 1px 1px 3px rgba(10,95,103,.35), inset 0 1px 0 rgba(255,255,255,.3);
+}
+
+/* hero 的极淡青色柔光（替代暖色 spotlight） */
+.soft-glow {
+  background: radial-gradient(closest-side, rgba(14,124,134,.20), rgba(14,124,134,.06) 55%, rgba(14,124,134,0) 100%);
+  filter: blur(26px);
+}
+
+/* 检索命中：凹槽式高亮 */
+mark {
+  background: rgba(14,124,134,.13); color: #0a5f67;
+  border-radius: 5px; padding: 0 4px;
+  box-shadow: inset 1px 1px 3px rgba(10,95,103,.22);
+}
+
+::selection { background: rgba(14,124,134,.18); color: #2c3542; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #d2dae5; border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }

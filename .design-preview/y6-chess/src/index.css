@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+
+body {
+  /* 纸底：暖米色 + 极淡的横格（像棋谱印刷纸的横向引导线），不做棋盘铺底 */
+  background-color: #f2eee2;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(35, 32, 26, 0.025) 0px,
+    rgba(35, 32, 26, 0.025) 1px,
+    transparent 1px,
+    transparent 28px
+  );
+  color: #23201a;
+}
+
+@layer components {
+  /* 卡片：印刷纸张，1px 墨线内环 + 极窄圆角（棋谱册页） */
+  .sheet {
+    background-color: #fcfaf3;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px #cdc5b0, 0 1px 1px rgba(35, 32, 26, .03), 0 2px 8px -3px rgba(35, 32, 26, .1);
+  }
+  /* 内页：更浅一档，用于卡内嵌套块 */
+  .inset {
+    background-color: #f7f3e8;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px #e2dbc9;
+  }
+  /* 侧栏：比正文纸更白一档 */
+  .rail {
+    background-color: #f8f5ec;
+    box-shadow: inset -1px 0 0 #cdc5b0;
+  }
+  /* 代数记号（等宽） */
+  .alg {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, 'DejaVu Sans Mono', 'DejaVu Sans', monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+  /* 棋子字形：实心棋子（黑方）保证在浅底上的对比度 */
+  .glyph {
+    font-family: 'DejaVu Sans', 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', sans-serif;
+    line-height: 1;
+  }
+  /* 评估符号 */
+  .eval {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, 'DejaVu Sans Mono', 'DejaVu Sans', monospace;
+    font-weight: 700;
+    line-height: 1;
+  }
+  /* 当前回合：左侧棋盘绿游标条 */
+  .turnmark {
+    box-shadow: inset 2px 0 0 #4a7c59, inset 0 0 0 1px #c3d6c6;
+    background-color: #e9f0e9;
+  }
+  /* 侧栏序号用代数记号。走 ::before 是为了让按钮自身的 textContent
+     严格等于「总览 / 条目 / 检索 / 问答 / 归纳 / 任务」，宿主按词点导航不会失配。 */
+  .navno::before {
+    content: attr(data-no);
+    width: 17px;
+    flex-shrink: 0;
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, 'DejaVu Sans Mono', 'DejaVu Sans', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: #6a6153;
+  }
+  .navno-on::before {
+    color: #356043;
+    font-weight: 700;
+  }
+  /* 回合分隔线：双细线，像棋谱里的回合横栏 */
+  .rule {
+    border-bottom: 1px solid #cdc5b0;
+    box-shadow: 0 1px 0 -0.5px #e2dbc9;
+  }
+}
+
+mark {
+  background: #f0e2a8;
+  color: #23201a;
+  padding: 0 2px;
+  border-radius: 2px;
+  box-shadow: inset 0 -1px 0 #cbb45e;
+}
+
+::selection { background: #c3d6c6; }

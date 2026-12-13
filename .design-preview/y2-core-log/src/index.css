@@ -1,0 +1,127 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+
+/* 工作台底：岩粉细点。底纹只放 body，根 div 不给背景（否则 z-index:-1 装饰层会被盖住） */
+body {
+  background-color: #ecebe5;
+  background-image:
+    radial-gradient(rgba(35,33,29,.055) 1px, transparent 1px),
+    radial-gradient(rgba(35,33,29,.035) 1px, transparent 1px);
+  background-size: 7px 7px, 13px 13px;
+  background-position: 0 0, 4px 5px;
+  color: #23211d;
+}
+
+@layer components {
+  /* ---------- 岩芯盒：盒壁（内凹双侧暗边） ---------- */
+  .box-wall {
+    background: linear-gradient(to bottom, #d3cfc4 0%, #e5e2da 42%, #d9d5ca 100%);
+    box-shadow:
+      inset 0 2px 6px rgba(35,33,29,.24),
+      inset 0 -2px 6px rgba(35,33,29,.18),
+      inset 3px 0 5px -2px rgba(35,33,29,.20),
+      inset -3px 0 5px -2px rgba(35,33,29,.20),
+      inset 0 0 0 1px rgba(35,33,29,.13);
+    border-radius: 5px;
+  }
+  /* 盒壁的浅色变体：用于总览页大卡下面的槽底 */
+  .box-wall-soft {
+    background: linear-gradient(to bottom, #dbd7cd 0%, #eae7e0 45%, #e0dcd2 100%);
+    box-shadow:
+      inset 0 2px 5px rgba(35,33,29,.18),
+      inset 0 -2px 5px rgba(35,33,29,.13),
+      inset 0 0 0 1px rgba(35,33,29,.10);
+    border-radius: 5px;
+  }
+
+  /* ---------- 卡片纸面：内环用 inset box-shadow，避免大圆角+border 的白边接缝 ---------- */
+  .core-card {
+    background: linear-gradient(to bottom, #fdfcfa 0%, #f7f5f0 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(35,33,29,.14),
+      inset 0 1px 0 rgba(255,255,255,.85),
+      0 1px 2px rgba(35,33,29,.07);
+    border-radius: 4px;
+  }
+  .core-card-hi {
+    background: linear-gradient(to bottom, #ffffff 0%, #f8f6f1 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(176,92,30,.42),
+      inset 0 1px 0 rgba(255,255,255,.9),
+      0 2px 6px rgba(35,33,29,.10);
+    border-radius: 4px;
+  }
+
+  /* ---------- 岩性色带（卡片左侧 5px）：字面量类名，避免拼接被 purge ---------- */
+  .band-sandstone {
+    background-image:
+      repeating-linear-gradient(to bottom, rgba(255,255,255,.20) 0 1px, rgba(0,0,0,.09) 1px 3px),
+      linear-gradient(to right, #9d6520 0%, #c2823f 48%, #ab7128 100%);
+  }
+  .band-shale {
+    background-image:
+      repeating-linear-gradient(to bottom, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.10) 1px 2px),
+      linear-gradient(to right, #53634b 0%, #75866b 48%, #62735a 100%);
+  }
+  .band-limestone {
+    background-image:
+      repeating-linear-gradient(to bottom, rgba(255,255,255,.22) 0 1px, rgba(0,0,0,.08) 1px 4px),
+      linear-gradient(to right, #52798f 0%, #7a9fb5 48%, #6790a7 100%);
+  }
+
+  /* ---------- 纵向分层柱的层填充：每种岩性一套颜色 + 一套花纹 ---------- */
+  .lith-sandstone {
+    background-color: #d9a35f;
+    background-image:
+      radial-gradient(rgba(90,55,15,.30) 1px, transparent 1.2px),
+      radial-gradient(rgba(255,255,255,.35) 1px, transparent 1.2px);
+    background-size: 5px 5px, 7px 7px;
+    background-position: 0 0, 2px 3px;
+  }
+  .lith-shale {
+    background-color: #8b9c80;
+    background-image: repeating-linear-gradient(to bottom,
+      rgba(40,50,34,.26) 0 1px, rgba(255,255,255,.20) 1px 2px, rgba(40,50,34,.10) 2px 4px);
+  }
+  .lith-limestone {
+    background-color: #9dbccd;
+    background-image: repeating-linear-gradient(48deg,
+      rgba(30,60,78,.24) 0 1px, rgba(255,255,255,.26) 1px 4px);
+  }
+
+  /* ---------- 层界线：赭石强调色 ---------- */
+  .bed-line { background-color: #b05c1e; }
+  .bed-line-soft { background-color: rgba(35,33,29,.34); }
+
+  /* ---------- 深度标尺刻度 ---------- */
+  .tick { background-color: rgba(35,33,29,.40); }
+  .tick-major { background-color: rgba(35,33,29,.72); }
+
+  /* ---------- 岩芯圆柱体积感（叠在岩性色之上） ---------- */
+  /* 纵向柱：左右暗边、中间高光（圆柱横截面是左右受光） */
+  .core-round {
+    background-image: linear-gradient(to right,
+      rgba(0,0,0,.32) 0%, rgba(255,255,255,.28) 26%,
+      rgba(255,255,255,.10) 55%, rgba(0,0,0,.12) 78%, rgba(0,0,0,.34) 100%);
+  }
+  /* 横向样：上下暗边、中间高光 */
+  .core-round-x {
+    background-image: linear-gradient(to bottom,
+      rgba(0,0,0,.30) 0%, rgba(255,255,255,.30) 24%,
+      rgba(255,255,255,.10) 54%, rgba(0,0,0,.14) 80%, rgba(0,0,0,.34) 100%);
+  }
+
+  /* ---------- 侧栏：取芯记录板的木/漆质感压纹（低对比，不压字） ---------- */
+  .log-board {
+    background-color: #e6e3db;
+    background-image:
+      repeating-linear-gradient(to bottom, rgba(35,33,29,.035) 0 1px, transparent 1px 26px),
+      linear-gradient(to right, rgba(35,33,29,.07), rgba(35,33,29,0) 22%);
+  }
+}
+
+mark { background: #f0d3a8; color: #23211d; padding: 0 2px; border-radius: 2px; }
+::selection { background: #e6cfae; }

@@ -1,0 +1,187 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+
+/* 阅片室环境：暗墙 + 灯箱溢出的冷光。根 div 不给背景。 */
+body {
+  background:
+    radial-gradient(900px 520px at 62% -8%, rgba(122,150,162,.20), transparent 68%),
+    radial-gradient(700px 700px at 8% 108%, rgba(58,107,122,.14), transparent 70%),
+    #10161a;
+  color: #dfe7ea;
+}
+
+::selection { background: rgba(58,107,122,.55); color: #f2f7f8; }
+
+/* ============ 灯箱面板：均匀冷白背光 + 四周铝框 ============ */
+/* 中心略亮的径向渐变模拟灯管漫射；inset 多层 box-shadow 画出铝框带 */
+.lightbox {
+  background:
+    repeating-linear-gradient(180deg, rgba(90,120,132,.030) 0 1px, transparent 1px 78px),
+    radial-gradient(118% 88% at 50% 34%, #f4f8f9 0%, #eaf0f2 34%, #dee7e9 64%, #ccd7da 88%, #c2ced1 100%);
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 9px #8f999e,
+    inset 0 2px 0 9px rgba(255,255,255,.30),
+    inset 0 -2px 0 9px rgba(0,0,0,.26),
+    inset 0 0 0 10px #3d464b,
+    inset 0 0 0 11px rgba(255,255,255,.20),
+    inset 0 0 42px rgba(58,86,98,.16),
+    0 30px 70px -34px rgba(0,0,0,.95),
+    0 2px 0 rgba(255,255,255,.05);
+}
+
+/* 铝框角上的固定螺丝 */
+.screw {
+  background: radial-gradient(circle at 34% 30%, #eef3f4 0%, #a9b3b8 38%, #5d666b 74%, #343c40 100%);
+  box-shadow: 0 1px 2px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.28);
+  border-radius: 999px;
+}
+
+/* 面板上印刷的浅色分区线 */
+.panel-rule { background: linear-gradient(90deg, rgba(20,27,30,.16), rgba(20,27,30,.04) 72%, transparent); }
+
+/* ============ 胶片 ============ */
+.film {
+  background: linear-gradient(168deg, #131b1f 0%, #0d1316 46%, #0a1013 100%);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px rgba(226,236,238,.10),
+    inset 0 1px 0 rgba(255,255,255,.06),
+    0 10px 22px -14px rgba(6,14,18,.72),
+    0 1px 2px rgba(6,14,18,.30);
+}
+/* 悬停：胶片被顶起一点，边缘透光 */
+.film-hover { transition: transform .22s ease, box-shadow .22s ease; }
+.film-hover:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 1px rgba(226,236,238,.22),
+    0 16px 30px -16px rgba(6,14,18,.8),
+    0 0 0 1px rgba(121,179,196,.30);
+}
+
+/* 胶片齿孔带 */
+.sprocket {
+  background-image: repeating-linear-gradient(180deg,
+    rgba(214,228,232,.34) 0 5px, transparent 5px 14px);
+  border-radius: 1px;
+}
+
+/* 金属夹子：小矩形 + 顶部高光 + 投影 */
+.clip {
+  background: linear-gradient(158deg, #f0f5f6 0%, #b6c0c5 26%, #79838a 58%, #99a3a8 78%, #d6dee1 100%);
+  box-shadow:
+    0 2px 4px rgba(4,10,13,.68),
+    0 0 0 1px rgba(30,40,45,.55),
+    inset 0 1px 0 rgba(255,255,255,.9),
+    inset 0 -1px 0 rgba(0,0,0,.35);
+  border-radius: 2px;
+}
+/* 夹子下缘的咬口暗线 */
+.clip-bite { background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,.05)); }
+
+/* ============ 灰阶影像：radial-gradient 叠出骨块 / 软组织 ============ */
+/* A：胸廓正位——纵隔亮块 + 两侧肺野暗区 + 肋骨弧 */
+.xray-a {
+  background:
+    radial-gradient(46% 62% at 50% 46%, rgba(228,238,241,.30), transparent 70%),
+    radial-gradient(15% 40% at 50% 40%, rgba(244,250,251,.62), transparent 72%),
+    radial-gradient(30% 46% at 26% 44%, rgba(8,12,14,.85), transparent 76%),
+    radial-gradient(30% 46% at 74% 44%, rgba(8,12,14,.85), transparent 76%),
+    radial-gradient(70% 30% at 50% 92%, rgba(206,220,225,.24), transparent 74%),
+    repeating-linear-gradient(74deg, rgba(226,238,241,.11) 0 2px, transparent 2px 17px),
+    repeating-linear-gradient(-74deg, rgba(226,238,241,.11) 0 2px, transparent 2px 17px),
+    #080c0e;
+}
+/* B：长骨侧位——斜向骨干 + 两侧关节头 */
+.xray-b {
+  background:
+    radial-gradient(22% 15% at 24% 24%, rgba(240,248,250,.58), transparent 72%),
+    radial-gradient(20% 14% at 78% 78%, rgba(240,248,250,.52), transparent 72%),
+    radial-gradient(58% 12% at 50% 50%, rgba(232,242,245,.46), transparent 78%),
+    radial-gradient(11% 9% at 50% 50%, rgba(10,14,16,.72), transparent 80%),
+    radial-gradient(90% 70% at 50% 50%, rgba(150,172,180,.12), transparent 76%),
+    #080c0e;
+}
+/* C：头颅——环状颅板 + 中线 + 颅底亮带 */
+.xray-c {
+  background:
+    radial-gradient(34% 44% at 50% 42%, rgba(12,17,19,.80), transparent 74%),
+    radial-gradient(38% 48% at 50% 42%, rgba(238,247,249,.52), transparent 78%),
+    radial-gradient(44% 54% at 50% 42%, rgba(180,200,208,.16), transparent 80%),
+    radial-gradient(30% 8% at 50% 80%, rgba(244,250,251,.44), transparent 76%),
+    linear-gradient(90deg, transparent 49.4%, rgba(226,238,241,.20) 49.4% 50.6%, transparent 50.6%),
+    #080c0e;
+}
+/* D：软组织／腹部——大片弥散灰阶 + 几点高密度影 */
+.xray-d {
+  background:
+    radial-gradient(60% 52% at 44% 40%, rgba(178,198,206,.26), transparent 74%),
+    radial-gradient(26% 22% at 66% 62%, rgba(236,245,247,.42), transparent 72%),
+    radial-gradient(14% 12% at 30% 68%, rgba(240,248,250,.50), transparent 74%),
+    radial-gradient(20% 16% at 76% 26%, rgba(8,12,14,.70), transparent 76%),
+    radial-gradient(18% 14% at 18% 30%, rgba(8,12,14,.60), transparent 76%),
+    #080c0e;
+}
+
+/* 影像区四角定位刻线（阅片灯的取景框） */
+.reticle { box-shadow: inset 0 0 0 1px rgba(226,238,241,.16); }
+
+/* ============ 灰阶标尺条：黑 → 白 8 级 ============ */
+.wedge {
+  background-image: linear-gradient(90deg,
+    #05080a 0%, #05080a 12.5%,
+    #1c2429 12.5%, #1c2429 25%,
+    #333d43 25%, #333d43 37.5%,
+    #4a555b 37.5%, #4a555b 50%,
+    #626d73 50%, #626d73 62.5%,
+    #808b91 62.5%, #808b91 75%,
+    #a8b2b7 75%, #a8b2b7 87.5%,
+    #e2eaed 87.5%, #e2eaed 100%);
+}
+
+/* ============ 侧栏：灯箱开关面板 ============ */
+.switchplate {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.05), transparent 22%),
+    linear-gradient(180deg, #232c31 0%, #1a2226 58%, #141a1e 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 1px 0 rgba(255,255,255,.04);
+}
+/* 拨钮轨道 */
+.track-on {
+  background: linear-gradient(180deg, #1d3f49, #2f6473);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.6), 0 0 8px rgba(121,179,196,.28);
+}
+.track-off {
+  background: linear-gradient(180deg, #10161a, #1b2327);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.05);
+}
+/* 拨钮推头 */
+.knob {
+  background: linear-gradient(180deg, #e6edef 0%, #b3bdc2 44%, #7c868c 100%);
+  box-shadow: 0 1px 3px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.9);
+  border-radius: 2px;
+}
+/* 亮度刻度：亮 / 灭 */
+.tick-lit { background: linear-gradient(180deg, #cfe9f0, #79b3c4); box-shadow: 0 0 5px rgba(121,179,196,.55); }
+.tick-dim { background: rgba(255,255,255,.11); }
+
+/* 面板丝印小标 —— 需 ≥3:1，压在近黑面板上故用不透明浅灰 */
+.silkscreen { color: #9fb3bd; letter-spacing: .18em; }
+
+/* ============ 小部件 ============ */
+/* 冷蓝指示灯数字（胶片上的读数） */
+.readout { color: #79b3c4; text-shadow: 0 0 10px rgba(121,179,196,.42); }
+/* 胶片上的编号带 */
+.dicom {
+  background: rgba(6,11,13,.72);
+  box-shadow: inset 0 0 0 1px rgba(226,238,241,.12);
+}
+/* 胶片上的白边（片基留白） */
+.film-edge { box-shadow: inset 0 0 0 1px rgba(226,236,238,.16), inset 0 0 22px rgba(0,0,0,.55); }
+
+/* 检索高亮：胶片上用冷蓝底 */
+mark { background: #2a4d58; color: #eaf4f6; padding: 0 3px; border-radius: 2px; }

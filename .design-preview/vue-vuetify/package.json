@@ -1,0 +1,3 @@
+{"name":"p-vuetify","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0 --port 8108"},
+"dependencies":{"vue":"^3.5.12","vuetify":"^3.7.4","@mdi/font":"^7.4.47"},
+"devDependencies":{"@vitejs/plugin-vue":"^5.1.4","vite":"^5.4.10"}}

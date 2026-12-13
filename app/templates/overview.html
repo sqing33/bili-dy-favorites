@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{%- import "_ui.html" as ui %}
+{% block title %}归纳 · 收藏夹知识库{% endblock %}
+{% block content %}
+
+{%- set sub = '自动分组，每组给一句判断和建议先看哪条。' ~ (' · ' ~ (report.created_at | dt) if report else '') %}
+{% call ui.head('归纳', sub) %}
+  <button class="btn btn-md" type="button"
+          onclick="bdfPost('/api/v1/reports/overview', {force: true}, this)">重新生成</button>
+  {%- if report %}<a class="btn btn-md" href="/api/v1/reports/{{ report.id }}.md">导出 Markdown</a>{% endif %}
+{% endcall %}
+
+{%- if report and report.degraded %}
+{{ ui.notice('LLM 不可用，以下是按标签做的机械分组（degraded）。') }}
+{%- endif %}
+
+<div class="groups">
+  {%- for g in groups %}
+  {%- set tier = loop.index0 % 3 %}
+  {%- set band = ['rgba(74,144,217,.13)', 'rgba(229,83,61,.11)', 'rgba(122,122,122,.09)'][tier] %}
+  {%- set line = ['#4a90d9', '#e5533d', '#7a7a7a'][tier] %}
+  {%- set ringc = ['b', 'r', 'p'][tier] %}
+  {%- set markc = ['mk-b', 'mk-r', 'mk-ink'][tier] %}
+  {% call ui.sheet(rot=(0.3 if loop.index0 % 2 else -0.35), seed=['a','b','c'][tier], tape=('y' if loop.first else None), cls='group') %}
+    <div class="group-hd" style="background:{{ band }}">
+      {% call ui.ring(ringc) %}<span class="n hand">{{ loop.index }}</span>{% endcall %}
+      <h3>{{ g.name }}</h3>
+      <span class="ct hand">{{ g.item_ids | length }} 条</span>
+    </div>
+    {{ ui.rule('', line, 1.6) }}
+    <div class="group-bd">
+      <p class="group-line">{{ g.one_line }}</p>
+      {%- if g.why %}
+      <p class="group-why">{{ ui.frame('c', 'soft') }}<span class="mk {{ markc }}">建议</span>{{ g.why }}</p>
+      {%- endif %}
+      {%- for iid in g.item_ids %}
+      <div class="gi">
+        <span class="n hand">{{ loop.index }}</span>
+        <a class="t" href="/items/{{ iid }}">{{ titles.get(iid, iid) }}</a>
+      </div>
+      {%- if not loop.last %}{{ ui.rule() }}{% endif %}
+      {%- endfor %}
+    </div>
+  {% endcall %}
+  {%- else %}
+  {{ ui.empty_box('还没有归纳结果。点「重新生成」，或先入库一些条目。') }}
+  {%- endfor %}
+</div>
+
+{% endblock %}

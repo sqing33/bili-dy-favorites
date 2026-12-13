@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+
+/* ============================================================
+   N1 · 蓝图工程制图
+   ============================================================ */
+
+/* ===== signature 0：技术网格（8px 细格 + 40px 粗格）===== */
+body {
+  background-color: #0e2a47;
+  color: #e6f0fa;
+  background-image:
+    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px),
+    linear-gradient(rgba(255,255,255,.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.09) 1px, transparent 1px);
+  background-size: 8px 8px, 8px 8px, 40px 40px, 40px 40px;
+  background-attachment: fixed;
+}
+
+/* ===== 图纸卡片：1px 线框、零圆角、无阴影 ===== */
+.sheet {
+  position: relative;
+  border: 1px solid #3f74ab;
+  background: #12325a;
+  --tick: #7fb2e0;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.sheet:hover { border-color: #7fb2e0; --tick: #ffb703; }
+.sheet-hi { background: #16406f; }
+
+/* ===== signature 1：图框标题栏 (title block) ===== */
+.tblock {
+  display: flex;
+  border-top: 1px solid #3f74ab;
+  background: rgba(14,42,71,.28);
+}
+.tcell {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 14px 5px;
+  border-right: 1px solid #3f74ab;
+}
+.tcell:last-child { border-right: 0; }
+.tk, .tv {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tk { font-size: 9px; line-height: 1.25; letter-spacing: .14em; text-transform: uppercase; color: #6d95bb; }
+.tv { font-size: 10px; line-height: 1.3; letter-spacing: .04em; color: #9dc0e0; }
+
+/* ===== signature 2：角尺标记（四角 L 形定位角）===== */
+.tick {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  pointer-events: none;
+  opacity: .72;
+  border-style: solid;
+  border-width: 0;
+  border-color: var(--tick);
+  transition: border-color .15s ease, opacity .15s ease;
+}
+.tick-tl { top: 5px; left: 5px; border-top-width: 1px; border-left-width: 1px; }
+.tick-tr { top: 5px; right: 5px; border-top-width: 1px; border-right-width: 1px; }
+.tick-bl { bottom: 5px; left: 5px; border-bottom-width: 1px; border-left-width: 1px; }
+.tick-br { bottom: 5px; right: 5px; border-bottom-width: 1px; border-right-width: 1px; }
+.sheet:hover .tick { opacity: 1; }
+
+/* ===== signature 3：尺寸标注线 ===== */
+.dim { display: flex; align-items: center; }
+.dim-end { flex: none; width: 1px; height: 9px; background: #7fb2e0; }
+.dim-line { position: relative; flex: 1 1 0; height: 1px; background: #7fb2e0; }
+.dim-v {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 6px;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  color: #ffb703;
+}
+
+/* ===== signature 4：剖面线填充（未填充区域）===== */
+.hatch {
+  background-image: repeating-linear-gradient(45deg,
+    rgba(255,255,255,.07) 0 1px, transparent 1px 8px);
+}
+
+/* 运行中进度：行进虚线 */
+.bar-run {
+  background-image: repeating-linear-gradient(90deg,
+    #7fb2e0 0 5px, rgba(127,178,224,.16) 5px 9px);
+  animation: march .9s linear infinite;
+}
+@keyframes march { from { background-position-x: 0; } to { background-position-x: 9px; } }
+
+/* 检索命中 */
+mark {
+  background: rgba(127,178,224,.24);
+  color: #e6f0fa;
+  padding: 0 2px;
+  box-shadow: inset 0 -1px 0 #7fb2e0;
+}
+
+::selection { background: rgba(255,183,3,.32); color: #e6f0fa; }
+
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: #0e2a47; }
+::-webkit-scrollbar-thumb { background: #2b5480; border: 2px solid #0e2a47; }
+::-webkit-scrollbar-thumb:hover { background: #3f74ab; }

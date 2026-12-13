@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-font-smoothing: antialiased; }
+body {
+  background: #fbfbfc;
+  color: #16161d;
+  font-feature-settings: "cv02","cv03","cv04","ss01";
+}
+
+/* 细网格底纹，很淡，只在顶部 */
+.canvas-grid {
+  background-image:
+    linear-gradient(rgba(22,22,29,.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(22,22,29,.028) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(#000, transparent 78%);
+  -webkit-mask-image: linear-gradient(#000, transparent 78%);
+}
+
+/* 等宽数字 */
+.tnum { font-variant-numeric: tabular-nums; }
+
+mark { background: #fdf0b8; color: #16161d; padding: 0 2px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(196,123,22,.14); }
+::selection { background: rgba(94,106,210,.18); }
+
+/* 键盘提示 */
+kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid #e9e9ef;
+  border-bottom-width: 2px;
+  background: #fbfbfc;
+  color: #84848f;
+}

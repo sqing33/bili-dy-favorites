@@ -1,0 +1,227 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =====================================================================
+   R1 · 生物形态 Biomorphic
+   signature: 卵石轮廓 / 苔藓叶脉 / 柔光径向渐变 / 双卵石标记 + 卵石分隔线
+   ⚠ 这里的类只写 background / border / box-shadow / border-radius /
+     transition / 伪元素，绝不写 position、padding、display（按钮除外，
+     按钮类自成一体，不再叠加工具类）。
+   ===================================================================== */
+
+body { background-color: #F6F0E3; color: #2A2E25; }
+::selection { background: #CBDAC0; color: #22301F; }
+*:focus-visible { outline: 2px solid rgba(62, 92, 69, 0.42); outline-offset: 2px; }
+
+/* ---------- S1 · 卵石轮廓（不对称圆角） ---------- */
+.pebble-a { border-radius: 48px 30px 54px 34px / 36px 50px 32px 48px; }
+.pebble-b { border-radius: 34px 54px 30px 48px / 50px 32px 48px 36px; }
+.pebble-c { border-radius: 52px 36px 46px 30px / 32px 48px 34px 50px; }
+.pebble-d { border-radius: 30px 46px 36px 52px / 48px 34px 50px 32px; }
+.pebble-e { border-radius: 44px 44px 30px 56px / 40px 52px 44px 34px; }
+.pebble-f { border-radius: 56px 30px 44px 44px / 34px 44px 52px 40px; }
+.pebble-s { border-radius: 20px 14px 22px 15px / 15px 21px 14px 20px; }
+.pebble-tiny { border-radius: 12px 9px 13px 8px / 9px 12px 8px 13px; }
+
+/* ---------- S2 · 材质：柔光径向渐变（苔绿 / 陶土 / 沙色） ---------- */
+.mat-cream {
+  background-color: #FBF6EC;
+  background-image:
+    radial-gradient(128% 96% at 2% 0%, rgba(216, 229, 201, 0.62) 0%, rgba(216, 229, 201, 0) 58%),
+    radial-gradient(90% 78% at 100% 102%, rgba(233, 205, 186, 0.42) 0%, rgba(233, 205, 186, 0) 62%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(62, 92, 69, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.58), 0 16px 30px -26px rgba(52, 66, 45, 0.65);
+}
+.mat-moss {
+  background-color: #DFEAD4;
+  background-image:
+    radial-gradient(120% 88% at 0% 0%, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 56%),
+    radial-gradient(86% 82% at 100% 104%, rgba(154, 180, 134, 0.80) 0%, rgba(154, 180, 134, 0) 66%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(62, 92, 69, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.66), 0 18px 32px -28px rgba(52, 66, 45, 0.72);
+}
+.mat-clay {
+  background-color: #EFD9C8;
+  background-image:
+    radial-gradient(124% 94% at 6% 2%, rgba(255, 247, 239, 0.80) 0%, rgba(255, 247, 239, 0) 60%),
+    radial-gradient(88% 86% at 102% 104%, rgba(193, 116, 80, 0.62) 0%, rgba(193, 116, 80, 0) 64%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(160, 94, 66, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.58), 0 18px 32px -28px rgba(120, 70, 48, 0.72);
+}
+.mat-sand {
+  background-color: #EFE3CB;
+  background-image:
+    radial-gradient(122% 92% at 4% 0%, rgba(255, 252, 242, 0.78) 0%, rgba(255, 252, 242, 0) 58%),
+    radial-gradient(88% 84% at 100% 104%, rgba(190, 166, 122, 0.55) 0%, rgba(190, 166, 122, 0) 64%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(160, 137, 95, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.58), 0 18px 32px -28px rgba(110, 92, 60, 0.62);
+}
+.mat-forest {
+  background-color: #2E4634;
+  background-image:
+    radial-gradient(110% 92% at 0% 0%, rgba(132, 162, 120, 0.42) 0%, rgba(132, 162, 120, 0) 58%),
+    radial-gradient(92% 84% at 102% 104%, rgba(201, 127, 93, 0.26) 0%, rgba(201, 127, 93, 0) 64%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(30, 44, 32, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 22px 38px -28px rgba(30, 44, 32, 0.92);
+}
+.mat-pale {
+  background-color: #F7F2E7;
+  background-image: radial-gradient(120% 90% at 6% 0%, rgba(203, 218, 192, 0.38) 0%, rgba(203, 218, 192, 0) 60%);
+  border: 1px dashed rgba(62, 92, 69, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* ---------- S3 · 卵石按钮 ---------- */
+.btnp {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 11px 20px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; line-height: 1;
+  border: 1px solid transparent; cursor: pointer; white-space: nowrap;
+  border-radius: 22px 18px 24px 16px / 16px 24px 18px 22px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.btnp-sm { padding: 7px 14px; font-size: 11.5px; border-radius: 16px 13px 17px 12px / 12px 17px 13px 16px; }
+.btnp-primary { background-color: #2E4634; color: #F7F2E7; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 10px 18px -12px rgba(30, 44, 32, 0.95); }
+.btnp-primary:hover { background-color: #22301F; transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 14px 22px -12px rgba(30, 44, 32, 0.9); }
+.btnp-primary:active { transform: translateY(0) scale(0.985); }
+.btnp-ghost { background-color: rgba(255, 255, 255, 0.58); color: #33402F; border-color: rgba(62, 92, 69, 0.20); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+.btnp-ghost:hover { background-color: #FFFFFF; border-color: rgba(62, 92, 69, 0.34); transform: translateY(-1px); }
+.btnp-ghost:active { transform: translateY(0) scale(0.985); }
+.btnp-cream { background-color: #F7F0E2; color: #2E4634; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 20px -12px rgba(12, 20, 14, 0.7); }
+.btnp-cream:hover { background-color: #FFFCF4; transform: translateY(-1px); }
+.btnp-cream:active { transform: translateY(0) scale(0.985); }
+.btnp-quiet { background-color: transparent; color: #4C6B52; border-color: rgba(62, 92, 69, 0.16); }
+.btnp-quiet:hover { background-color: rgba(169, 190, 150, 0.22); color: #2E4634; }
+
+/* ---------- 侧栏药丸 ---------- */
+.navp {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 10px 12px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em;
+  color: #5A614F; text-align: left; background-color: transparent;
+  border-radius: 20px 14px 22px 16px / 16px 22px 14px 20px;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.navp:hover { background-color: rgba(169, 190, 150, 0.30); color: #2E4634; transform: translateX(2px); }
+.navp:active { transform: translateX(0) scale(0.99); }
+.navp-on { background-color: #2E4634; color: #F7F2E7; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 18px -12px rgba(30, 44, 32, 0.95); }
+.navp-on:hover { background-color: #3A5540; color: #FFFDF6; transform: translateX(2px); }
+
+/* ---------- 小药丸 / 标签 ---------- */
+.chipp {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  color: #4B5544; background-color: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(62, 92, 69, 0.14);
+  border-radius: 14px 10px 16px 11px / 11px 16px 10px 14px;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+button.chipp { cursor: pointer; }
+.chipp:hover { background-color: #FFFFFF; border-color: rgba(62, 92, 69, 0.30); }
+button.chipp:active { transform: scale(0.98); }
+.chipp-on { background-color: #2E4634; color: #F7F2E7; border-color: #2E4634; }
+.chipp-on:hover { background-color: #22301F; color: #FFFDF6; }
+
+.platp {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 8px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+  border: 1px solid transparent;
+  border-radius: 9px 7px 10px 6px / 7px 10px 6px 9px;
+}
+.plat-bili { background-color: rgba(46, 70, 52, 0.86); color: #F1F6EA; border-color: rgba(35, 53, 40, 0.55); }
+.plat-dy { background-color: rgba(201, 127, 93, 0.92); color: #FFF6EF; border-color: rgba(169, 97, 63, 0.5); }
+
+/* ---------- 输入 ---------- */
+.fieldp {
+  width: 100%; padding: 11px 16px; font-size: 13px; line-height: 1.6; color: #2A2E25;
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(62, 92, 69, 0.16);
+  border-radius: 22px 16px 24px 18px / 18px 24px 16px 22px;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+.fieldp::placeholder { color: #979C8C; }
+.fieldp:focus { outline: none; background-color: #FFFFFF; border-color: rgba(62, 92, 69, 0.36); box-shadow: 0 0 0 4px rgba(169, 190, 150, 0.35); }
+.fieldp-lead { padding-left: 40px; }
+.fieldp-dark { background-color: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.26); color: #F6F0E3; }
+.fieldp-dark.fieldp-lead { padding-left: 40px; }
+.fieldp-dark::placeholder { color: rgba(246, 240, 227, 0.62); }
+.fieldp-dark:focus { background-color: rgba(255, 255, 255, 0.20); border-color: rgba(255, 255, 255, 0.48); box-shadow: 0 0 0 4px rgba(169, 190, 150, 0.26); }
+
+/* ---------- 行 / 链接 ---------- */
+.rowp {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 9px 11px; text-align: left;
+  border-radius: 16px 12px 18px 13px / 13px 18px 12px 16px;
+  transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+button.rowp { cursor: pointer; }
+.rowp:hover { background-color: rgba(255, 255, 255, 0.68); transform: translateX(2px); }
+.rowp:active { transform: translateX(0) scale(0.995); }
+.rowp-top { align-items: flex-start; }
+.rowp-sel { background-color: rgba(255, 255, 255, 0.92); box-shadow: inset 0 0 0 1px rgba(62, 92, 69, 0.22), 0 8px 16px -14px rgba(46, 70, 52, 0.6); }
+
+.linkp-flat { padding-left: 0; padding-right: 0; }
+.linkp {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 3px 7px; font-size: 11px; font-weight: 600; color: #4C6B52;
+  border-radius: 10px 8px 11px 7px / 8px 11px 7px 10px;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+.linkp:hover { background-color: rgba(169, 190, 150, 0.34); color: #22301F; }
+.linkp:active { transform: translateY(1px); }
+
+/* ---------- 卵石圆点 / 序号 ---------- */
+.dot {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+}
+.dotp {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  border-radius: 52% 48% 44% 56% / 48% 52% 46% 54%;
+}
+
+/* ---------- 进度 ---------- */
+.trackp { height: 8px; overflow: hidden; background-color: rgba(62, 92, 69, 0.13); border-radius: 6px 4px 7px 5px / 5px 7px 4px 6px; }
+.trackp > span { display: block; height: 100%; border-radius: inherit; transition: width 0.5s ease; }
+.trackp-ok > span { background-color: #6D8A63; background-image: linear-gradient(90deg, #4C6B52, #86A175); }
+.trackp-run > span { background-image: linear-gradient(90deg, #B48660, #D2A87C); }
+.trackp-fail > span { background-image: linear-gradient(90deg, #B4705A, #CB9179); }
+
+/* ---------- 缩略图角标 ---------- */
+.playp {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 34px; width: 34px; color: #2E4634;
+  background-color: rgba(251, 247, 238, 0.74);
+  border: 1px solid rgba(46, 70, 52, 0.16);
+  border-radius: 50% 50% 46% 54% / 54% 46% 50% 50%;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+.durchip {
+  position: absolute; right: 8px; bottom: 8px; padding: 2px 7px;
+  font-size: 10.5px; letter-spacing: 0.02em; color: #F6F0E3;
+  background-color: rgba(35, 48, 34, 0.62);
+  border-radius: 9px 7px 10px 6px / 7px 10px 6px 9px;
+}
+
+/* ---------- 悬停抬起 ---------- */
+.lift { transition: transform 0.22s ease, box-shadow 0.22s ease; }
+.lift:hover { transform: translateY(-3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 26px 42px -30px rgba(46, 70, 52, 0.85); }
+.lift:active { transform: translateY(-1px); }
+
+/* ---------- 关键词高亮 ---------- */
+mark.hlp {
+  color: inherit; padding: 0 2px; border-radius: 3px;
+  background-image: linear-gradient(180deg, rgba(233, 203, 184, 0) 10%, rgba(233, 203, 184, 0.9) 10%, rgba(233, 203, 184, 0.9) 88%, rgba(233, 203, 184, 0) 92%);
+}
+
+/* ---------- 动画 ---------- */
+@keyframes floaty { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(-10px, -16px, 0) scale(1.045); } }
+.floaty { animation: floaty 18s ease-in-out infinite; }
+@keyframes fadeup { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.fadeup { animation: fadeup 0.4s ease-out both; }
+@keyframes pulsep { 0%, 100% { opacity: 1; } 50% { opacity: 0.32; } }
+.pulse-dot { animation: pulsep 1.9s ease-in-out infinite; }
+@keyframes spinp { to { transform: rotate(360deg); } }
+.spin-slow { animation: spinp 2.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .floaty, .pulse-dot, .spin-slow, .fadeup { animation: none; }
+}

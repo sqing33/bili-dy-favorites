@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{%- import "_ui.html" as ui %}
+{% block title %}{{ (card.title if card else item.title) }} · 收藏夹知识库{% endblock %}
+{% block content %}
+
+{%- set dur = item.duration_ms | ms if item.duration_ms else '' %}
+{%- set title = card.title if card else item.title %}
+{%- set summary = (card.summary if card else '') or '' %}
+
+{% call ui.head(title, summary) %}
+  <a class="btn btn-md" href="/items">返回</a>
+{% endcall %}
+
+<div class="detail">
+  <div class="detail-main">
+
+    {#- ---------------- 核心要点 ---------------- -#}
+    <section class="detail-sec">
+      {{ ui.sec('核心要点', (card_data.points | length ~ ' 条') if card_data.points else '—') }}
+      <ol>
+        {%- for p in card_data.points %}
+        <li>
+          <div class="pt-row">
+            {% call ui.ring('r', 'pt-ring') %}<span class="pt-n hand">{{ loop.index }}</span>{% endcall %}
+            <span class="pt-t">{{ p }}</span>
+          </div>
+          {%- if not loop.last %}{{ ui.rule() }}{% endif %}
+        </li>
+        {%- else %}
+        <li>{{ ui.empty_box('这条还没有生成要点') }}</li>
+        {%- endfor %}
+      </ol>
+    </section>
+
+    {#- ---------------- 可执行步骤 ---------------- -#}
+    <section class="detail-sec">
+      {{ ui.sec('可执行步骤', (card_data.steps | length ~ ' 步') if card_data.steps else '—', 'b') }}
+      <ol class="steps">
+        {%- for s in card_data.steps %}
+        <li class="step">
+          {%- if not loop.last %}{{ ui.vrule('step-vrule') }}{% endif %}
+          <span class="step-n"><span class="hand">{{ loop.index }}</span></span>
+          <span class="step-t">{{ s }}</span>
+        </li>
+        {%- else %}
+        <li>{{ ui.empty_box('这条还没有生成步骤') }}</li>
+        {%- endfor %}
+      </ol>
+    </section>
+
+    {#- ---------------- 容易踩的坑 ---------------- -#}
+    <section class="detail-sec">
+      {{ ui.sec('容易踩的坑', (card_data.pitfalls | length ~ ' 条') if card_data.pitfalls else '—', 'r') }}
+      <ul>
+        {%- for p in card_data.pitfalls %}
+        <li class="pitfall">
+          {{ ui.frame('c', 'red') }}
+          {{ ui.icon('triangle-alert', 'ico-13') }}
+          <span>{{ p }}</span>
+        </li>
+        {%- else %}
+        <li>{{ ui.empty_box('没有记录到坑') }}</li>
+        {%- endfor %}
+      </ul>
+    </section>
+
+    {#- ---------------- 原文金句 ---------------- -#}
+    <section class="detail-sec">
+      {{ ui.sec('原文金句', (card_data.quotes | length ~ ' 条') if card_data.quotes else '—') }}
+      {%- for q in card_data.quotes %}
+      <figure class="quote">
+        {{ ui.frame('c', 'soft') }}
+        {{ ui.icon('quote', 'ico-30 ico-fill qmark') }}
+        <blockquote>{{ q.text }}</blockquote>
+        {%- if q.start_ms is not none %}
+        <figcaption class="hand">—
+          <a class="wavy wavy-p" href="{{ item.url }}{% if item.platform == 'bilibili' %}?t={{ (q.start_ms // 1000) }}{% endif %}" target="_blank" rel="noreferrer">{{ q.start_ms | ms }}</a>
+          {%- if q.quote_verified is defined and not q.quote_verified %} · 模糊匹配{% endif %}
+        </figcaption>
+        {%- endif %}
+      </figure>
+      {%- else %}
+      {{ ui.empty_box('这条没有提取到金句') }}
+      {%- endfor %}
+    </section>
+
+    {#- ---------------- 字幕 ---------------- -#}
+    <section class="detail-sec">
+      {{ ui.sec('字幕', (blocks | length ~ ' 段') if blocks else '—', 'p') }}
+      {%- if blocks %}
+      <ol>
+        {%- for b in blocks %}
+        <li class="tline"><span class="tl hand">{{ b.start_ms | ms }}</span><span>{{ b.text }}</span></li>
+        {%- endfor %}
+      </ol>
+      {%- else %}
+      {{ ui.empty_box('这条还没有字幕') }}
+      {%- endif %}
+    </section>
+
+    {#- ---------------- 画面文字 OCR ---------------- -#}
+    {%- if ocr %}
+    <section class="detail-sec">
+      {{ ui.sec('画面文字 OCR', ocr | length ~ ' 帧', 'p') }}
+      <ul>
+        {%- for o in ocr %}
+        <li class="oline"><span class="ol hand">#{{ o.image_index }}</span><span class="ot">{{ o.text }}</span></li>
+        {%- endfor %}
+      </ul>
+    </section>
+    {%- endif %}
+  </div>
+
+  {#- ---------------- 侧栏 ---------------- -#}
+  <aside class="aside aside-sticky">
+    {{ ui.thumb(item, true) }}
+
+    {% call ui.sheet(rot=0.3, seed='b') %}
+      <div class="kv-list">
+        {%- set kvs = [('平台', PLAT_LABEL.get(item.platform, item.platform)),
+                       ('作者', item.author_name or ''),
+                       ('时长', dur),
+                       ('收藏于', item.collected_at | date),
+                       ('状态', item.state),
+                       ('卡片', card.quality_status if card else '未生成')] %}
+        {%- for k, v in kvs %}
+        <div class="kv"><span class="k">{{ k }}</span><span class="v">{{ v }}</span></div>
+        {%- if not loop.last %}{{ ui.rule() }}{% endif %}
+        {%- endfor %}
+      </div>
+    {% endcall %}
+
+    {%- if item.tags %}
+    {% call ui.sheet(rot=-0.3, seed='c') %}
+      <div class="tags-sheet">
+        <div class="hd">{{ ui.tick('y') }}<span>标签</span></div>
+        <div class="bd">{% for t in item.tags %}{{ ui.tag(t) }}{% endfor %}</div>
+      </div>
+    {% endcall %}
+    {%- endif %}
+
+    <a class="btn btn-md btn-block {{ 'btn-blue' if item.platform == 'bilibili' else 'btn-red' }}" href="{{ item.url }}" target="_blank" rel="noreferrer">在原站打开 {{ ui.icon('external-link', 'ico-12') }}</a>
+    <a class="btn btn-md btn-block" href="/api/v1/items/{{ item.item_id }}/transcript?format=srt">下载 SRT</a>
+  </aside>
+</div>
+
+{% endblock %}

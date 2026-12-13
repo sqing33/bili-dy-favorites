@@ -1,0 +1,162 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background-color: #f4f3ee;
+    color: #1a1712;
+  }
+  ::selection {
+    background-color: #ebd9d2;
+    color: #1a1712;
+  }
+  input,
+  button,
+  textarea {
+    font: inherit;
+  }
+  mark {
+    background-image: linear-gradient(to top, rgba(178, 59, 42, 0.16) 0 46%, transparent 46%);
+    background-color: transparent;
+    color: inherit;
+    padding: 0 1px;
+  }
+}
+
+/* 材质层：只负责 background / border / shadow / 伪元素，位置与尺寸一律交给工具类。 */
+@layer components {
+  /* ── 五线谱：5 条 1px 细线，行距 5.2px，21px 高 ── */
+  .staff {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(26, 23, 18, 0.22) 0 1px,
+      transparent 1px 5.2px
+    );
+  }
+  .staff-dense {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(26, 23, 18, 0.26) 0 1px,
+      transparent 1px 4px
+    );
+  }
+  .staff-v {
+    background-image: repeating-linear-gradient(
+      to right,
+      rgba(26, 23, 18, 0.16) 0 1px,
+      transparent 1px 5.2px
+    );
+  }
+  .staff-fade {
+    -webkit-mask-image: linear-gradient(to right, #000 52%, rgba(0, 0, 0, 0.05) 100%);
+    mask-image: linear-gradient(to right, #000 52%, rgba(0, 0, 0, 0.05) 100%);
+  }
+
+  /* ── 印张：版画纸面 ── */
+  .paper {
+    background-color: #fbfaf5;
+    border: 1px solid rgba(26, 23, 18, 0.14);
+    box-shadow: 0 1px 0 rgba(26, 23, 18, 0.045), 0 18px 30px -30px rgba(26, 23, 18, 0.5);
+  }
+  .paper-sunk {
+    background-color: rgba(26, 23, 18, 0.028);
+    border: 1px solid rgba(26, 23, 18, 0.1);
+  }
+  .paper-quiet {
+    background-color: rgba(251, 250, 245, 0.6);
+    border: 1px solid rgba(26, 23, 18, 0.1);
+  }
+  .paper-band {
+    background-color: #f0eee6;
+  }
+
+  /* 版画内衬框：大卡专用，两条细线套框 */
+  .plate::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(26, 23, 18, 0.09);
+    pointer-events: none;
+  }
+
+  /* ── 交互 ── */
+  .btn-accent {
+    background-color: #b23b2a;
+    border: 1px solid #9d3323;
+    color: #fbfaf5;
+  }
+  .btn-accent:hover {
+    background-color: #9d3323;
+    box-shadow: 0 6px 14px -10px rgba(178, 59, 42, 0.9);
+  }
+  .btn-line {
+    background-color: transparent;
+    border: 1px solid rgba(26, 23, 18, 0.24);
+    color: #1a1712;
+  }
+  .btn-line:hover {
+    background-color: rgba(26, 23, 18, 0.045);
+    border-color: rgba(26, 23, 18, 0.4);
+  }
+  .navrow {
+    background-color: transparent;
+    border-left: 2px solid transparent;
+    border-radius: 1px;
+  }
+  .navrow:hover {
+    background-color: rgba(26, 23, 18, 0.042);
+    border-left-color: rgba(26, 23, 18, 0.26);
+  }
+  .navrow-on {
+    background-color: rgba(178, 59, 42, 0.05);
+    border-left-color: #b23b2a;
+  }
+  .navrow-on:hover {
+    background-color: rgba(178, 59, 42, 0.08);
+    border-left-color: #b23b2a;
+  }
+  .field {
+    background-color: rgba(251, 250, 245, 0.92);
+    border: 1px solid rgba(26, 23, 18, 0.18);
+    box-shadow: inset 0 1px 0 rgba(26, 23, 18, 0.04);
+  }
+  .field:hover {
+    border-color: rgba(26, 23, 18, 0.3);
+  }
+  .field:focus {
+    outline: none;
+    border-color: rgba(178, 59, 42, 0.5);
+    box-shadow: 0 0 0 3px rgba(178, 59, 42, 0.08);
+  }
+  .chip {
+    background-color: transparent;
+    border: 1px solid rgba(26, 23, 18, 0.18);
+  }
+  .chip:hover {
+    background-color: rgba(26, 23, 18, 0.045);
+    border-color: rgba(26, 23, 18, 0.34);
+  }
+  .chip-on {
+    background-color: #1a1712;
+    border-color: #1a1712;
+    color: #fbfaf5;
+  }
+  .chip-on:hover {
+    background-color: #332d25;
+    border-color: #332d25;
+  }
+  .lrow {
+    background-color: transparent;
+  }
+  .lrow:hover {
+    background-color: rgba(26, 23, 18, 0.032);
+  }
+  .lrow-on {
+    background-color: rgba(26, 23, 18, 0.05);
+  }
+}

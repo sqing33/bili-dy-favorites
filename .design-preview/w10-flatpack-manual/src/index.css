@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { background: #ffffff; color: #1d1d1d; }
+  ::selection { background: #ffdb00; color: #1d1d1d; }
+}
+
+@layer components {
+  /* 说明书面板：2px 均匀黑线，纯白底，无阴影 */
+  .fp-panel { border: 2px solid #1d1d1d; background: #ffffff; }
+  .fp-panel-blue { border-color: #0058a3; }
+  /* 等轴测图纸底纹：极浅的直线网格，不参与正文 */
+  .fp-grid {
+    background-image:
+      linear-gradient(#f2f2f2 1px, transparent 1px),
+      linear-gradient(90deg, #f2f2f2 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .fp-grid-blue {
+    background-image:
+      linear-gradient(#eef3f8 1px, transparent 1px),
+      linear-gradient(90deg, #eef3f8 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+}

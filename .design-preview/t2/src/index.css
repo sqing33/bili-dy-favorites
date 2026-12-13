@@ -1,0 +1,154 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --album: #EDE4D0;
+  --paper: #FCF7EA;
+  --ink: #272B26;
+  --post: #4A5A6E;
+  --verm: #B23F2A;
+  --cover: #2C342C;
+}
+
+html { -webkit-font-smoothing: antialiased; }
+body {
+  background-color: #EDE4D0;
+  background-image:
+    radial-gradient(920px 340px at 28% -120px, rgba(255,255,255,.7), transparent 72%),
+    radial-gradient(700px 500px at 100% 0%, rgba(255,255,255,.35), transparent 65%),
+    repeating-linear-gradient(0deg, rgba(120,100,66,.055) 0 1px, transparent 1px 30px);
+  background-attachment: fixed;
+  color: #272B26;
+}
+::selection { background: rgba(178,63,42,.16); }
+button, input, textarea, select { font: inherit; border-radius: 0; }
+input:focus, textarea:focus { outline: none; }
+h1, h2, h3 { text-wrap: balance; }
+
+/* signature 1/2 · 邮票纸面：齿孔边 + 内缩细框 + 雕版横纹 */
+.stamp {
+  background-color: #FCF7EA;
+  background-image: repeating-linear-gradient(0deg, rgba(39,43,38,.042) 0 1px, transparent 1px 6px);
+  overflow: hidden;
+  box-shadow: 0 1px 0 rgba(255,255,255,.75) inset, 0 18px 30px -26px rgba(46,36,16,.55);
+  transition: background-color .2s ease, box-shadow .2s ease, transform .16s ease;
+}
+.stamp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 50% 0, #EDE4D0 0 3.4px, transparent 3.9px),
+    radial-gradient(circle at 50% 100%, #EDE4D0 0 3.4px, transparent 3.9px),
+    radial-gradient(circle at 0 50%, #EDE4D0 0 3.4px, transparent 3.9px),
+    radial-gradient(circle at 100% 50%, #EDE4D0 0 3.4px, transparent 3.9px);
+  background-size: 13px 8px, 13px 8px, 8px 13px, 8px 13px;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+}
+.stamp::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid rgba(39,43,38,.13);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.35);
+}
+.stamp-act { cursor: pointer; }
+.stamp-act:hover {
+  background-color: #FFFCF2;
+  box-shadow: 0 1px 0 rgba(255,255,255,.85) inset, 0 22px 34px -26px rgba(46,36,16,.62);
+}
+.stamp-act:active { transform: translateY(1px); }
+
+.panel { background-color: rgba(252,247,234,.66); border: 1px solid rgba(39,43,38,.14); }
+.panel-soft { background-color: rgba(39,43,38,.045); border: 1px solid rgba(39,43,38,.09); }
+.panel-deep { background-color: #F1E7D2; border: 1px solid rgba(39,43,38,.16); }
+
+/* 按钮 / 输入 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  border: 1px solid rgba(39,43,38,.32);
+  background-color: #FCF7EA;
+  color: #272B26;
+  font-size: 12.5px;
+  line-height: 1;
+  letter-spacing: .02em;
+  padding: .66rem .95rem;
+  box-shadow: 0 1px 0 rgba(255,255,255,.7) inset;
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .12s ease;
+}
+.btn:hover {
+  background-color: #FFFDF6;
+  border-color: rgba(39,43,38,.55);
+  box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 6px 14px -10px rgba(39,36,20,.6);
+}
+.btn:active { transform: translateY(1px); box-shadow: inset 0 2px 5px rgba(39,43,38,.18); }
+.btn-primary {
+  background-color: #B23F2A;
+  border-color: #98301E;
+  color: #FBF2E4;
+  background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 1px, transparent 1px 4px);
+}
+.btn-primary:hover { background-color: #BC4A34; border-color: #8A2A19; }
+.btn-primary:active { box-shadow: inset 0 2px 6px rgba(0,0,0,.3); }
+.btn-sm { font-size: 11.5px; padding: .5rem .72rem; }
+
+.field {
+  width: 100%;
+  background-color: transparent;
+  border-bottom: 1px solid rgba(39,43,38,.28);
+  padding: .55rem .2rem;
+  font-size: 13px;
+  color: #272B26;
+  transition: border-color .16s ease, background-color .16s ease;
+}
+.field::placeholder { color: #8A8574; }
+.field:hover { border-bottom-color: rgba(39,43,38,.5); background-color: rgba(255,252,243,.5); }
+.field:focus { border-bottom-color: #272B26; background-color: rgba(255,252,243,.78); }
+.field-icon { padding-left: 1.5rem; }
+
+.mark { background: transparent; color: #272B26; border-bottom: 1.5px solid #B23F2A; padding-bottom: 1px; }
+
+/* signature 5 · 册封：布纹墨绿封面 + 烫金细线 */
+.cover {
+  background-color: #2C342C;
+  background-image:
+    radial-gradient(480px 220px at 12% -6%, rgba(255,255,255,.075), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.026) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 4px);
+  box-shadow: inset -1px 0 0 rgba(255,255,255,.07), inset 0 0 90px rgba(0,0,0,.34);
+}
+.foil-rule { background-image: linear-gradient(90deg, rgba(214,188,133,0), rgba(214,188,133,.62), rgba(214,188,133,0)); }
+
+.navrow {
+  color: rgba(236,229,208,.72);
+  border: 1px solid transparent;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.navrow:hover { color: #F4EEDC; background-color: rgba(255,255,255,.07); }
+.navrow:active { background-color: rgba(0,0,0,.18); }
+.navrow-on {
+  background-color: #FCF7EA;
+  color: #272B26;
+  box-shadow: 0 8px 16px -14px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.7);
+}
+.navrow-on:hover { background-color: #FFFDF5; color: #272B26; }
+.navrow-on::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 7px;
+  background-image: radial-gradient(circle at 100% 50%, #2C342C 0 2.4px, transparent 2.9px);
+  background-size: 7px 10px;
+  background-repeat: repeat-y;
+}

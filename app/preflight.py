@@ -11,8 +11,7 @@ Exit codes (§11.3 step 4 — `migrate` only runs after exit 0):
     3  extension missing (pg_trgm 1.6) or CREATE TEMP TABLE denied
     4  gateway api_key empty or invalid
 
-Embedding is deliberately **not** probed (§0 ruling 3 / §4.4 item 19): the gateway's
-`/v1/embeddings` returns 500 `not implemented` and vectors are P2 (§18).
+Semantic search uses local concept vectors. No embedding service is required.
 """
 from __future__ import annotations
 
@@ -191,7 +190,7 @@ class Report:
             "checked_at": _now_iso(),
             "fatal": list(self.fatal),
             "note": ("fatal 非空表示本次体检不通过；退出码 1=本机资源/2375/代理，"
-                     "2=PG/Redis 不可达，3=扩展缺失，4=网关 key。embedding 属 P2，不探测。"),
+                     "2=PG/Redis 不可达，3=扩展缺失，4=严格模式下的网关异常。语义检索在本地运行。"),
             "warnings": list(self.warnings),
             "hints": dict(self.hints),
             "checks": self.checks,
@@ -276,6 +275,8 @@ def check_tcp(rep: Report, s) -> None:
         ("tcp_redis", _redis_host(s), _redis_port(s), "fatal", EXIT_DEPS),
         ("tcp_gateway", _gateway_host(s), _gateway_port(s), "soft", EXIT_GATEWAY),
     ):
+        if name == "tcp_gateway" and not (s.gateway_base_url.strip() and s.gateway_key.strip()):
+            continue
         ok, detail = tcp(host, port, timeout=3.0)
         rep.add(name, ok=ok, level=level, code=code, host=host, port=port,
                 detail=detail if ok else f"{host}:{port} {detail}")
@@ -424,20 +425,14 @@ def check_redis(rep: Report, s) -> None:
 
 def check_gateway(rep: Report, s) -> dict:
     """Returns the capability bits used for `mode`. Never probes /v1/embeddings (§0 #3)."""
-    key_path = s.secrets_dir / "gateway" / "api_key"
-    raw = ""
-    try:
-        raw = key_path.read_text(encoding="utf-8").strip()
-    except Exception:
-        raw = ""
-    key_ok = bool(raw) or bool(s.gateway_api_key)
-    rep.add("gateway_api_key", ok=key_ok, level="fatal", code=EXIT_GATEWAY,
-            hint=(f"{key_path} 是空文件（init-perms 只建空文件）。写入真实值后重跑："
-                  f"printf '%s' '<gateway-key>' > ./secrets/gateway/api_key && chmod 600 ./secrets/gateway/api_key"),
-            path=str(key_path), bytes=len(raw), detail="present" if key_ok else "empty file")
-
     out = {"ok": False, "base_url": s.gateway_base_url, "models_found": [],
            "chat": False, "asr": False, "vision": False, "status": None}
+    configured = bool(s.gateway_base_url.strip() and s.gateway_key.strip())
+    rep.add("gateway_api_key", ok=configured, level="soft", code=EXIT_GATEWAY,
+            detail="configured" if configured else "未配置模型网关，保留本地检索和抽取式卡片",
+            hint="在本地配置 GATEWAY_BASE_URL 和 secrets/gateway/api_key 后再启用模型服务。")
+    if not configured:
+        return out
     try:
         with httpx.Client(timeout=8, trust_env=False) as c:
             headers = {"Authorization": f"Bearer {s.gateway_key}"} if s.gateway_key else {}
@@ -495,7 +490,7 @@ def run() -> dict:
         "vision": "ok" if gw.get("vision") else "off",
         "queue": "redis" if redis_ok else "pg_only",
         "lexical_search": "ok" if rep.checks.get("pg_trgm", {}).get("ok") else "off",
-        "embedding": "p2_disabled",
+        "embedding": "local_sparse",
     }
     doc = rep.document(mode)
     doc["ok"] = not rep.fatal

@@ -78,7 +78,7 @@ x-nas-env: &nas-env
   RQ_KEY_PREFIX: ${RQ_KEY_PREFIX:-bdf:rq}
   REDIS_SOCKET_TIMEOUT_S: ${REDIS_SOCKET_TIMEOUT_S:-5}
   # --- 模型网关（OpenAI 兼容；不带 /v1，代码内部拼）---
-  GATEWAY_BASE_URL: ${GATEWAY_BASE_URL:-http://192.168.1.100:16487}
+  GATEWAY_BASE_URL: ${GATEWAY_BASE_URL:-}
   # 网关 key 不走 *_FILE 变量：app/config.py 的 Settings.gateway_key 读的是
   # SECRETS_DIR/gateway/api_key（见下面的 SECRETS_DIR）。这里曾有
   # GATEWAY_API_KEY_FILE / INTERNAL_TOKEN_FILE / SESSION_KEY_FILE 三个变量，app/ 里没有

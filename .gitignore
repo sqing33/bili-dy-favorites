@@ -28,3 +28,4 @@ node_modules
 .design-preview/**/.vite-cache/
 .design-preview/**/.shot-index.png
 /config/local.env
+/config/runtime.env

@@ -22,3 +22,14 @@ def test_disabled_gateway_is_local(monkeypatch, tmp_path, url, key):
                 operation()
             assert exc.value.code == 'gateway_disabled'
     send.assert_not_called()
+
+    from app import preflight
+    monkeypatch.setattr(preflight, 'STRICT', False)
+    probe = Mock(return_value=(True, 'ok'))
+    monkeypatch.setattr(preflight, 'tcp', probe)
+    report = preflight.Report()
+    preflight.check_tcp(report, settings)
+    assert probe.call_count == 2
+    assert not preflight.check_gateway(report, settings)['ok']
+    assert not report.fatal
+    send.assert_not_called()

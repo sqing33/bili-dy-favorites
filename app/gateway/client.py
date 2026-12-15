@@ -1,11 +1,11 @@
-"""Gateway client for the NAS OpenAI-compatible endpoint.
+"""Gateway client for an explicitly configured OpenAI-compatible endpoint.
 
 Only three capabilities are used in this project:
   * chat.completions  -> card generation / global overview / QA synthesis
   * audio.transcriptions -> ASR (model=asr-1.0)
   * chat vision (image_url content parts) -> frame understanding
 
-No embedding calls: vector search is P2 (see plan §18).
+Vector retrieval runs locally and never calls this client.
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ class ChatResult:
 class Gateway:
     def __init__(self, base_url: str | None = None, api_key: str | None = None, timeout: float = 120.0):
         s = get_settings()
-        self.base_url = (base_url or s.gateway_base_url).rstrip("/")
+        self.base_url = (s.gateway_base_url if base_url is None else base_url).strip().rstrip("/")
         self.api_key = api_key if api_key is not None else s.gateway_key
         self._client = httpx.Client(
             base_url=self.base_url,
@@ -58,6 +58,10 @@ class Gateway:
             follow_redirects=False,
             trust_env=False,  # never route gateway calls through the host proxy
         )
+
+    def _require_configured(self) -> None:
+        if not self.api_key.strip() or not self.base_url:
+            raise GatewayError("模型网关未配置，已保留本地证据", code="gateway_disabled")
 
     def _headers(self) -> dict[str, str]:
         # Deliberately no Content-Type here: the ASR endpoint posts multipart and httpx
@@ -90,6 +94,7 @@ class Gateway:
         timeout: float | None = None,
         _retried: bool = False,
     ) -> ChatResult:
+        self._require_configured()
         s = get_settings()
         body: dict[str, Any] = {
             "model": model or s.chat_model,
@@ -148,6 +153,7 @@ class Gateway:
           在这里偷偷重发会重复计费，交给调用方降级。
         - reasoning_content 只在 delta 里出现且不进正文，直接忽略。
         """
+        self._require_configured()
         s = get_settings()
         body: dict[str, Any] = {
             "model": model or s.chat_model,
@@ -207,6 +213,7 @@ class Gateway:
         json_mode: bool = False,
         max_tokens: int = 1200,
     ) -> ChatResult:
+        self._require_configured()
         s = get_settings()
         parts: list[dict] = [{"type": "text", "text": prompt}]
         for p in image_paths:
@@ -223,6 +230,7 @@ class Gateway:
 
     # ---------------- asr ----------------
     def transcribe(self, audio_path: Path, *, model: str | None = None, language: str = "zh") -> dict:
+        self._require_configured()
         s = get_settings()
         path = Path(audio_path)
         if path.stat().st_size > s.asr_max_bytes:

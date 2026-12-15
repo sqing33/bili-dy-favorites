@@ -74,7 +74,7 @@ class Settings:
     rq_key_prefix: str = field(default_factory=lambda: _str("RQ_KEY_PREFIX", "bdf:rq"))
 
     # --- Gateway ---
-    gateway_base_url: str = field(default_factory=lambda: _str("GATEWAY_BASE_URL", "http://192.168.1.100:16487"))
+    gateway_base_url: str = field(default_factory=lambda: _str("GATEWAY_BASE_URL", ""))
     gateway_api_key: str = field(default_factory=lambda: _str("GATEWAY_API_KEY", ""))
     asr_model: str = field(default_factory=lambda: _str("ASR_MODEL", "asr-1.0"))
     chat_model: str = field(default_factory=lambda: _str("CHAT_MODEL", "MiniMax-M3.1-Flash"))

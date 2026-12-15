@@ -209,7 +209,7 @@ class FakeRepo:
             return dict(self.items[uid])
         self.item_inserts += 1
         row = {"id": str(uuid.uuid4()), "item_uid": uid,
-               "platform_item_id": item.platform_item_id, "published_revision": 0}
+               "platform_item_id": item.platform_item_id, "published_revision": 0, "extra": item.extra}
         self.items[uid] = row
         return dict(row)
 
@@ -1059,7 +1059,7 @@ def test_resume_after_interrupt_continues_and_does_not_duplicate(tmp_path):
     assert {row["platform_item_id"] for row in repo.items.values()} == {"a1", "a2", "a3", "a4", "a5"}
 
 
-def test_walk_pages_skips_completed_collection_on_incremental(tmp_path):
+def test_walk_pages_rechecks_first_page_after_completed_incremental(tmp_path):
     repo = FakeRepo()
     store = make_store(tmp_path, repo=repo)
     calls: list[str] = []
@@ -1075,7 +1075,8 @@ def test_walk_pages_skips_completed_collection_on_incremental(tmp_path):
     calls.clear()
     stats = dy.walk_pages(fetch, store, collection_key="f1", cursor_key="items",
                           on_page=lambda p: len(p.items), sleep=lambda s: None)
-    assert calls == [] and stats.stopped == "already_complete"
+    assert calls == ["0"] and stats.finished
+    calls.clear()
 
     # 全量模式重新走一遍
     store.clear_cursor("f1", "items")
@@ -1193,12 +1194,13 @@ def test_collect_item_writes_item_blocks_and_collection_link(tmp_path):
     kinds = [b["kind"] for b in repo.blocks]
     assert kinds.count("description") == 1
     assert kinds.count("comment") == 3
-    # media 任务带签名 URL（只在 PG 的 jobs.payload 里，不进 Redis）
+    # 非允许域名的媒体地址以及浏览器上下文都不进入任务。
     media = [j for j in repo.jobs if j["type_"] == "understand.item"]
     assert len(media) == 1
     assert media[0]["queue"] == "media"
-    assert media[0]["payload"]["play_urls"][0] == "https://v.example/play-1.mp4"
-    assert media[0]["payload"]["referer"] == "https://www.douyin.com/"
+    assert media[0]["payload"]["play_urls"] == []
+    assert {"ua", "referer", "cover"}.isdisjoint(media[0]["payload"])
+    assert "play_urls" not in row["extra"]
     assert ("detail", "ok") in [(s[1], s[2]) for s in repo.stages]
     assert ("comments", "ok") in [(s[1], s[2]) for s in repo.stages]
     assert job["id"] in repo.finish_calls

@@ -282,109 +282,118 @@ def _discover(job: dict, payload: dict) -> None:
     `item_id <> ALL(ARRAY['00000000-...'])`, which is true for every row — so every
     discover pass marked the whole folder inactive.
     """
-    import time as _t
-
-    folder_id = str(payload.get("folder_id") or "")
-    mode = payload.get("mode", "incremental")
-    run_id = payload.get("run_id", "")
     cookies = _cookies()
     if not cookies:
         repo.block_job(job["id"], "AUTH_MISSING", "AUTH_MISSING")
         _mark_auth("AUTH_MISSING", "AUTH_MISSING")
         return
+    try:
+        with BiliClient(cookies) as c:
+            nav = c.nav()
+            if not nav.get("is_login"):
+                repo.block_job(job["id"], "AUTH_EXPIRED", "AUTH_EXPIRED")
+                _mark_auth("AUTH_EXPIRED", "AUTH_EXPIRED")
+                return
+            _discover_folders(job, payload, c, nav)
+    except BiliError as exc:
+        if exc.code in (-101, -400, -403):
+            _mark_auth('AUTH_EXPIRED', 'AUTH_EXPIRED')
+            repo.block_job(job['id'], 'AUTH_EXPIRED', 'AUTH_EXPIRED')
+        elif exc.code in (-412, -352, -509):
+            _mark_risk('captcha', '需要人工确认', {'code': exc.code})
+            repo.block_job(job['id'], 'RISK_VERIFY', 'RISK_VERIFY')
+        else:
+            repo.fail_job(job['id'], 'FOLDER_READ_FAILED', '收藏夹读取失败', retry_in_s=120)
+    except Exception:
+        log.exception('discover failed')
+        repo.fail_job(job['id'], 'DISCOVER_FAILED', '未能完成读取', retry_in_s=120)
+
+
+def _discover_folders(job, payload, c, nav):
+    import time as _t
+
+    folder_id = str(payload.get("folder_id") or "")
+    mode = payload.get("mode", "incremental")
+    run_id = payload.get("run_id", "")
+    from ..sync_runs import register_sources
     created = 0
-    with BiliClient(cookies) as c:
-        nav = c.nav()
-        if not nav.get("is_login"):
-            repo.block_job(job["id"], "AUTH_EXPIRED", "AUTH_EXPIRED")
-            _mark_auth("AUTH_EXPIRED", "AUTH_EXPIRED")
+    folder_list = c.folders(str(nav["mid"]))
+    target = [f for f in folder_list if str(f.get("id")) == folder_id] if folder_id else folder_list
+    if folder_id and not target:
+        repo.fail_job(job['id'], 'FOLDER_NOT_FOUND', '找不到指定收藏夹')
+        return
+    for f in target:
+        col = repo.upsert_collection("bilibili", "favorite", str(f["id"]), f.get("title", ""),
+                                     owner_platform_id=str(nav["mid"]), item_count=f.get("media_count", 0),
+                                     raw=f)
+        col_id = str(col["id"])
+
+        # ---- authoritative member set in one call; failure here must never deactivate ----
+        id_rows = c.folder_ids(str(f["id"]))
+
+        local = _local_members(col_id)
+        if id_rows is None:
+            repo.fail_job(job['id'], 'FOLDER_READ_FAILED', '没有取得完整成员列表', retry_in_s=120)
             return
-        folder_list = c.folders(str(nav["mid"]))
-        target = [f for f in folder_list if str(f.get("id")) == folder_id] if folder_id else folder_list
-        for f in target:
-            col = repo.upsert_collection("bilibili", "favorite", str(f["id"]), f.get("title", ""),
-                                         owner_platform_id=str(nav["mid"]), item_count=f.get("media_count", 0),
-                                         raw=f)
-            col_id = str(col["id"])
+        else:
+            remote_order = []
+            for m in id_rows:
+                bvid = m.get("bvid")
+                if bvid and str(bvid) not in remote_order:
+                    remote_order.append(str(bvid))
+            remote = set(remote_order)
+        if len(remote) == len(id_rows) and len(remote) >= int(f.get("media_count") or 0):
+            keep = [iid for bvid, iids in local.items() if bvid in remote for iid in iids]
+            # M2.1：缺席计数，不是「这轮没见到就失活」。
+            #
+            # 一次性 deactivate_missing 在列表接口返回残缺页时会把整夹标 inactive；
+            # 这里连续 2 轮都没见到才真的失活，单轮抖动只累加计数。
+            stats = repo.sync_collection_membership(col_id, keep)
+            if stats["bumped"] or stats["deactivated"]:
+                log.info("folder %s: %s absent this round, %s deactivated, %s kept",
+                         f.get("id"), stats["bumped"], stats["deactivated"], len(keep))
 
-            # ---- full member set in one call; failure here must never deactivate ----
-            try:
-                id_rows = c.folder_ids(str(f["id"]))
-            except BiliError as e:
-                log.warning("fav/resource/ids failed for folder %s: %s", f.get("id"), e)
-                id_rows = None
+        new_bvids = list(remote_order)
+        if mode != "full":
+            pending_local = register_sources(run_id, col_id, [b for b in remote_order if b in local])
+            new_bvids = [b for b in remote_order if b not in local] + pending_local
+        if not new_bvids:
+            continue
 
-            local = _local_members(col_id)
-            if id_rows is None:
-                # No authoritative member list -> only additive work, never destructive.
-                remote_order = [b for b in local]
-                remote = set(remote_order)
-                ids_ok = False
-            else:
-                remote_order = []
-                for m in id_rows:
-                    bvid = m.get("bvid")
-                    if bvid and str(bvid) not in remote_order:
-                        remote_order.append(str(bvid))
-                remote = set(remote_order)
-                ids_ok = True
-
-            if ids_ok:
-                keep = [iid for bvid, iids in local.items() if bvid in remote for iid in iids]
-                gone = [iid for bvid, iids in local.items() if bvid not in remote for iid in iids]
-                # M2.1：缺席计数，不是「这轮没见到就失活」。
-                #
-                # 一次性 deactivate_missing 在列表接口返回残缺页时会把整夹标 inactive；
-                # 这里连续 2 轮都没见到才真的失活，单轮抖动只累加计数。
-                stats = repo.sync_collection_membership(col_id, keep)
-                if stats["bumped"] or stats["deactivated"]:
-                    log.info("folder %s: %s absent this round, %s deactivated, %s kept",
-                             f.get("id"), stats["bumped"], stats["deactivated"], len(keep))
-
-            new_bvids = [b for b in remote_order if b not in local]
-            if mode == "full":
-                # A full run refreshes every member, not just the unseen ones.
-                new_bvids = list(remote_order)
-            if not new_bvids:
-                continue
-
-            # ---- page resource/list only for what we actually need (§7.1.7 增量) ----
-            meta_by_bvid: dict[str, dict] = {}
-            pending = set(new_bvids)
-            page = 1
-            while pending and page <= 50:
-                try:
-                    data = c.folder_page(str(f["id"]), page, 20)
-                except BiliError as e:
-                    log.warning("fav/resource/list page %s failed for folder %s: %s", page, f.get("id"), e)
-                    break
-                for m in data.get("medias") or []:
-                    bvid = m.get("bvid")
-                    if not bvid or str(bvid) not in pending:
-                        continue
-                    meta_by_bvid[str(bvid)] = m
-                    pending.discard(str(bvid))
-                if not data.get("has_more"):
-                    break
-                page += 1
-                _t.sleep(1.0 / max(_s.bili_rate_rps, 0.1))
-
-            for bvid in new_bvids:
-                m = meta_by_bvid.get(bvid)
-                if m is not None and _is_permanently_invalid(m):
-                    log.info("skip %s: permanently invalid (attr=%s type=%s title=%r)",
-                             bvid, m.get("attr"), m.get("type"), m.get("title"))
+        # ---- page resource/list only for what we actually need (§7.1.7 增量) ----
+        meta_by_bvid: dict[str, dict] = {}
+        pending = set(new_bvids)
+        page = 1
+        while pending and page <= 50:
+            data = c.folder_page(str(f["id"]), page, 20)
+            for m in data.get("medias") or []:
+                bvid = m.get("bvid")
+                if not bvid or str(bvid) not in pending:
                     continue
-                child = repo.create_job(
-                    dedupe_key=f"ingest:bili:{bvid}:{run_id}",
-                    type_="ingest.item", queue="collect", platform="bilibili",
-                    stage="collect_item",
-                    payload={"run_id": payload.get("run_id"), "folder_id": str(f["id"]),
-                             "bvid": bvid, "item_key": bvid},
-                )
-                if child:
-                    q.enqueue_job(child)
-                    created += 1
+                meta_by_bvid[str(bvid)] = m
+                pending.discard(str(bvid))
+            if not data.get("has_more"):
+                break
+            page += 1
+            _t.sleep(1.0 / max(_s.bili_rate_rps, 0.1))
+
+        invalid = [b for b, m in meta_by_bvid.items() if _is_permanently_invalid(m)]
+        for bvid in register_sources(run_id, col_id, new_bvids, refresh=mode == "full", unavailable=invalid):
+            m = meta_by_bvid.get(bvid)
+            if m is not None and _is_permanently_invalid(m):
+                log.info("skip %s: permanently invalid (attr=%s type=%s title=%r)",
+                         bvid, m.get("attr"), m.get("type"), m.get("title"))
+                continue
+            child = repo.create_job(
+                dedupe_key=f"ingest:bili:{bvid}:{run_id}",
+                type_="ingest.item", queue="collect", platform="bilibili",
+                stage="collect_item",
+                payload={"run_id": payload.get("run_id"), "folder_id": str(f["id"]),
+                         "bvid": bvid, "item_key": bvid},
+            )
+            if child:
+                q.enqueue_job(child)
+                created += 1
     log.info("discover done: %s job(s) enqueued (mode=%s)", created, mode)
     try:
         repo.touch_cursor("bilibili", f"fav:{payload.get('folder_id') or '-'}", "discover",
@@ -406,55 +415,7 @@ def _collect_item(job: dict, payload: dict) -> None:
         return
     try:
         with BiliClient(cookies) as c:
-            view = c.view(bvid)
-            pages = view.get("pages") or c.pagelist(bvid) or [{"cid": view.get("cid"), "page": 1, "part": view.get("title")}]
-            items = []
-            for idx, p in enumerate(pages[:20]):
-                cid = p.get("cid")
-                if not cid:
-                    continue
-                part_id = str(cid)
-                ni = NormalizedItem(
-                    platform="bilibili",
-                    platform_item_id=bvid,
-                    part_id=part_id,
-                    part_index=idx,
-                    content_type="video",
-                    url=f"https://www.bilibili.com/video/{bvid}" + (f"?p={p.get('page')}" if len(pages) > 1 else ""),
-                    canonical_url=f"https://www.bilibili.com/video/{bvid}",
-                    title=(p.get("part") or view.get("title") or "")[:300],
-                    author_name=(view.get("owner") or {}).get("name"),
-                    author_id=str((view.get("owner") or {}).get("mid") or ""),
-                    published_at=_ts(view.get("pubdate")),
-                    duration_ms=(p.get("duration") or view.get("duration") or 0) * 1000,
-                    description=view.get("desc") or "",
-                    stats=view.get("stat") or {},
-                    extra={"aid": view.get("aid"), "cid": cid, "pages": len(pages)},
-                )
-                row = repo.upsert_item(ni)
-                repo.ensure_stage_state(str(row["id"]), "bilibili")
-                items.append((row, ni, cid))
-            # write collection link
-            folder_id = payload.get("folder_id")
-            if folder_id:
-                col = fetch_one("SELECT id FROM bdf.collections WHERE platform='bilibili' AND platform_collection_id=%s",
-                                (str(folder_id),))
-                if col:
-                    for row, _, _ in items:
-                        repo.link_item(str(col["id"]), str(row["id"]))
-            # raw + media per part (best effort; failures do not block understanding)
-            for row, ni, cid in items:
-                _fetch_assets(row, ni, cid, c, view)
-                media_job = repo.create_job(
-                    dedupe_key=f"understand:{row['id']}:{row['published_revision'] + 1}",
-                    type_="understand.item", queue="media", platform="bilibili",
-                    item_id=str(row["id"]), stage="media",
-                    payload={"item_id": str(row["id"])},
-                )
-                if media_job:
-                    q.enqueue_job(media_job)
-        _mark_ok()
-        repo.finish_job(job["id"])
+            _ingest_view(job, payload, c, bvid)
     except BiliError as e:
         if e.code in (-101, -400, -403):
             repo.block_job(job["id"], "AUTH_EXPIRED", "AUTH_EXPIRED")
@@ -468,6 +429,64 @@ def _collect_item(job: dict, payload: dict) -> None:
     except Exception as e:
         log.exception("collect_item failed")
         repo.fail_job(job["id"], "COLLECT_FAILED", str(e)[:500], retry_in_s=300)
+
+
+def _ingest_view(job, payload, c, bvid):
+    view = c.view(bvid)
+    pages = view.get("pages") or c.pagelist(bvid) or [{"cid": view.get("cid"), "page": 1, "part": view.get("title")}]
+    items = []
+    for idx, p in enumerate(pages):
+        cid = p.get("cid")
+        if not cid:
+            continue
+        part_id = str(cid)
+        ni = NormalizedItem(
+            platform="bilibili",
+            platform_item_id=bvid,
+            part_id=part_id,
+            part_index=idx,
+            content_type="video",
+            url=f"https://www.bilibili.com/video/{bvid}" + (f"?p={p.get('page')}" if len(pages) > 1 else ""),
+            canonical_url=f"https://www.bilibili.com/video/{bvid}",
+            title=(p.get("part") or view.get("title") or "")[:300],
+            author_name=(view.get("owner") or {}).get("name"),
+            author_id=str((view.get("owner") or {}).get("mid") or ""),
+            published_at=_ts(view.get("pubdate")),
+            duration_ms=(p.get("duration") or view.get("duration") or 0) * 1000,
+            description=view.get("desc") or "",
+            stats=view.get("stat") or {},
+            extra={"aid": view.get("aid"), "cid": cid, "pages": len(pages)},
+        )
+        row = repo.upsert_item(ni)
+        repo.ensure_stage_state(str(row["id"]), "bilibili")
+        items.append((row, ni, cid))
+    if not items:
+        repo.fail_job(job['id'], 'UNAVAILABLE', '视频没有可用分集')
+        return
+    # write collection link
+    folder_id = payload.get("folder_id")
+    if folder_id:
+        col = fetch_one("SELECT id FROM bdf.collections WHERE platform='bilibili' AND platform_collection_id=%s",
+                        (str(folder_id),))
+        if col:
+            for row, _, _ in items:
+                repo.link_item(str(col["id"]), str(row["id"]))
+    # raw + media per part (best effort; failures do not block understanding)
+    for row, ni, cid in items:
+        _fetch_assets(row, ni, cid, c, view)
+        media_job = repo.create_job(
+            dedupe_key=f"understand:{row['id']}:{row['published_revision'] + 1}",
+            type_="understand.item", queue="media", platform="bilibili",
+            item_id=str(row["id"]), stage="media",
+            payload={"item_id": str(row["id"]), "run_id": payload.get("run_id")},
+        )
+        from ..sync_runs import attach_job
+        attach_job(payload.get("run_id"), str(row["id"]), "media", media_job,
+                   f"understand:{row['id']}:{row['published_revision'] + 1}")
+        if media_job:
+            q.enqueue_job(media_job)
+    _mark_ok()
+    repo.finish_job(job["id"])
 
 
 def _ts(epoch: int | None):

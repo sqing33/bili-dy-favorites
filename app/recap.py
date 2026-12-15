@@ -50,12 +50,14 @@ def save_schedule(body: ScheduleBody, _: bool = Depends(_owner)):
 
 @router.get("/api/v1/sync-schedules", dependencies=[Depends(_owner)])
 def schedules():
-    from .main import _derive_run_state, _job_counts_many
+    from .main import _result_state, _job_counts_many
+    from .sync_runs import summaries
 
     clock = scheduler.get_scheduler()
     rows = {r["platform"]: r for r in db.fetch_all("SELECT * FROM bdf.sync_schedules")}
     accounts = {a["platform"]: a["state"] for a in repo.list_account_states()}
     counts = _job_counts_many([str(r["last_run_id"]) for r in rows.values() if r["last_run_id"]])
+    results = summaries(counts)
     plans = []
     for platform in PLATFORMS:
         row = rows.get(platform) or {"platform": platform, "enabled": False, "run_at": time(9),
@@ -65,7 +67,7 @@ def schedules():
         row["paused"] = scheduler.PAUSED_STATES.get(accounts.get(platform))
         stats = counts.get(str(row.get("last_run_id")))
         if stats:
-            row["last_result"] = _derive_run_state(**stats)
+            row["last_result"] = _result_state(stats, results[str(row["last_run_id"])])
             row["counts"] = stats
         plans.append(row)
     return {"scheduler_enabled": clock.enabled, "timezone": str(clock.tz),

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% import '_ui.html' as ui %}
+{% block title %}同步结果 · 收藏夹知识库{% endblock %}
+{% block content %}
+{% set names = {'processing':'处理中','partial':'部分完成','searchable':'可检索','failed_items':'失败或暂停','unavailable':'不可用'} %}
+{% set states = {'queued':'排队中','running':'处理中','done':'完成','partial':'部分完成','failed':'需要处理'} %}
+{% call ui.head('同步结果', ('B 站' if platform == 'bilibili' else '抖音') ~ ' · ' ~ states.get(state, state) ~ ' · 已完成 ' ~ done ~ ' / ' ~ total ~ ' 个任务') %}
+  <a class="btn btn-sm" href="/collect">返回采集</a><a class="btn btn-sm" href="/tasks">任务</a>
+{% endcall %}
+<div class="chips"><span class="mk">发现 {{ summary.discovered }} 个作品</span>
+<span class="mk">已入库 {{ summary.stored }} 条</span><span class="mk">复用 {{ summary.reused }} 条</span>
+{% for code,name in names.items() %}<span class="mk">{{ name }} {{ summary[code] }}</span>{% endfor %}</div>
+<p>同一作品在多个收藏夹只计一次，分 P 视频按分集入库。部分完成的条目可能只有文字资料。</p>
+{% macro action(id, blocked) %}
+  {% if blocked %}<a class="btn btn-sm" href="/collect">检查登录</a>{% endif %}
+  <button type="button" class="btn btn-sm" hx-post="/api/v1/jobs/{{ id }}/{{ 'resume' if blocked else 'retry' }}" hx-swap="none">{{ '已处理，恢复' if blocked else '重试' }}</button>
+{% endmacro %}
+{% for issue in issues %}<p>读取收藏夹未完成 · {{ issue.reason }} {{ action(issue.id,issue.status=='blocked') }}</p>{% endfor %}
+{% if items %}
+<label>显示 <select id="result-filter"><option value="">全部结果</option>{% for code,name in names.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select></label>
+{% call ui.sheet(rot=0, seed='a') %}
+{% for it in items %}
+<article data-result="{{ it.result }}" style="padding:14px 0;border-bottom:1px dashed currentColor;overflow-wrap:anywhere">
+  <span class="mk">{{ names[it.result] }}</span>
+  {% if it.item_id %}<a href="/items/{{ it.item_id }}">{{ it.title or it.source_key }}</a>{% else %}{{ it.source_key }}{% endif %}
+  {% if it.reused and not it.retry_id %} · 复用{% endif %}
+  {% if it.reason %}<p>{{ it.hint or it.reason }}</p>{% endif %}
+  {% if it.retry_id %}{{ action(it.retry_id, it.blocked) }}
+  {% elif it.item_id and it.result == 'partial' %}
+    {% if it.local_path %}<p>可将有权使用的素材放到 <code>{{ it.local_path }}</code> 后重试。</p>{% endif %}
+    <button type="button" class="btn btn-sm" hx-post="/api/v1/sync/{{ run_id }}/items/{{ it.item_id }}/retry" hx-swap="none">仅重新分析此条</button>
+  {% endif %}
+</article>
+{% endfor %}
+{% endcall %}
+{% elif not issues %}{{ ui.empty_box('正在读取收藏夹…' if state in ('running','queued') else '本次没有发现作品。') }}{% endif %}
+<script>
+const picker = document.getElementById('result-filter');
+if (picker) {
+  picker.value = location.hash.slice(1);
+  picker.onchange = function () {
+    history.replaceState(null, '', location.pathname + '#' + picker.value);
+    for (const row of document.querySelectorAll('[data-result]')) row.hidden = !!picker.value && row.dataset.result !== picker.value;
+  };
+  picker.onchange();
+}
+{% if state in ('running','queued') %}setTimeout(function () { if (!document.hidden) location.reload(); else document.addEventListener('visibilitychange', () => location.reload(), {once:true}); }, 5000);{% endif %}
+</script>
+{% endblock %}

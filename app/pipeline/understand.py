@@ -134,8 +134,17 @@ def run(item_id: str, payload: dict | None = None) -> None:
             elif not source:
                 probe = media.Probe(error=issue)
         else:
-            revision = repo.start_build_revision(item_id)
             source = _find_source(media_dir)
+            if payload.get('retry_partial') and row['published_revision'] and not source:
+                repo.set_stage(item_id, 'media', 'unavailable', error_code='no_media')
+                return
+            revision = repo.start_build_revision(item_id)
+            if payload.get('retry_partial') and row['published_revision']:
+                # A single-item retry skips collection. Carry platform segments forward.
+                for b in repo.list_blocks(item_id, row['published_revision'], ['cc', 'ai_subtitle']):
+                    repo.insert_block(item_id, revision, b['kind'], b['ordinal'], b['text'],
+                                      start_ms=b['start_ms'], end_ms=b['end_ms'], producer=b['producer'],
+                                      lang=b['lang'], meta=b['meta'], asset_id=b['asset_id'])
             probe = media.probe(source) if source else media.Probe(error="no_media")
         _write_json(media_dir / "probe.json", {"ok": probe.ok, "duration_ms": probe.duration_ms,
                                                "width": probe.width, "height": probe.height,
@@ -170,7 +179,7 @@ def run(item_id: str, payload: dict | None = None) -> None:
                 speech_ok = _transcribe(item_id, row, revision, Path(work), raw_dir, probe, extra,
                                         source=source if probe.has_audio else None)
         else:
-            _transcribe(item_id, row, revision, media_dir, raw_dir, probe, extra)
+            speech_ok = _transcribe(item_id, row, revision, media_dir, raw_dir, probe, extra)
 
         # --- stage 3/4: frames + OCR ---
         ocr_blocks = 0
@@ -190,7 +199,7 @@ def run(item_id: str, payload: dict | None = None) -> None:
 
         # --- stage 7: transcripts + publish ---
         blocks = repo.list_blocks(item_id, revision)
-        complete = bool(ocr_blocks or _has_speech(blocks))
+        complete = bool(ocr_blocks or _has_speech(blocks)) and speech_ok
         if intake:
             complete = (complete and not intake.error and speech_ok and ocr_result is not None
                         and ocr_result.available and not ocr_result.partial and not ocr_result.skipped)
@@ -200,7 +209,7 @@ def run(item_id: str, payload: dict | None = None) -> None:
         repo.publish_revision(item_id, revision, "ready" if complete else "partial")
         if blocks:
             _queue_card(item_id, platform, revision, payload)
-        understood = not douyin or complete
+        understood = complete
     except Exception as e:
         if douyin:
             log.error("understand failed item=%s", item_id)
@@ -292,7 +301,7 @@ def _keep_video() -> bool:
 
 
 def _find_source(media_dir: Path) -> Path | None:
-    for name in ("video.mp4", "source.mp4", "video.m4s", "audio.m4a", "audio.mp3"):
+    for name in ("source.mp4", "video.mp4", "video.m4s", "audio.m4a", "audio.mp3"):
         p = media_dir / name
         if p.exists():
             return p
@@ -309,7 +318,7 @@ def _audio_source(media_dir: Path) -> Path | None:
 
     音频文件优先；只有在没有独立音频时才退回视频文件（单文件封装的老路径）。
     """
-    for name in ("audio.m4a", "audio.mp3", "audio.norm.mp3", "video.mp4", "source.mp4"):
+    for name in ("source.mp4", "audio.m4a", "audio.mp3", "audio.norm.mp3", "video.mp4"):
         p = media_dir / name
         if p.exists() and p.stat().st_size > 0:
             return p
@@ -481,7 +490,7 @@ def _transcribe(item_id: str, row: dict, revision: int, media_dir: Path, raw_dir
         return True
     # ASR path
     audio = media_dir / "audio.norm.mp3"
-    if not audio.exists() and not media.extract_audio(audio_src, audio):
+    if (not audio.exists() or audio_src.name == "source.mp4") and not media.extract_audio(audio_src, audio):
         audio.unlink(missing_ok=True)
     if not audio.exists() or not audio.stat().st_size:
         repo.set_stage(item_id, "asr", "failed", error_code="no_audio_file")

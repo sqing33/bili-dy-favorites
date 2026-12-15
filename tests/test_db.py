@@ -19,7 +19,7 @@ def test_schema_objects(migrated):
     funcs = fetch_one(
         "SELECT count(*) AS n FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='bdf'"
     )["n"]
-    assert tables == 21, f"expected 21 tables, got {tables}"
+    assert tables == 24, f"expected 24 tables, got {tables}"
     assert views == 2
     assert funcs >= 15
     exts = fetch_all("SELECT extname FROM pg_extension WHERE extname='pg_trgm'")
@@ -55,11 +55,11 @@ def test_search_multiword_and_fallback(seeded):
     assert r2["hits"] == []
 
 
-def test_search_mode_p2_rejected(seeded):
+def test_search_modes(seeded):
+    for mode in ("vector", "hybrid"):
+        assert search("显存", mode=mode)["hits"]
     with pytest.raises(ModeNotAllowed):
-        search("显存", mode="vector")
-    with pytest.raises(ModeNotAllowed):
-        search("显存", mode="hybrid")
+        search("显存", mode="unsupported")
     assert search("显存", mode="auto")["mode_used"] == "lexical_only"
 
 

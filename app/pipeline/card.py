@@ -153,8 +153,10 @@ def write_chunks(item_id: str, revision: int, card: dict, blocks: list[dict], it
         repo.insert_chunk(item_id, revision, "card", i, card.get("title", ""), part,
                           search_text=search_text(part), tags=tags, lang="zh")
     # transcript / ocr chunks
-    for kind, doc_type in (("asr", "transcript"), ("cc", "transcript"), ("ai_subtitle", "transcript"), ("ocr", "ocr")):
-        segs = [b for b in blocks if b["kind"] == kind]
+    for kinds, doc_type in ((('asr', 'cc', 'ai_subtitle'), 'transcript'), (('ocr',), 'ocr')):
+        segs = [b for b in blocks if b['kind'] in kinds]
+        if doc_type == 'transcript':
+            segs.sort(key=lambda b: b['start_ms'] or 0)
         if not segs:
             continue
         chs: list[Chunk] = chunks_from_segments(

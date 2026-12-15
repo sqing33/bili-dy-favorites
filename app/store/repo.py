@@ -64,6 +64,7 @@ def upsert_item(item: NormalizedItem) -> dict:
         ON CONFLICT (platform, platform_item_id, part_id)
         DO UPDATE SET
           url = EXCLUDED.url,
+          unavailable_reason = NULL,
           canonical_url = COALESCE(EXCLUDED.canonical_url, bdf.items.canonical_url),
           title = EXCLUDED.title,
           author_name = EXCLUDED.author_name,
@@ -94,7 +95,7 @@ def link_item(collection_id: str, item_id: str, position: int | None = None) -> 
         INSERT INTO bdf.collection_items (collection_id, item_id, position, active)
         VALUES (%s,%s,%s,true)
         ON CONFLICT (collection_id, item_id)
-        DO UPDATE SET active = true, position = EXCLUDED.position, last_seen_at = now()
+        DO UPDATE SET active = true, miss_count = 0, position = EXCLUDED.position, last_seen_at = now()
         RETURNING 1
         """,
         (collection_id, item_id, position),
@@ -448,7 +449,9 @@ def start_build_revision(item_id: str) -> int:
             raise KeyError(item_id)
         rev = (row["building_revision"] or (row["published_revision"] + 1))
         cur.execute("UPDATE bdf.items SET building_revision=%s, state='processing' WHERE id=%s", (rev, item_id))
-        cur.execute("DELETE FROM bdf.blocks WHERE item_id=%s AND revision=%s", (item_id, rev))
+        # Keep platform subtitles and other evidence already written by collectors.
+        cur.execute("DELETE FROM bdf.blocks WHERE item_id=%s AND revision=%s "
+                    "AND kind NOT IN ('cc','ai_subtitle','description','comment')", (item_id, rev))
         cur.execute("DELETE FROM bdf.chunks WHERE item_id=%s AND revision=%s", (item_id, rev))
         c.commit()
         return rev
@@ -474,12 +477,12 @@ def create_job(*, dedupe_key: str, type_: str, queue: str, platform: str | None 
     return fetch_one(
         """
         INSERT INTO bdf.jobs (dedupe_key, type, queue, platform, item_id, stage, payload, priority, max_attempts, due_at)
-        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,COALESCE(%s, now()))
         ON CONFLICT (dedupe_key) WHERE status IN ('queued','running','retry_wait','blocked') DO NOTHING
         RETURNING *
         """,
         (dedupe_key, type_, queue, platform, item_id, stage, jsonb(payload or {}), priority, max_attempts,
-         due_at or utcnow()),
+         due_at),
     )
 
 
@@ -531,7 +534,7 @@ def list_jobs(status: str | None = None, limit: int = 100) -> list[dict]:
 def retry_job(job_id: str) -> bool:
     row = fetch_one(
         """
-        UPDATE bdf.jobs SET status='queued', attempt=0, due_at=now(), error_code=NULL, last_error=NULL,
+        UPDATE bdf.jobs SET status='queued', attempt=0, due_at=now(), enqueued_at=NULL, error_code=NULL, last_error=NULL,
                blocked_reason=NULL, finished_at=NULL, updated_at=now()
         WHERE id=%s AND status IN ('failed','cancelled','blocked') RETURNING id
         """,

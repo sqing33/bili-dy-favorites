@@ -1900,18 +1900,14 @@ def walk_pages(fetch_page: Callable[[str], ItemPage], store: DouyinStore, *,
 
     断点语义：
       * 游标只在 `on_page` 正常返回之后写。中途崩了 → 那一页下次重跑（upsert 幂等，不重复入库）。
-      * `has_more=false` 之后增量模式直接跳过整段（`already_complete`），全量模式由调用方先
-        `clear_cursor`。
+      * 只续跑未完成的扫描。已扫到底的收藏夹下一轮从首页重新检查新增内容。
       * 服务端返回相同游标还声称 has_more → `cursor_stalled`，不再请求，避免死循环。
     """
     sleep = sleep or time.sleep
     stats = WalkStats()
     resume = None if start_cursor is not None else store.get_cursor(collection_key, cursor_key)
-    if resume is not None and not resume.get("has_more", True) and mode != "full":
-        stats.stopped = "already_complete"
-        stats.last_cursor = resume.get("cursor_value")
-        stats.finished = True
-        return stats
+    if mode == "full" or (resume and not resume.get("has_more", True)):
+        resume = None
     cursor = _norm_cursor(start_cursor if start_cursor is not None
                           else (resume or {}).get("cursor_value"))
     while stats.pages < max_pages:
@@ -2057,7 +2053,8 @@ def discover(job: Mapping[str, Any], payload: Mapping[str, Any], *, store: Douyi
     if only:
         picked = [f for f in folders if f.folder_id == only]
         if not picked:
-            log.warning("指定的 folder_id=%s 不在枚举结果里（共 %s 个）", only, len(folders))
+            store.fail_job(job_id, "FOLDER_NOT_FOUND", "找不到指定收藏夹")
+            return {"stopped": "FOLDER_NOT_FOUND"}
         folders = picked
     if not folders:
         log.warning("没有枚举到任何收藏夹")
@@ -2070,20 +2067,25 @@ def discover(job: Mapping[str, Any], payload: Mapping[str, Any], *, store: Douyi
                                       item_count=folder.video_total, raw=folder.raw)
         col_id = str(col["id"]) if col else None
         if col_id is None:
-            log.warning("收藏夹 %s 落库失败（PG 不可用？），本轮只推进游标不建子任务", folder.folder_id)
+            store.fail_job(job_id, "STORE_FAILED", "未能保存收藏夹", retry_in_s=120)
+            return {"stopped": "STORE_FAILED"}
         if mode == "full":
             store.clear_cursor(folder.folder_id, "items")
         # 增量：全量枚举页码，只对新 aweme_id 抓详情（列表排序未验证，不做时间假设）。
         # 「连续 2 次全量未见才 active=false」是 M2.1 的语义，需要一个跨轮次的缺席计数器；
         # 抖音侧这里刻意**只增不删**：收藏夹列表接口一旦限流/改版返回残缺页，
         # deactivate_missing 会把整夹标成 inactive（bilibili 采集器已经踩过这个坑）。
-        known = store.existing_aweme_ids(col_id)
+        from ..sync_runs import tracked
+        known = set() if tracked(run_id) else store.existing_aweme_ids(col_id)
 
         def on_page(page: ItemPage, folder: Folder = folder, col_id: str | None = col_id,
                     known: set[str] = known) -> int:
             created = 0
+            from ..sync_runs import register_sources
+            pending = set(register_sources(run_id, col_id, [it.aweme_id for it in page.items],
+                                            refresh=mode == "full")) if col_id else set()
             for it in page.items:
-                if it.aweme_id in known:
+                if it.aweme_id not in pending or (it.aweme_id in known and mode != "full"):
                     continue
                 if col_id is None:
                     continue
@@ -2095,6 +2097,8 @@ def discover(job: Mapping[str, Any], payload: Mapping[str, Any], *, store: Douyi
                              "collection_id": col_id, "aweme_id": it.aweme_id,
                              "item_key": it.aweme_id, "title": it.title[:120]},
                 )
+                if not child and not store._pg_worth_trying():
+                    raise RuntimeError("未能保存详情任务，保留上一页游标")
                 if child:
                     store.enqueue(child)
                     created += 1
@@ -2117,7 +2121,7 @@ def discover(job: Mapping[str, Any], payload: Mapping[str, Any], *, store: Douyi
         log.info("收藏夹 %s(%s)：%s 页 / %s 条 / 新建 %s 个任务 / 游标 %s%s",
                  folder.name, folder.folder_id, stats.pages, stats.seen, stats.accepted,
                  stats.last_cursor, f" / 停止于 {stats.stopped}" if stats.stopped else "")
-        if stats.stopped in (RISK_VERIFY, WINDOW_CLOSED):
+        if stats.stopped:
             store.block_job(job_id, stats.stopped, stats.stopped)
             summary["stopped"] = stats.stopped
             return summary
@@ -2150,6 +2154,8 @@ def _record_unavailable(store: DouyinStore, job_id: str, aweme_id: str,
             col_id = store.resolve_collection_id(str(payload["folder_id"]))
         if col_id:
             store.link_item(str(col_id), item_id)
+        from ..sync_runs import attach_job
+        attach_job(payload.get("run_id"), item_id, "unavailable", None, None)
     store.finish_job(job_id)
     log.info("%s：%s → unavailable_reason=%s（不重试）", code, aweme_id, reason)
     return {"unavailable": reason, "item_id": item_id}
@@ -2184,6 +2190,14 @@ def collect_item(job: Mapping[str, Any], payload: Mapping[str, Any], *, store: D
         return _record_unavailable(store, job_id, aweme_id, payload, code, "aweme_detail 标记不可用")
 
     ni = normalize_aweme_detail(detail, aweme_id=aweme_id)
+    # Only persist direct media objects accepted by the anonymous reader.
+    from ..pipeline.authorized_media import public_urls
+    play = public_urls(ni.extra.pop("play_urls", []))[:6]
+    images = public_urls(ni.extra.pop("images", []), preserve_positions=True)
+    for field in ("bit_rate_urls", "cover", "anchor_info", "share_url"):
+        ni.extra.pop(field, None)
+    ni.extra.get("music", {}).pop("play_urls", None)
+    ni.url = ni.canonical_url
     if not ni.platform_item_id:
         store.block_job(job_id, BAD_PAYLOAD, BAD_PAYLOAD)
         return {"error": BAD_PAYLOAD}
@@ -2199,8 +2213,8 @@ def collect_item(job: Mapping[str, Any], payload: Mapping[str, Any], *, store: D
 
     store.ensure_stage_state(item_id)
     store.set_stage(item_id, "detail", "ok",
-                    metrics={"play_urls": len(ni.extra.get("play_urls") or []),
-                             "images": len(ni.extra.get("images") or []),
+                    metrics={"play_urls": len(play),
+                             "images": len(images),
                              "duration_ms": ni.duration_ms})
 
     # 简介块（§7.2.2 第 8 步：blocks(description/comment)）
@@ -2235,18 +2249,16 @@ def collect_item(job: Mapping[str, Any], payload: Mapping[str, Any], *, store: D
     else:
         log.warning("%s 没有 collection_id，无法写 collection_items", aweme_id)
 
-    # media 下载交给 worker-media：play_addr 是短时签名 URL，只写进 jobs.payload（§7.2.2 第 10 步）
+    # Worker receives no browser context or signed links.
     media_job = store.create_job(
         dedupe_key=f"understand:{item_id}:{revision}",
         type_="understand.item", queue="media", platform=PLATFORM, item_id=item_id,
         stage="media",
-        payload={"item_id": item_id, "platform": PLATFORM,
-                 "play_urls": (ni.extra.get("play_urls") or [])[:6],
-                 "cover": ni.extra.get("cover"),
-                 "images": (ni.extra.get("images") or [])[:12],
-                 "referer": "https://www.douyin.com/",
-                 "ua": (session.check_fingerprint_consistency() or {}).get("ua")},
+        payload={"item_id": item_id, "platform": PLATFORM, "run_id": payload.get("run_id"),
+                 "play_urls": play, "images": images},
     )
+    from ..sync_runs import attach_job
+    attach_job(payload.get("run_id"), item_id, "media", media_job, f"understand:{item_id}:{revision}")
     if media_job:
         store.enqueue(media_job)
     store.finish_job(job_id)
@@ -2350,21 +2362,14 @@ def risk():
 
 @app.post("/api/v1/douyin/sync", dependencies=[Depends(_require_internal_token)])
 def sync(body: SyncBody):
-    """自给自足的触发入口。
-
-    `POST /api/v1/sync` 在抖音还没有任何 collections 行时会算出空 folder 列表、一个 job 都不建；
-    这里不依赖已有收藏夹，直接建一个「枚举全部收藏夹」的 discover job。
-    """
-    store = DouyinStore()
-    job = store.create_job(
-        dedupe_key=f"ingest:{PLATFORM}:__all__:{body.mode}",
-        type_="ingest.item", queue="collect", platform=PLATFORM, stage="discover",
-        payload={"mode": body.mode, "folder_id": body.folder_id},
-    )
-    if job:
-        store.enqueue(job)
-    return {"ok": True, "job_id": str(job["id"]) if job else None,
-            "note": None if job else "已有同 key 的活跃任务"}
+    """Trigger the same tracked scan as web and scheduled runs."""
+    from ..sync_runs import start_sync
+    try:
+        result = start_sync(PLATFORM, [body.folder_id] if body.folder_id else None, body.mode)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"ok": True, "job_id": result.get("job_id"), "run_id": result["run_id"],
+            "note": result.get("skipped")}
 
 
 def main() -> None:

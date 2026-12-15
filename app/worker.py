@@ -227,7 +227,7 @@ def dispatch(job: dict) -> None:
     if jtype == "understand.item":
         from .pipeline.understand import run as run_understand
 
-        run_understand(_require_item(job))
+        run_understand(_require_item(job), payload=payload)
         repo.finish_job(job["id"])
     elif jtype == "card.build":
         from .pipeline.card import generate_card

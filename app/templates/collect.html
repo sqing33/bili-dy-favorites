@@ -71,9 +71,9 @@
       <div class="collect-folders" id="bili-folders" role="group" aria-label="B站收藏夹"></div>
       <div class="collect-actions">
         <button class="btn btn-sm btn-primary" type="button" id="bili-sync-selected" disabled>同步选中</button>
-        <button class="btn btn-sm" type="button" id="bili-sync-all" disabled>全量同步</button>
+        <button class="btn btn-sm" type="button" id="bili-sync-all" disabled>同步全部收藏夹</button>
       </div>
-      <p class="cc-hint">“同步选中”只处理勾选的收藏夹；“全量同步”不传 folder_ids，同步已保存的全部合集。</p>
+      <p class="cc-hint">“同步选中”只处理勾选的收藏夹；“同步全部收藏夹”会检查账号下所有收藏夹，已完成的内容会复用。</p>
     </div>
   </div>
   {% endcall %}
@@ -393,7 +393,7 @@
       var empty = document.createElement('p');
       empty.className = 'collect-folder-empty hand';
       empty.textContent = biliOk
-        ? '还没有发现收藏夹；可先点“全量同步”让采集器去发现。'
+        ? '还没有发现收藏夹；可先点“同步全部收藏夹”让采集器去发现。'
         : '采集器当前不可用，暂时读不到收藏夹。';
       list.appendChild(empty);
       updateFolderCount();
@@ -892,13 +892,26 @@
       meta.appendChild(timeNode(r.created_at, '—'));
       row.appendChild(meta);
 
-      var rid = document.createElement('span');
+      var rid = document.createElement('a');
+      rid.href = '/collect/runs/' + encodeURIComponent(r.id);
+      rid.setAttribute('aria-label', '查看批次结果 ' + String(r.id).slice(0, 8));
       rid.className = 'collect-run-id';
-      rid.textContent = r.id ? '#' + String(r.id).slice(0, 8) : '';
+      rid.textContent = '查看结果 →';
       if (r.id) rid.title = 'run ' + r.id;
       row.appendChild(rid);
 
       list.appendChild(row);
+      if (r.summary) {
+        var s = r.summary;
+        var detail = document.createElement('a');
+        detail.href = rid.href;
+        detail.className = 'cc-hint';
+        detail.style.display = 'block';
+        detail.textContent = '发现 ' + s.discovered + ' · 入库 ' + s.stored + ' · 处理中 ' + s.processing +
+          ' · 可检索 ' + s.searchable + ' · 部分完成 ' + s.partial + ' · 不可用 ' + s.unavailable +
+          ' · 失败 ' + s.failed_items + ' · 复用 ' + s.reused;
+        list.appendChild(detail);
+      }
     }
   }
 
@@ -1185,6 +1198,11 @@
     api('/api/v1/sync', { method: 'POST', body: body }).then(function (d) {
       var created = d && typeof d.jobs_created === 'number' ? d.jobs_created : 0;
       var runId = d && d.run_id ? String(d.run_id).slice(0, 8) : '';
+      var submitted = d.runs && d.runs[opts.platform];
+      if (submitted && submitted.skipped) {
+        notify(submitted.skipped, 'warn');
+        return refreshState(false);
+      }
       notify(opts.label + '已提交：' + created + ' 个任务' +
         (runId ? '（run ' + runId + '…）' : '') + '。', 'ok');
       return refreshState(false);
@@ -1221,7 +1239,7 @@
 
     var all = $('bili-sync-all');
     if (all) all.addEventListener('click', function () {
-      syncNow({ platform: 'bilibili', allFolders: true, mode: 'incremental', button: all, label: '全量同步' });
+      syncNow({ platform: 'bilibili', allFolders: true, mode: 'incremental', button: all, label: '同步全部收藏夹' });
     });
 
     var dy = $('dy-sync');

@@ -113,7 +113,7 @@
         </div>
         <p class="rc-muted">上次触发 · {% if plan.last_triggered %}{{ (plan.last_triggered|dt)[:16] }} · {{ results.get(plan.last_result, '未知') }}
           {% if plan.counts %}（完成 {{ plan.counts.done }}/{{ plan.counts.total }}，阻塞 {{ plan.counts.blocked }}）{% endif %}
-          {% if plan.last_run_id %}<a class="rc-link" href="/collect">查看进度</a>{% endif %}
+          {% if plan.last_run_id %}<a class="rc-link" href="/collect/runs/{{ plan.last_run_id }}">查看进度</a>{% endif %}
           {% else %}暂无记录{% endif %}</p>
         <div class="rc-row"><button class="btn btn-md" type="submit">保存{{ PLAT_LABEL[p] }}设置</button><output aria-live="polite"></output></div>
       </form>

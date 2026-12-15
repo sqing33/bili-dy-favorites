@@ -56,6 +56,19 @@ def _target(url: str) -> tuple[str, str]:
     return host, parsed.path
 
 
+def public_urls(urls, *, preserve_positions=False):
+    result = []
+    for url in urls:
+        try:
+            _target(url)
+        except MediaError:
+            if preserve_positions:
+                result.append("")
+        else:
+            result.append(url)
+    return result
+
+
 class _PublicHTTPS(http.client.HTTPSConnection):
     def connect(self) -> None:
         # Check every answer, then use the exact sockaddr, never resolve the name again.

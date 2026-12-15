@@ -23,6 +23,7 @@ from . import auth, lan, ratelimit, scheduler, queue as q
 from .config import get_settings
 from .db import fetch_all, fetch_one, health as db_health
 from .models import ms_to_label
+from . import sync_runs
 from .search import rag
 from .search.lexical import ModeNotAllowed, search
 from .store import repo
@@ -232,8 +233,8 @@ def api_search(
         res = search(q, limit=k, mode=mode, platform=platform, collection_id=collection_id,
                      tag=tag, date_from=date_from, date_to=date_to)
     except ModeNotAllowed as e:
-        raise HTTPException(400, detail={"code": "p2_not_implemented",
-                                          "message": f"mode={e.mode} 为 P2，本期只支持 lexical/auto"})
+        raise HTTPException(400, detail={"code": "invalid_search_mode",
+                                          "message": f"未知检索模式 {e.mode}"})
     res["took_ms"] = int((time.monotonic() - t0) * 1000)
     return res
 
@@ -579,64 +580,65 @@ def api_sync(body: dict = Body(default={}), _: bool = Depends(_require_owner)):
     # `platforms: []` means "nothing", not "default to everything" — use `is None`
     # rather than `or`, otherwise an empty list silently starts a full sync.
     requested = body.get("platforms")
-    platforms = ["bilibili", "douyin"] if requested is None else list(requested)
+    if requested is not None and not isinstance(requested, list):
+        raise HTTPException(400, "平台列表格式无效")
+    platforms = ["bilibili", "douyin"] if requested is None else requested
     unknown = [p for p in platforms if p not in ("bilibili", "douyin")]
     if unknown:
         raise HTTPException(400, detail={"code": "unknown_platform", "platforms": unknown})
     if not platforms:
         return JSONResponse({"run_id": None, "jobs_created": 0, "platforms": []}, status_code=202)
     mode = body.get("mode", "incremental")
-    folder_ids = body.get("folder_ids") or []
-    # `all_folders` means "ignore the local collection list and let the collector
-    # enumerate every folder on the platform". Without it, a platform whose only
-    # local rows are demo/stale folders would sync just those and never discover
-    # the real account (the Douyin first-sync deadlock).
-    all_folders = bool(body.get("all_folders"))
-    created = 0
-    run_id = None
-    for plat in platforms:
-        run = fetch_one(
-            "INSERT INTO bdf.platform_runs (platform, mode, status) VALUES (%s,%s,'queued') RETURNING id",
-            (plat, mode),
-        )
-        run_id = str(run["id"])
-        folders = [] if all_folders else (folder_ids or [
-            c["platform_collection_id"] for c in repo.list_collections(plat)])
-        if not folders:
-            # 这个平台还没同步过，本地一个 collection 都没有。上面的列表会是空的，
-            # 于是一个 discover job 都不建 —— 首次同步永远起不来，死锁。
-            # 采集器的 _discover 在 folder_id 为空时枚举账号下的全部收藏夹，
-            # 所以这里发一个「不指定收藏夹」的 discover 就够了。
-            job = repo.create_job(
-                dedupe_key=f"ingest:{plat}:__all__:{run_id}", type_="ingest.item", queue="collect",
-                platform=plat, stage="discover",
-                payload={"run_id": run_id, "folder_id": None, "mode": mode},
-            )
-            if job:
-                q.enqueue_job(job)
-                created += 1
-            continue
-        for fid in folders:
-            job = repo.create_job(
-                dedupe_key=f"ingest:{plat}:{fid}:{run_id}", type_="ingest.item", queue="collect",
-                platform=plat, stage="discover",
-                payload={"run_id": run_id, "folder_id": fid, "mode": mode},
-            )
-            if job:
-                q.enqueue_job(job)
-                created += 1
-    return JSONResponse({"run_id": run_id, "jobs_created": created}, status_code=202)
+    ids = body.get("folder_ids") or []
+    if mode not in ("incremental", "full") or not isinstance(ids, list) or any(
+            not isinstance(i, (str, int)) or not str(i).strip() for i in ids):
+        raise HTTPException(400, "无效的同步方式或收藏夹编号")
+    results = {}
+    for plat in dict.fromkeys(platforms):
+        folders = None if body.get("all_folders") else (ids or [
+            c["platform_collection_id"] for c in repo.list_collections(plat)] or None)
+        results[plat] = sync_runs.start_sync(plat, folders, mode)
+    return JSONResponse({"run_id": results[platforms[-1]]["run_id"], "runs": results,
+                         "jobs_created": sum(r["jobs_created"] for r in results.values())}, status_code=202)
 
 
 @api.get("/sync/{run_id}")
 def api_sync_status(run_id: str, _: bool = Depends(_require_owner)):
+    if not sync_runs.tracked(run_id):
+        raise HTTPException(404, "run not found")
     run = fetch_one("SELECT * FROM bdf.platform_runs WHERE id=%s", (run_id,))
     if not run:
         raise HTTPException(404, "run not found")
     counts = _job_counts(run_id)
-    # platform_runs.status 永远不会被采集器更新（它停在 queued），展示状态必须由
-    # 子任务计数派生，否则前端轮询永远看不到 running/done。
-    return {"state": _derive_run_state(**counts), **counts}
+    detail = sync_runs.outcomes(run_id)
+    return {"state": _result_state(counts, detail["summary"]), "platform": run["platform"],
+            "run_id": run_id, **counts, **detail}
+
+
+def _result_state(counts, summary):
+    # Run and discovery jobs are created in the same transaction. A run with
+    # sources but no remaining job records is historical, never newly queued.
+    state = 'done' if not counts['total'] and summary['discovered'] else _derive_run_state(**counts)
+    if state == "done" and (summary["partial"] or summary["unavailable"] or
+                            summary["failed_items"] or summary["processing"] or counts["cancelled"]):
+        return "partial"
+    return state
+
+
+@api.post("/sync/{run_id}/items/{item_id}/retry", status_code=202)
+def api_reanalyze(run_id: str, item_id: str, _: bool = Depends(_require_owner)):
+    if not all(map(sync_runs.tracked, (run_id, item_id))):
+        raise HTTPException(404, "未找到该条目")
+    job = sync_runs.retry_partial(run_id, item_id)
+    if not job:
+        raise HTTPException(409, "该条目不需要重复处理或已有任务在运行")
+    return job
+
+
+@app.get("/collect/runs/{run_id}", response_class=HTMLResponse)
+def page_run(request: Request, run_id: str, owner: bool = Depends(_require_owner)):
+    result = api_sync_status(run_id, owner)
+    return templates.TemplateResponse(request, "run.html", {"request": request, "page": "collect", **result})
 
 
 # ------------------------------------------------------------------ collect / collectors
@@ -814,7 +816,12 @@ def _job_counts_many(run_ids: list[str]) -> dict[str, dict[str, int]]:
         return {}
     rows = fetch_all(
         """
-        SELECT payload->>'run_id' AS run_id,
+        WITH linked AS (
+            SELECT payload->>'run_id' AS run_id, id FROM bdf.jobs
+            WHERE payload ? 'run_id' AND payload->>'run_id' = ANY(%s)
+            UNION SELECT run_id::text,job_id FROM bdf.run_steps WHERE run_id=ANY(%s::uuid[])
+        )
+        SELECT linked.run_id,
                count(*) AS total,
                count(*) FILTER (WHERE status='done') AS done,
                count(*) FILTER (WHERE status='failed') AS failed,
@@ -822,11 +829,10 @@ def _job_counts_many(run_ids: list[str]) -> dict[str, dict[str, int]]:
                count(*) FILTER (WHERE status='cancelled') AS cancelled,
                count(*) FILTER (WHERE status='running') AS running,
                count(*) FILTER (WHERE status IN ('queued','retry_wait')) AS queued
-        FROM bdf.jobs
-        WHERE payload->>'run_id' = ANY(%s)
+        FROM linked JOIN bdf.jobs USING(id)
         GROUP BY 1
         """,
-        (run_ids,),
+        (run_ids, run_ids),
     )
     out: dict[str, dict[str, int]] = {}
     for row in rows:
@@ -850,16 +856,20 @@ def _recent_runs(limit: int = 10) -> list[dict]:
         """,
         (limit,),
     )
-    counts = _job_counts_many([str(r["id"]) for r in rows])
+    ids = [str(r["id"]) for r in rows]
+    counts = _job_counts_many(ids)
+    summaries = sync_runs.summaries(ids)
     out: list[dict] = []
     for row in rows:
         run_id = str(row["id"])
         c = counts.get(run_id) or _zero_job_counts()
+        summary = summaries[run_id]
         out.append({
             "id": run_id,
+            "summary": summary,
             "platform": row["platform"],
             "mode": row["mode"],
-            "status": _derive_run_state(**c),
+            "status": _result_state(c, summary),
             "created_at": row["started_at"],
             "updated_at": row["updated_at"],
             **c,
@@ -1042,6 +1052,7 @@ def api_purge(body: dict = Body(default={}), _: bool = Depends(_require_owner)):
         "account_state",
         "collect_cursors",
         "daily_usage",
+        "sync_schedules",
         "platform_runs",
         "export_jobs",
     ]
@@ -1061,6 +1072,9 @@ def api_me(request: Request):
 
 app.include_router(api)
 
+from .recap import router as recap_router
+app.include_router(recap_router)
+
 
 # ------------------------------------------------------------------ pages (HTMX)
 @app.get("/", response_class=HTMLResponse)
@@ -1075,20 +1089,46 @@ def page_index(request: Request):
     })
 
 
+def _library_context(request: Request, page: str) -> dict:
+    from . import library
+
+    filters = library.Filters.parse(request.query_params)
+    partial = (page in ("search", "ask") and request.headers.get("HX-Request") == "true"
+               and request.headers.get("HX-History-Restore-Request") != "true")
+    return {
+        "request": request, "page": page, "filters": filters, "err": filters.error(),
+        "partial": partial, "folders": [] if partial else library.collections(),
+        "states": library.STATES, "modes": library.MODES, "source_url": library.source_url,
+        "citation_parts": library.citation_parts,
+    }
+
+
 @app.get("/items", response_class=HTMLResponse)
-def page_items(request: Request, platform: str | None = None, state: str | None = None):
-    items = repo.list_items(platform, state, limit=200)
-    return templates.TemplateResponse(request, "items.html", {
-        "request": request, "items": items, "platform": platform, "page": "items",
-    })
+def page_items(request: Request):
+    from . import library
+
+    ctx = _library_context(request, "items")
+    if not ctx["err"]:
+        ctx.update(library.list_page(ctx["filters"]))
+    return templates.TemplateResponse(request, "items.html", ctx)
 
 
 @app.get("/items/{item_id}", response_class=HTMLResponse)
 def page_item(request: Request, item_id: str):
+    from uuid import UUID
+
+    from . import library
+
+    try:
+        item_id = str(UUID(item_id))
+    except ValueError:
+        raise HTTPException(404, "not found")
     item = repo.get_item(item_id)
     if not item:
         raise HTTPException(404, "not found")
     row = fetch_one("SELECT * FROM bdf.items WHERE id=%s", (item_id,))
+    if not row:
+        raise HTTPException(404, "not found")
     rev = row["published_revision"] or 0
     card = repo.current_card(item_id)
     card_data = (card or {}).get("card") or {}
@@ -1098,41 +1138,45 @@ def page_item(request: Request, item_id: str):
     return templates.TemplateResponse(request, "item.html", {
         "request": request, "item": item, "row": row, "card": card, "card_data": card_data,
         "blocks": blocks, "ocr": ocr, "state": state, "page": "items",
+        "filters": library.Filters.parse(request.query_params), "source_url": library.source_url,
+        "q": request.query_params.get("q", ""), "states": library.STATES,
     })
+
+
+def _retrieval_page(request: Request, page: str, text: str):
+    ctx = _library_context(request, page)
+    asking = page == "ask"
+    text = text.strip()
+    ctx["question" if asking else "q"] = text
+    if not ctx["err"] and text:
+        if len(text) > 2000 or "\x00" in text:
+            ctx["err"] = "请输入不超过 2000 字的有效文本。"
+        else:
+            scope = ctx["filters"].scope()
+            try:
+                if asking:
+                    ctx["result"] = rag.answer(text, scope=scope)
+                else:
+                    ctx["res"] = search(text, limit=20, **scope)
+            except ModeNotAllowed:
+                ctx["err"] = "该检索方式暂不可用，请切换到关键词检索。"
+            except Exception:
+                log.exception("%s page request failed", page)
+                ctx["err"] = "问答暂时不可用，请稍后重试。" if asking else "检索暂时不可用，请稍后重试。"
+    fragment = "ask_result.html" if asking else "_search_results.html"
+    template = fragment if ctx["partial"] else f"{page}.html"
+    return templates.TemplateResponse(request, template, ctx,
+                                      headers={"Vary": "HX-Request, HX-History-Restore-Request"})
 
 
 @app.get("/search", response_class=HTMLResponse)
-def page_search(request: Request, q: str = "", mode: str = "lexical"):
-    res = None
-    err = None
-    if q:
-        try:
-            res = search(q, limit=20, mode=mode)
-        except ModeNotAllowed as e:
-            err = f"mode={e.mode} 为 P2，本期只支持词法检索"
-        except Exception as e:
-            err = str(e)[:200]
-    # 检索结果区是独立片段（_search_results.html，id="search-results"），
-    # HTMX 请求只换这一块，避免整页重绘把侧栏和标题一起刷掉。
-    tmpl = "search.html" if not request.headers.get("HX-Request") else "_search_results.html"
-    return templates.TemplateResponse(request, tmpl, {
-        "request": request, "q": q, "res": res, "err": err, "page": "search",
-    })
+def page_search(request: Request, q: str = ""):
+    return _retrieval_page(request, "search", q)
 
 
 @app.get("/ask", response_class=HTMLResponse)
 def page_ask(request: Request, question: str = ""):
-    result = None
-    err = None
-    if question:
-        try:
-            result = rag.answer(question)
-        except Exception as e:
-            err = str(e)[:300]
-    tmpl = "ask.html" if not request.headers.get("HX-Request") else "ask_result.html"
-    return templates.TemplateResponse(request, tmpl, {
-        "request": request, "question": question, "result": result, "err": err, "page": "ask",
-    })
+    return _retrieval_page(request, "ask", question)
 
 
 @app.get("/overview", response_class=HTMLResponse)

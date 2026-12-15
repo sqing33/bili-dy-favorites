@@ -470,7 +470,10 @@ def _transcribe(item_id: str, row: dict, revision: int, media_dir: Path, raw_dir
     sub_blocks = [b for b in repo.list_blocks(item_id, revision, ["cc", "ai_subtitle"])]
     duration = probe.duration_ms or row.get("duration_ms") or 0
     covered = sum((b.get("end_ms") or 0) - (b.get("start_ms") or 0) for b in sub_blocks)
-    coverage = (covered / duration) if duration else 0.0
+    # Subtitle cue timelines can overlap (rolling CC, speaker overlap), which makes
+    # the summed duration exceed the video length. The DB constraint requires
+    # coverage in [0, 1], so clamp instead of failing the whole understand job.
+    coverage = min(1.0, max(0.0, covered / duration)) if duration else 0.0
     chars = sum(len(b["text"]) for b in sub_blocks)
     chars_per_min = (chars / (duration / 60000)) if duration else 0
     if sub_blocks and coverage >= 0.60 and chars_per_min >= 30:

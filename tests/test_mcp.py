@@ -100,10 +100,17 @@ def test_search_limit_is_capped_at_50(api, limit):
         M.tool_search(api, "x", limit=limit)
 
 
-@pytest.mark.parametrize("mode", ["vector", "hybrid", "semantic"])
-def test_search_rejects_p2_modes(api, mode):
-    with pytest.raises(ValueError, match="auto/lexical"):
-        M.tool_search(api, "x", mode=mode)
+@pytest.mark.parametrize("mode", ["vector", "hybrid"])
+def test_search_semantic_modes_return_synonyms(seeded_api, mode):
+    out = M.tool_search(seeded_api, "VRAM", mode=mode, tags=["显存"])
+    assert out["mode_used"] == mode
+    assert out["count"] == len(out["results"]) > 0
+    assert any("显存" in hit["citation"]["quote"] for hit in out["results"])
+
+
+def test_search_rejects_unknown_mode(api):
+    with pytest.raises(ValueError, match="auto/lexical/vector/hybrid.*semantic"):
+        M.tool_search(api, "x", mode="semantic")
 
 
 def test_search_requires_a_query(api):
@@ -434,8 +441,9 @@ def test_tool_errors_keep_their_message(api):
     async def go():
         # runtime guard: the message must survive to the client
         with pytest.raises(ToolError) as err:
-            await server.call_tool("search", {"query": "x", "mode": "vector"})
-        assert "auto/lexical" in str(err.value)
+            await server.call_tool("search", {"query": "x", "mode": "semantic"})
+        assert "auto/lexical/vector/hybrid" in str(err.value)
+        assert "semantic" in str(err.value)
         # schema guard: the declared bounds reject before the body runs
         with pytest.raises(Exception) as bound:
             await server.call_tool("search", {"query": "x", "limit": 99})

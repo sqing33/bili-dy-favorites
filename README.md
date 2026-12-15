@@ -1,109 +1,57 @@
 # bili-dy-favorites
 
-B 站 / 抖音收藏夹 AI 分析工具。把收藏内容抓下来、转成结构化卡片，然后可以检索、问答、看全局归纳。
+把 B 站和抖音收藏整理成可查原文的个人知识库。可按平台、收藏夹、日期和标签筛选，检索字幕、语音转写和画面文字，再在选定范围内问答。设计稿见 `out/bili-dy-favorites-ai-plan.md`，以下以当前实现为准。
 
-完整设计见 `out/bili-dy-favorites-ai-plan.md`（v2.4）。本文只讲**怎么在本地跑起来**。
+## 本机运行（Windows Git Bash 或 Linux）
 
----
+准备 uv、Python 3.12、PostgreSQL 17、Redis、FFmpeg 和 ffprobe。抖音交互登录需要本机安装 Chrome。先建独立的空数据库，把库的所有权授予应用角色，确保能安装 pg_trgm。不要让样本库和日常收藏库共用数据目录。
 
-## 当前状态
+在项目根目录执行一次。已有虚拟环境可复用，已有配置请保留。
 
-| 模块 | 状态 |
-|---|---|
-| 数据库结构（21 表 / 2 视图 / 15 函数） | ✅ 已在 PG 17 上执行通过 |
-| 迁移执行器（checksum + advisory lock） | ✅ 10 个迁移，新库可从零建起 |
-| 检索（`search_lexical`，pg_trgm 多词 AND → OR 兜底） | ✅ 真库实测 |
-| 问答 RAG + 引用守卫 | ✅ 真实网关实测，带编号引用 |
-| 卡片生成 + quote 对齐（三档） | ✅ 真实网关实测，5/5 quote 逐字命中 |
-| 全局归纳（map/reduce） | ✅ 真实网关实测，4 条 → 3 组 |
-| 任务队列（PG 事实源 + Redis 唤醒） | ✅ claim/block/retry/fail/reap 全部有测试 |
-| LAN 暴露（CIDR + Host + 写鉴权 + 限流） | ✅ 6 项拒绝场景有测试 |
-| B 站采集器（WBI + 二维码登录） | ✅ 真账号已扫码登录；收藏夹「城市天际线」8 条中 2 条跑通（1 ready、1 partial） |
-| 抖音采集器（Playwright） | ⚠️ 代码就绪，**未验证**（缺 `state.json`） |
-| ASR / 抽帧 / OCR | ✅ ASR + 抽帧 + OCR 均在真实视频上跑通（49 个 OCR block） |
-| 采集前端（扫码登录 / 收藏夹 / 同步进度） | ✅ `/collect`，B 站扫码 + 抖音 noVNC 入口 + 同步触发 |
-| Web UI（Jinja2 + HTMX，杂志排版） | ✅ 8 个页面全部 200 |
-| 向量检索 | ⛔ P2，本期不做（方案 §18） |
+~~~bash
+uv venv --python 3.12 .venv
+uv pip install -r docker/requirements.txt -r docker/requirements-douyin.txt
+cp -n config/local.env.example config/local.env
+~~~
 
-**当前数据是 2 条真实 B 站条目 + 4 条 seed 条目**；真实收藏夹「城市天际线」有 8 条，
-其余 6 条还需要在 `/collect` 里重新发起同步。下面「怎么验收」一节把「已证明能跑」和「还没证明」分开列。
+在 `config/local.env` 中填写 PGHOST、PGPORT、PGDATABASE、PGUSER、REDIS_URL。示例使用本机 5432 和 6379 端口。数据库密码通过本机 PostgreSQL 密码文件或本地环境变量 PGPASSWORD 提供。配置文件、数据目录和密钥不提交。
 
----
+~~~bash
+uv run --no-project --python .venv --env-file config/local.env python -m app.local
+~~~
 
-## 本地运行（不构建镜像）
+启动时自动应用 0000 至 0012 的迁移。API 和两个采集器仅监听本机，默认端口分别为 8088、8011、8010。另有 media 和 index 两个工作进程。访问 [首页](http://127.0.0.1:8088/) 或 [就绪检查](http://127.0.0.1:8088/readyz)，分别检查 db.ok 和 redis.ok。按 Ctrl+C 停止整组进程。请勿同时通过 Makefile 或 Compose 重复启动同一组服务。
 
-### 0. 前置
+如需演示，可在独立空库上启动后另开终端运行 `uv run --no-project --python .venv --env-file config/local.env python -m app.cli seed`。它只写演示内容。执行其它 CLI 命令时沿用相同的环境文件和解释器。
 
-- Python 3.12（本机用 `uv`）
-- PostgreSQL 17 + `pg_trgm`
-- Redis
-- NAS 网关 `http://192.168.1.100:16487`（chat / vision / asr）
+### 模型网关与数据范围
 
-本机已有一对测试容器可用：
+默认关闭模型请求。仅在允许发送相应内容时，在本地配置 `GATEWAY_BASE_URL`，填 OpenAI 兼容网关的根地址，不含 `/v1`。将密钥单独写入 `secrets/gateway/api_key`，限制为本人可读。按服务实际支持的模型设置 ASR_MODEL、CHAT_MODEL、VISION_MODEL，重启服务后生效。语音转写需要 `/v1/audio/transcriptions`，卡片、视觉分析、生成式问答和回顾使用 `/v1/chat/completions`。网关可能收到音频、抽帧、检索证据或收藏元数据。
 
-```bash
-# PG 17 + pgvector，映射到 127.0.0.1:55432
-docker start bdf-pgtest
-# Redis，映射到 127.0.0.1:56379
-docker start rqtest-redis
-```
+未配置网关时仍可使用已有字幕、本地 OCR、抽取式卡片、检索、带引用的摘录和统计回顾。缺少有效转写的内容可能标为部分完成。语义检索采用本地稀疏概念向量与语料共现，混合检索结合关键词和语义结果，无需额外向量 API。
 
-连接参数写在 `config/local.env`。**换成 NAS 只需要改这个文件**：
+## 从同步到检索
 
-```
-PGHOST=192.168.1.100  PGPORT=5433
-REDIS_URL=redis://192.168.1.100:6379/3
-```
+1. 打开 [采集](http://127.0.0.1:8088/collect)，在 B 站卡片发起扫码，由本人完成。Windows 抖音登录需另开终端，在同一目录运行下方命令，在弹出的 Chrome 窗口由本人扫码。Linux 有界面模式需要 DISPLAY，noVNC 方式见下文。无需提供浏览器数据或向他人发送任何凭据。
 
-### 1. 装依赖
+   ~~~bash
+   uv run --no-project --python .venv --env-file config/local.env python -m app.collectors.douyin_login
+   ~~~
 
-```bash
-make local-install
-```
+2. B 站可同步勾选的收藏夹或检查账号下所有收藏夹，抖音可点击同步。默认采用增量模式，重复作品保留多份收藏夹归属，分 P 视频按分集入库。抖音增量只新增和复用，未从列表中看到的历史收藏不会自动移除。
+3. 在最近批次点击“查看结果”。发现按作品计数，入库和可检索按条目计数。已入库的内容还要完成媒体分析和索引。遇到失败可只重试失败步骤，遇到登录失效或验证提示需本人处理后恢复。部分完成的条目可按页面给出的 DATA_DIR 相对路径提供本人有权使用的 source.mp4 或图文原图，再点“仅重新分析此条”。已失效作品会单列。
+4. 在 [收藏列表](http://127.0.0.1:8088/items) 翻页并筛选。进入检索或问答后可沿用范围。在检索结果中查看命中原句、时间与来源。B 站支持时间跳转，抖音保留原链接及时间标签。转写时间精度取决于字幕段或音频分片。
+5. [回顾](http://127.0.0.1:8088/recap) 可生成和下载昨日及上周的回顾，按首次入库时间统计。定时采集默认关闭，可分平台设置每日同步时间。调度器随 API 运行，到点时需服务在线且账号可用。自动回顾可另设 REPORT_CRON，周一同时生成上周回顾。
 
-### 2. 网关 key
+### 验收边界
 
-```bash
-mkdir -p secrets/gateway
-printf '%s' '<你的网关 key>' > secrets/gateway/api_key
-chmod 600 secrets/gateway/api_key
-```
+`tests/test_sync_flow.py` 使用模拟平台列表、FFmpeg 合成音视频、预设字幕及转写、模拟 OCR 和真实 PostgreSQL。它覆盖两边各 5 个作品、各新增 1 个、跨夹去重、再次同步、失败恢复、限定问答和新增原话检索。合成音轨是测试音，不能证明人声识别效果。
 
-key 为空时网关能力关闭，检索/浏览仍可用，问答与卡片会降级。
-
-### 3. 建表
-
-```bash
-make local-migrate
-```
-
-按文件名顺序执行 `migrations/*.sql`，写 `bdf.schema_migrations`（含 checksum，已应用的不会重跑，内容变了会报错）。
-
-### 4. 灌演示数据（可选）
-
-```bash
-make local-seed
-```
-
-写入 4 条条目 + 22 个证据块 + 4 张卡片 + 对应 chunks。**不碰平台接口**，用来验证检索/问答/UI。真实数据走采集器。
-
-### 5. 起服务
-
-```bash
-make local-api       # http://127.0.0.1:8088
-make local-worker    # index + media 两个队列
-```
-
-停止：`make local-stop`
-
-`config/local.env` 默认 `APP_BIND=0.0.0.0`，局域网 / Tailscale 设备可以直接用
-`http://192.168.1.102:8088` 访问。
-
----
+真实验收需要本人正常登录、允许处理的样本和可用转写服务。分别选取两平台各 5 条有语音的作品，核对原句、来源和时间，随后由本人各新增 1 条，再确认每端只新处理 1 条且可按新原话检索。不要用历史演示条目代替真实平台结果。
 
 ## 网络访问
 
-服务默认监听 `0.0.0.0`（可用 `APP_BIND` 覆盖），同一网段 / Tailscale 的设备可以直接打开
+上面的 `app.local` 只监听本机。单独使用 Linux 的 `scripts/run-api.sh` 并显式设置 `APP_BIND=0.0.0.0` 后，同一网段 / Tailscale 的设备可以直接打开
 `http://<服务器IP>:8088`。非 loopback 的写接口需要先登录（session cookie 或
 `Authorization: Bearer <secrets/internal/internal_token>`），loopback 本机请求默认信任。
 
@@ -141,7 +89,7 @@ curl -X POST http://192.168.1.102:8088/setup -d 'password=<至少8位>'
 # 或浏览器打开 http://<服务器IP>:8088/setup（局域网 / Tailscale 均可）
 ```
 
-**没设访问密码之前，除 `/setup` 外的写接口全部 401**（页面能看，不能采集/同步）。
+应在开放局域网访问前完成主人密码设置。本机回环请求受信任。
 
 两个密钥文件按需持久化，否则每次重启 session 失效、局域网脚本永远拿不到 token：
 
@@ -153,86 +101,23 @@ printf '%s' "$(openssl rand -base64 48 | tr -d '\n/+=')" > secrets/internal/sess
 chmod 600 secrets/internal/*
 ```
 
-### 6. 跑测试
+## 测试
 
-```bash
-make local-test
-```
-
-测试**不跑在运行库上**。`tests/conftest.py` 会把整个会话指向 `bili_dy_fav_test`
-（可用 `BDF_TEST_DB` 覆盖），否则 `make local-worker` 的 worker 会认领测试造的 job 然后崩掉。
-
-首次需要建一次测试库（`bdf` 角色默认没有 CREATEDB）：
-
-```bash
-docker exec bdf-pgtest psql -U postgres -c 'CREATE DATABASE bili_dy_fav_test OWNER bdf'
-```
-
-`pg_trgm` 不用手工装——`migrations/0000_extensions.sql` 会建（PG 13+ 起它是 trusted extension，
-库属主就能 `CREATE EXTENSION`）。
-
-### 7. 手工验收（自动化测试之外）
-
-自动化测试覆盖的是逻辑；下面这些必须在真环境里手工过一遍。
-
-**已验证（演示数据，能重复跑）**
-
-```bash
-set -a; . ./config/local.env; set +a
-
-# 体检：PG / Redis / 网关三件套
-python -m app.cli preflight --json
-
-# 检索：中文整句 + 多词 AND→OR 兜底
-curl -sG http://127.0.0.1:8088/api/v1/search --data-urlencode 'q=显存不够先做什么'
-
-# 问答：真实网关，答案必须带编号引用且引用能在原文里找到
-curl -s -X POST http://127.0.0.1:8088/api/v1/ask \
-  -H 'Content-Type: application/json' -d '{"question":"显存不够先做什么？"}' | jq
-
-# 卡片重生成：看 quality_status 和每条 quote 的 verified
-python -m app.cli card --item <item_id>
-
-# 全局归纳
-python -m app.cli overview --force && python -m app.cli stats
-
-# 导出 Obsidian
-python -m app.cli export
-```
-
-**验收要点**（不是看「有没有报错」，是看数据对不对）
-
-| 检查项 | 合格标准 |
-|---|---|
-| 检索命中 | `snippet` 里能看到查询词附近的原文，不是整块贴上来 |
-| 引用守卫 | 每条 `citations[].quote` 都能在 `bdf.blocks` 里 `ILIKE` 到 |
-| quote 时间戳 | `start_ms` 由代码回填，非 null（LLM 不输出时间戳） |
-| 卡片质量 | `quality_status=ok`，`quotes_dropped` 不超过一半 |
-| 归纳分组 | 每个 group 的 `item_ids` 都真实存在（fabricated id 会被丢弃） |
-| 队列语义 | `attempt` 只在真正 claim 时 +1；`blocked` 的 job `attempt=0` |
-
-**未验证（缺前置条件，不能算通过）**
-
-| 项 | 缺什么 | 怎么补 |
-|---|---|---|
-| 抖音真实采集 | `secrets/douyin/state.json` | headed Chrome + Xvfb + noVNC 扫码 |
-| B 站收藏夹全量 | 「城市天际线」8 条只跑通 2 条 | 在 `/collect` 重新同步剩余 6 条 |
-| ASR 长音频分片 | 一段 > 8 分钟且有人声的真实音频成功转写 | 采集到真实视频后自动覆盖 |
-| NAS 目标库 | 5433 的 `bdf` 密码 | 见文首「换成 NAS」 |
-
----
+在独立测试环境安装 `uv pip install pytest pytest-asyncio`。先创建与运行库不同的 `bili_dy_fav_test` 数据库。执行 `uv run --no-project --python .venv --env-file config/local.env python -m pytest tests -q`。测试会清空测试库的任务，禁止将 BDF_TEST_DB 指向运行库。性能用例需单独准备 4 万片段样本。
 
 ## 页面
 
 | 路径 | 说明 |
 |---|---|
 | `/` | 总览：统计 + 目录 + 编辑部小结 |
-| `/items` | 条目列表，可按平台过滤 |
+| `/items` | 分页收藏列表，支持平台、收藏夹、标签、状态和日期筛选 |
 | `/items/{id}` | 详情：要点 / 步骤 / 坑 / 金句（带时间戳跳转）/ 字幕 / OCR |
-| `/search?q=` | 词法检索，给原文片段 |
+| `/search?q=` | 关键词、语义和混合检索，展示原文和时间 |
 | `/ask?question=` | 问答，答案带编号引用 |
 | `/overview` | 全局归纳分组 |
 | `/collect` | 采集：B 站扫码登录、收藏夹选择、同步触发与进度、抖音 noVNC 入口 |
+| `/collect/runs/{run_id}` | 批次明细、结果筛选与单条重试 |
+| `/recap` | 日周回顾、下载与分平台定时设置 |
 | `/tasks` | 队列状态 |
 | `/setup` | 首次设置访问密码 |
 
@@ -243,6 +128,7 @@ API 在 `/api/v1/*`，OpenAPI 在 `/api/docs`。
 ## CLI
 
 ```bash
+# 在已激活的虚拟环境内，先加载同一份配置
 set -a; . ./config/local.env; set +a
 
 python -m app.cli migrate            # 建表
@@ -260,41 +146,7 @@ python -m app.cli backup             # pg_dump -Fc
 
 ---
 
-## 采集真实数据
-
-### 网页入口（推荐）
-
-打开 **`/collect`**：
-
-1. B 站卡片点「扫码登录」，浏览器里直接显示二维码并轮询状态；
-2. 登录后勾选收藏夹，点「同步选中」或「全量同步」；
-3. 抖音卡片给出 noVNC 扫码入口（`<服务器IP>:6081`，局域网 / Tailscale 都能直接打开）；先运行
-   `./scripts/run-douyin-login.sh start`，扫完码后点「同步抖音」。关掉扫码窗口后登录进程会自动
-   重新打开页面；如果进程已超时退出，点卡片里的「重启登录」即可，不用回命令行；
-4. 页面下方展示最近同步运行的进度，运行中每 4 秒自动刷新。
-
-采集器只在内网/回环暴露，api 通过内部 token 代理登录与收藏夹接口；健康检查仍开放。
-
-### B 站（命令行）
-
-```bash
-# 0. 采集器启动时带上 --worker，否则只提供登录接口、不消费 collect 队列
-.venv/bin/python -m app.collectors.bilibili --serve --worker --port 8011
-
-# 1. 扫码登录（与网页等价；采集器接口需要内部 token）
-TOK=$(cat secrets/internal/internal_token)
-curl -X POST -H "X-Internal-Token: $TOK" http://127.0.0.1:8011/api/v1/bili/login/qr
-# 把返回的 qr_png_base64 渲染出来，用 B 站 App 扫
-curl -H "X-Internal-Token: $TOK" http://127.0.0.1:8011/api/v1/bili/login/qr/<qrcode_key>
-
-# 2. 触发同步（主 API 仍是登录鉴权；loopback 免 token，局域网脚本带 Bearer）
-curl -X POST http://127.0.0.1:8088/api/v1/sync \
-  -H 'Content-Type: application/json' -d '{"platforms":["bilibili"]}'
-```
-
-cookie 落在 `secrets/bilibili/cookies.json`（0600）。
-
-### 抖音
+## Linux 的抖音 noVNC 登录（可选）
 
 需要 headed Chrome + Xvfb + noVNC 扫码，产出的 `secrets/douyin/state.json` 被采集器只读使用。
 容器化流程见 `docker/entrypoint-douyin.sh`；本机直接跑用脚本（Xvfb + x11vnc + websockify 一起拉起）：
@@ -332,8 +184,7 @@ Redis 挂了任务还在，重启后 `maintenance` 会把 `enqueued_at IS NULL` 
 最佳窗口，保留但标 `quote_verified=false`；再失败直接丢弃。**不做「用块首 100 字兜底」**——
 那会把不属于该引用的话挂上去。
 
-**检索只有词法。** `mode=vector|hybrid` 返回 400 `p2_not_implemented`，不静默降级。
-中文整句没有空格时（"显存不够先做什么"）先用原句查，无命中再用 jieba 关键词逐个查后合并。
+检索模式支持 `lexical`、`vector`、`hybrid`。`auto` 兼容旧版词法检索，未知模式返回 400。
 
 **LLM 不输出时间戳。** `start_ms/end_ms` 全部由代码从 `blocks` 回填。
 
@@ -350,6 +201,8 @@ app/
 ├── auth.py            # argon2 + itsdangerous 密码会话
 ├── lan.py             # LAN 白名单闸门（CIDR + Host；/setup 首次开放、初始化后自动关闭）
 ├── ratelimit.py       # 进程内令牌桶
+├── local.py           # 本机前台启动
+├── sync_runs.py       # 去重、批次统计与恢复
 ├── main.py            # FastAPI：API + 页面
 ├── cli.py             # 命令行
 ├── worker.py          # media / index 队列消费者
@@ -358,7 +211,7 @@ app/
 ├── store/             # migrate.py + repo.py（所有 SQL）
 ├── gateway/           # chat / vision / asr 客户端
 ├── pipeline/          # understand / card / overview / chunking / quotes / media
-├── search/            # lexical.py + rag.py
+├── search/            # lexical.py + semantic.py + rag.py
 ├── collectors/        # bilibili.py / douyin.py
 ├── platform/bili/     # WBI 签名 + B 站 API
 ├── export/            # Obsidian Markdown

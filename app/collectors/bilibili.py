@@ -670,6 +670,7 @@ def main() -> None:
     ap.add_argument("--serve", action="store_true")
     ap.add_argument("--port", type=int, default=8011)
     ap.add_argument("--worker", action="store_true")
+    ap.add_argument("--host", default="0.0.0.0")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     if args.serve and args.worker:
@@ -677,13 +678,13 @@ def main() -> None:
         import uvicorn
 
         threading.Thread(target=worker_loop, daemon=True).start()
-        uvicorn.run(app, host="0.0.0.0", port=args.port)
+        uvicorn.run(app, host=args.host, port=args.port)
     elif args.worker:
         worker_loop()
     else:
         import uvicorn
 
-        uvicorn.run(app, host="0.0.0.0", port=args.port)
+        uvicorn.run(app, host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

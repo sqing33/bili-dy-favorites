@@ -1644,6 +1644,9 @@ def test_require_display_refuses_silent_headless(monkeypatch):
     from app.collectors import douyin_login as dl
 
     monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.setattr(dl.sys, "platform", "win32")
+    assert dl.require_display(headless=False) == ""
+    monkeypatch.setattr(dl.sys, "platform", "linux")
     with pytest.raises(RuntimeError):
         dl.require_display(headless=False)
     assert dl.require_display(headless=True) == ""

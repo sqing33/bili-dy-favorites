@@ -147,9 +147,9 @@ def resolve_headless() -> bool:
 
 
 def require_display(headless: bool) -> str:
-    """headed 模式必须有 DISPLAY。没有就抛错，**绝不**静默退回 headless。"""
+    """Windows 使用原生桌面，Linux 有界面模式需要 X11。"""
     disp = _env_str("DISPLAY")
-    if headless:
+    if headless or sys.platform == 'win32':
         return disp
     if not disp:
         raise RuntimeError(
@@ -523,7 +523,8 @@ def run_login(*, timeout_s: float = 600.0, novnc: bool = False, display: str | N
     if reuse_state:
         write_login_status("ok", "已复用已保存的登录态，无需扫码", novnc_url=novnc_url())
     else:
-        write_login_status("pending", "等待扫码：请打开 noVNC 链接", novnc_url=novnc_url())
+        write_login_status("pending", "等待扫码，请打开 noVNC 链接" if novnc else "请在弹出的浏览器窗口扫码",
+                           novnc_url=novnc_url() if novnc else "")
     try:
         with sync_playwright() as pw:
             browser = None

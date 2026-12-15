@@ -25,6 +25,7 @@ sse-starlette>=3.7,<4
 nh3>=0.3,<0.4
 markdown-it-py>=4.3,<5
 jieba==0.42.1
+tzdata>=2024.1
 tokenizers>=0.23,<0.24
 rapidocr-onnxruntime==1.4.4
 onnxruntime>=1.32,<2

@@ -7,9 +7,7 @@ import re
 from ..config import get_settings
 from ..gateway.client import Gateway, GatewayError, retrying_chat
 from ..prompts import load
-from ..search.lexical import search, search_smart
-from ..store import repo
-from ..db import fetch_one
+from .lexical import mode_used, search_smart
 from ..models import ms_to_label, timestamp_url
 
 log = logging.getLogger("bdf.search.rag")
@@ -18,10 +16,12 @@ TOP_CHUNKS = 8
 
 
 def build_context(question: str, scope: dict | None = None, top_k: int = 8) -> tuple[str, list[dict]]:
-    res = search_smart(question, limit=20, mode="lexical",
-                 platform=(scope or {}).get("platform"),
-                 collection_id=(scope or {}).get("collection_id"),
-                 tag=(scope or {}).get("tag"))
+    scope = scope or {}
+    res = search_smart(
+        question, limit=20, mode=scope.get("mode", "lexical"),
+        platform=scope.get("platform"), collection_id=scope.get("collection_id"),
+        tag=scope.get("tag"), date_from=scope.get("date_from"), date_to=scope.get("date_to"),
+    )
     # Allow up to 2 chunks per item: deduping strictly by item_id drops the transcript
     # chunk whenever a shorter description chunk happens to score higher, which is exactly
     # the chunk that answers "how do I do X" questions.
@@ -41,8 +41,7 @@ def build_context(question: str, scope: dict | None = None, top_k: int = 8) -> t
             break
     lines = []
     for n, h in enumerate(picked, 1):
-        item = fetch_one("SELECT title, platform, url FROM bdf.items WHERE id=%s", (h["item_id"],))
-        title = item["title"] if item else h["title"]
+        title = h["title"]
         lines.append(
             f"[{n}] item_id={h['item_id']} | {title} | {h.get('platform')} | "
             f"{(h.get('time_label') or '')} | {h.get('doc_type')}\n{h['snippet']}"
@@ -54,12 +53,13 @@ def answer(question: str, scope: dict | None = None, top_k: int = 8) -> dict:
     if not question or not question.strip():
         raise ValueError("empty_question")
     context, hits = build_context(question, scope, top_k)
+    used = mode_used((scope or {}).get("mode", "lexical"))
     if not context:
         return {
             "answer_md": "资料中未找到相关依据。你的收藏里没有讲这个的内容。",
             "citations": [], "confidence": "none", "grounded": False,
             "degraded": None, "model": None,
-            "retrieval": {"mode": "lexical_only", "hits": 0},
+            "retrieval": {"mode": used, "hits": 0},
         }
     template = load("qa-v1.0.md").replace("{{context}}", context).replace("{{question}}", question)
     degraded = None
@@ -92,7 +92,7 @@ def answer(question: str, scope: dict | None = None, top_k: int = 8) -> dict:
         "grounded": grounded,
         "degraded": degraded,
         "model": model,
-        "retrieval": {"mode": "lexical_only", "hits": len(hits)},
+        "retrieval": {"mode": used, "hits": len(hits)},
     }
 
 
@@ -109,23 +109,19 @@ def _guard_citations(text: str, hits: list[dict]) -> tuple[list[dict], bool, str
     out: list[dict] = []
     for old_n, new_n in remap.items():
         h = hits[old_n - 1]
-        item = fetch_one("SELECT platform, url, title FROM bdf.items WHERE id=%s", (h["item_id"],))
-        platform = item["platform"] if item else h.get("platform", "")
-        url = item["url"] if item else h.get("url", "")
         out.append(_citation(new_n, h))
     return out, bool(out), rewritten
 
 
 def _citation(n: int, h: dict) -> dict:
     """把一条检索命中渲染成 §9.5 的引用对象。n 是最终展示编号。"""
-    item = fetch_one("SELECT platform, url, title FROM bdf.items WHERE id=%s", (h["item_id"],))
-    platform = item["platform"] if item else h.get("platform", "")
-    url = item["url"] if item else h.get("url", "")
+    platform = h.get("platform", "")
+    url = h.get("url", "")
     return {
         "n": n,
         "chunk_id": h["chunk_id"],
         "item_id": h["item_id"],
-        "title": item["title"] if item else h["title"],
+        "title": h["title"],
         "platform": platform,
         "url": url,
         "start_ms": h.get("start_ms"),
@@ -159,10 +155,11 @@ def stream_answer(question: str, scope: dict | None = None, top_k: int = 8):
         yield {"event": "error", "data": {"code": "retrieval_failed", "message": str(e)[:200]}}
         return
 
+    used = mode_used((scope or {}).get("mode", "lexical"))
     yield {"event": "meta", "data": {
         "question": question,
         "hits": len(hits),
-        "mode_used": "lexical_only",
+        "mode_used": used,
         "top_k": top_k,
     }}
 
@@ -172,7 +169,7 @@ def stream_answer(question: str, scope: dict | None = None, top_k: int = 8):
             "answer_md": "资料中未找到相关依据。你的收藏里没有讲这个的内容。",
             "citations": [], "confidence": "none", "grounded": False,
             "degraded": None, "model": None,
-            "retrieval": {"mode": "lexical_only", "hits": 0},
+            "retrieval": {"mode": used, "hits": 0},
         }
         yield {"event": "done", "data": final}
         return
@@ -215,5 +212,5 @@ def stream_answer(question: str, scope: dict | None = None, top_k: int = 8):
         "grounded": grounded,
         "degraded": degraded,
         "model": model,
-        "retrieval": {"mode": "lexical_only", "hits": len(hits)},
+        "retrieval": {"mode": used, "hits": len(hits)},
     }}

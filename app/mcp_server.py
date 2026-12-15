@@ -59,7 +59,7 @@ ASK_TIMEOUT_S = 130.0
 DEFAULT_TIMEOUT_S = 30.0
 LIST_WINDOW_MAX = 200          # /api/v1/items caps limit at 200
 MAX_FILTER_CALLS = 8          # platforms x folder_ids x tags fan-out guard
-ALLOWED_MODES = ("auto", "lexical")
+ALLOWED_MODES = ("auto", "lexical", "vector", "hybrid")
 ALLOWED_INCLUDES = ("card", "transcript", "comments", "ocr", "images", "links")
 ALLOWED_TAG_ACTIONS = ("list", "rename", "merge")
 ALLOWED_SORTS = ("recent", "collected", "duration", "title")
@@ -409,7 +409,7 @@ def enforce_max_chars(payload: dict, max_chars: int) -> dict:
 def tool_search(client: ApiClient, query: str, platforms: Any = None, folder_ids: Any = None,
                 tags: Any = None, date_from: str | None = None, date_to: str | None = None,
                 mode: str = "auto", limit: Any = None, offset: Any = 0) -> dict:
-    """search — lexical retrieval over the knowledge base (§9.5)."""
+    """search — lexical, offline vector or hybrid retrieval over the knowledge base (§9.5)."""
     q = str(query or "").strip()
     if not q:
         raise ValueError("query 不能为空")
@@ -433,6 +433,7 @@ def tool_search(client: ApiClient, query: str, platforms: Any = None, folder_ids
     k = min(SEARCH_LIMIT_MAX, off + limit)
     started = time.monotonic()
     merged: dict[Any, dict] = {}
+    used = "lexical_only" if mode in ("auto", "lexical") else mode
     for plat, folder, tag in combos:
         params: dict[str, Any] = {"q": q, "mode": mode, "k": k}
         if plat:
@@ -446,6 +447,7 @@ def tool_search(client: ApiClient, query: str, platforms: Any = None, folder_ids
         if date_to:
             params["date_to"] = date_to
         data = client.get("/api/v1/search", params=params)
+        used = (data or {}).get("mode_used") or used
         for hit in (data or {}).get("hits") or []:
             key = hit.get("chunk_id") or (hit.get("item_id"), hit.get("start_ms"))
             prev = merged.get(key)
@@ -485,7 +487,7 @@ def tool_search(client: ApiClient, query: str, platforms: Any = None, folder_ids
         "count": len(results),
         "has_more": len(hits) > off + limit,
         "took_ms": int((time.monotonic() - started) * 1000),
-        "mode_used": "lexical_only",
+        "mode_used": used,
     }
 
 
@@ -708,6 +710,8 @@ def tool_ask(client: ApiClient, question: str, scope: dict | None = None, top_k:
     if not q:
         raise ValueError("question 不能为空")
     top_k = _check_limit(top_k, 1, ASK_TOP_K_MAX, ASK_TOP_K_DEFAULT, "top_k")
+    mode = _check_choice((scope or {}).get("mode"), ALLOWED_MODES, "mode", default="lexical")
+    used = "lexical_only" if mode in ("auto", "lexical") else mode
     conv = str(conversation_id).strip() if conversation_id else uuid.uuid4().hex
     started = time.monotonic()
     try:
@@ -727,7 +731,7 @@ def tool_ask(client: ApiClient, question: str, scope: dict | None = None, top_k:
             "conversation_id": conv,
             "message_id": uuid.uuid4().hex,
             "model": None,
-            "retrieval": {"mode": "lexical_only", "hits": 0,
+            "retrieval": {"mode": used, "hits": 0,
                           "took_ms": int((time.monotonic() - started) * 1000)},
         }
     data = data if isinstance(data, dict) else {}
@@ -742,7 +746,7 @@ def tool_ask(client: ApiClient, question: str, scope: dict | None = None, top_k:
         "message_id": uuid.uuid4().hex,
         "model": data.get("model"),
         "retrieval": {
-            "mode": retrieval.get("mode") or "lexical_only",
+            "mode": retrieval.get("mode") or used,
             "hits": int(retrieval.get("hits") or 0),
             "took_ms": int((time.monotonic() - started) * 1000),
         },
@@ -751,10 +755,10 @@ def tool_ask(client: ApiClient, question: str, scope: dict | None = None, top_k:
 
 # ------------------------------------------------------------ server wiring
 SEARCH_DESC = (
-    "在收藏夹知识库里做词法检索。query 必填；platforms/folder_ids/tags 为「组内任一命中」，"
+    "检索收藏夹知识库。mode 可选 auto/lexical（默认词法）、vector（离线语义）、hybrid（混合）。query 必填，platforms/folder_ids/tags 为「组内任一命中」，"
     "跨组为「同时满足」。limit 1..50（默认 10），offset 用于翻页。"
     "返回 results[{item_id,title,platform,url,published_at,tags,score,snippet,citation}]、"
-    "count、has_more、took_ms、mode_used（恒为 lexical_only）。"
+    "count、has_more、took_ms、mode_used。"
 )
 GET_DESC = (
     "读取单个条目的详情。include 取 card|transcript|comments|ocr|images|links（默认 [card]）；"
@@ -774,7 +778,7 @@ TAGS_DESC = (
     "且在 MCP_ALLOW_WRITE=0 时被拒绝。"
 )
 ASK_DESC = (
-    "对收藏夹提问（RAG）。top_k 1..20（默认 8），scope 可含 platform/collection_id/tag，"
+    "对收藏夹提问（RAG）。top_k 1..20（默认 8），scope 可含 platform/collection_id/tag/date_from/date_to 和 mode（lexical/auto/vector/hybrid），"
     "conversation_id 可选。返回 answer_md、citations、confidence、grounded、degraded、"
     "conversation_id、message_id、model、retrieval{mode,hits,took_ms}；整体上限 130 秒。"
 )

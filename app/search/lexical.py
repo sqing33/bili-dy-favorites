@@ -1,18 +1,33 @@
-"""Lexical search wrapper around bdf.search_lexical()."""
+"""Search API shared by HTTP, RAG and MCP."""
 from __future__ import annotations
 
-from typing import Any
-
-from ..db import fetch_all
+from ..db import conn
 from ..models import ms_to_label, timestamp_url
+from .semantic import vector_rows
 
-ALLOWED_MODES = {"lexical", "auto"}
+ALLOWED_MODES = {"lexical", "auto", "vector", "hybrid"}
 
 
 class ModeNotAllowed(ValueError):
     def __init__(self, mode: str):
-        super().__init__(f"mode {mode} is P2")
+        super().__init__(f"unsupported search mode: {mode}")
         self.mode = mode
+
+
+def mode_used(mode: str) -> str:
+    if not isinstance(mode, str) or mode not in ALLOWED_MODES:
+        raise ModeNotAllowed(mode)
+    return "lexical_only" if mode in ("lexical", "auto") else mode
+
+
+def _fuse(lexical: list[dict], vector: list[dict]) -> list[dict]:
+    """Reciprocal rank fusion, normalized so a double first place scores 1."""
+    merged = {}
+    for branch in (lexical, vector):
+        for rank, row in enumerate(branch, 1):
+            hit = merged.setdefault(row["chunk_id"], dict(row, score=0.0))
+            hit["score"] += 30.5 / (60 + rank)
+    return sorted(merged.values(), key=lambda h: (-h["score"], h["chunk_id"]))
 
 
 def search(
@@ -26,36 +41,43 @@ def search(
     date_from: str | None = None,
     date_to: str | None = None,
 ) -> dict:
-    if mode not in ALLOWED_MODES:
-        raise ModeNotAllowed(mode)
-    rows = fetch_all(
-        "SELECT * FROM bdf.search_lexical(%s,%s,%s,%s,%s,%s,%s)",
-        (q, limit, platform, collection_id, tag, date_from, date_to),
-    )
+    used = mode_used(mode)
+    filters = (platform, collection_id, tag, date_from, date_to)
+    depth = max(50, limit + 1) if mode == "hybrid" else limit + 1
+    with conn() as c, c.cursor() as cur:
+        if mode in ("vector", "hybrid"):
+            cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        if mode != "vector":
+            cur.execute(
+                "SELECT r.*, i.platform, i.url, i.title AS item_title "
+                "FROM bdf.search_lexical(%s,%s,%s,%s,%s,%s,%s) r "
+                "JOIN bdf.items i ON i.id = r.item_id ORDER BY r.lex_rank",
+                (q, depth, *filters),
+            )
+            rows = cur.fetchall()
+        if mode in ("vector", "hybrid"):
+            vectors = vector_rows(cur, q, filters, depth)
+            rows = vectors if mode == "vector" else _fuse(rows, vectors)
     hits = []
-    for r in rows:
-        item = fetch_all(
-            "SELECT platform, url, title FROM bdf.items WHERE id = %s", (r["item_id"],)
-        )
-        meta = item[0] if item else {"platform": "", "url": "", "title": ""}
+    for r in rows[:limit]:
         hits.append(
             {
                 "chunk_id": r["chunk_id"],
                 "item_id": str(r["item_id"]),
-                "title": meta["title"] or r["title"],
-                "platform": meta["platform"],
-                "url": meta["url"],
+                "title": r.get("item_title") or r["title"],
+                "platform": r["platform"],
+                "url": r["url"],
                 "start_ms": r["start_ms"],
                 "end_ms": r["end_ms"],
                 "time_label": ms_to_label(r["start_ms"]),
-                "timestamp_url": timestamp_url(meta["platform"], meta["url"], r["start_ms"]),
+                "timestamp_url": timestamp_url(r["platform"], r["url"], r["start_ms"]),
                 "doc_type": r["doc_type"],
-                "snippet": _snippet(r["body"], q),
+                "snippet": _snippet(r["body"], r.get("anchor") or q),
                 "score": float(r["score"] or 0),
                 "lex_rank": r["lex_rank"],
             }
         )
-    return {"hits": hits, "has_more": len(hits) >= limit, "mode_used": "lexical_only", "degraded": None}
+    return {"hits": hits, "has_more": len(rows) > limit, "mode_used": used, "degraded": None}
 
 
 def _snippet(text: str, q: str, width: int = 220) -> str:
@@ -103,7 +125,7 @@ def keywords(q: str, limit: int = 4) -> list[str]:
 def search_smart(q: str, **kw) -> dict:
     """Try the raw query first; if it yields nothing, retry with jieba keywords."""
     res = search(q, **kw)
-    if res["hits"]:
+    if res["hits"] or res["mode_used"] in ("vector", "hybrid"):
         return res
     terms = keywords(q)
     if not terms:

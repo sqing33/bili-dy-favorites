@@ -13,14 +13,13 @@ Other rules from §9.7:
 * file name `<YYYY-MM-DD>-<slug>-<hash8>.md`, `hash8 = sha256(item_id)[:8]` (§5.3);
 * directory `<collection-slug>/<platform>/<YYYY>/`;
 * `OBSIDIAN_VAULT_DIR` -> `<vault>/BiliDyKB/`, otherwise `data_dir/exports/obsidian`;
-* write `tmp` then `os.replace`, under an exclusive `flock` on `<root>/.export.lock`;
+* write `tmp` then `os.replace`, under an exclusive lock on `<root>/.export.lock`;
 * `content_hash` decides idempotency: unchanged -> skip, `--force` -> rewrite,
   `--prune` -> orphaned files are *moved* to `_trash/`, never deleted.
 """
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
 import logging
 import os
@@ -32,6 +31,12 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Sequence
+
+if os.name == "nt":
+    import msvcrt
+    import time
+else:
+    import fcntl
 
 from ..config import get_settings
 from ..db import fetch_all, fetch_one
@@ -93,7 +98,7 @@ _LOCK = threading.local()
 
 @contextmanager
 def export_lock(root: Path):
-    """Exclusive `flock` on `<root>/.export.lock`, re-entrant inside one process.
+    """Exclusive lock on `<root>/.export.lock`, re-entrant in the same thread.
 
     Two Obsidian-sync-safe properties: writers never see a half file (we still go
     through tmp + os.replace) and two workers never interleave read-modify-write on
@@ -109,17 +114,27 @@ def export_lock(root: Path):
             _LOCK.depth -= 1
         return
     root.mkdir(parents=True, exist_ok=True)
-    fh = open(root / LOCK_NAME, "a+", encoding="utf-8")
-    try:
-        fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+    with (root / LOCK_NAME).open("a+b") as fh:
+        if os.name == "nt":
+            # Windows permits locking past EOF. Always lock byte zero, even on an empty file.
+            fh.seek(0)
+            while True:
+                try:
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except PermissionError:  # Match flock's blocking wait without LK_LOCK's retry limit.
+                    time.sleep(0.05)
+        else:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
         _LOCK.depth = 1
-        yield
-    finally:
-        _LOCK.depth = 0
         try:
-            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+            yield
         finally:
-            fh.close()
+            _LOCK.depth = 0
+            if os.name == "nt":
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
 
 # ------------------------------------------------------------------- helpers

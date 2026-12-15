@@ -89,6 +89,29 @@ def test_export_lock_file_is_created(item_id, tmp_path):
     assert (tmp_path / ob.LOCK_NAME).exists()
 
 
+def test_export_lock_excludes_other_handles_until_outer_exit(tmp_path):
+    def try_lock():
+        with (tmp_path / ob.LOCK_NAME).open("r+b") as other:
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(other.fileno(), msvcrt.LK_NBLCK, 1)
+                msvcrt.locking(other.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(other.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    with pytest.raises(RuntimeError, match="export failed"):
+        with ob.export_lock(tmp_path):
+            with ob.export_lock(tmp_path):
+                assert (tmp_path / ob.LOCK_NAME).exists()
+            with pytest.raises((PermissionError, BlockingIOError)):
+                try_lock()
+            raise RuntimeError("export failed")
+    try_lock()
+
+
 # ---------------------------------------------------------------- idempotency
 def test_second_export_is_skipped_when_unchanged(item_id, tmp_path):
     first = _export(item_id, tmp_path)

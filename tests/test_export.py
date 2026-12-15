@@ -16,12 +16,13 @@ from app.export import obsidian as ob
 
 
 @pytest.fixture()
-def item_id(seeded):
+def item_id(seeded, request):
     from app.db import fetch_one
 
     row = fetch_one(
         "SELECT i.id FROM bdf.items i JOIN bdf.cards c ON c.item_id = i.id AND c.is_current"
-        " ORDER BY i.id LIMIT 1"
+        " WHERE i.platform=%s AND i.platform_item_id=%s",
+        getattr(request, "param", ("bilibili", "BV1TEST01")),
     )
     assert row, "seeded fixture must provide at least one item with a card"
     return str(row["id"])
@@ -63,6 +64,7 @@ def test_directory_layout_is_collection_platform_year(item_id, tmp_path):
     assert filename[:10].count("-") == 2
 
 
+@pytest.mark.parametrize("item_id", [("bilibili", "BV1TEST01"), ("douyin", "7412345678901")], indirect=True)
 def test_quote_links_use_hhmmss_and_seconds(item_id, tmp_path):
     res = _export(item_id, tmp_path)
     text = Path(res["path"]).read_text(encoding="utf-8")

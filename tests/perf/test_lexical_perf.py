@@ -1,4 +1,4 @@
-"""A5: lexical retrieval is the only retrieval mode, and it performs.
+"""Lexical performance and retrieval modes on a populated index.
 
 Gated behind `BDF_PERF=1` because it needs the 40k-chunk fixture:
 
@@ -132,13 +132,11 @@ def test_multi_word_query_with_space_still_hits():
         assert res["mode_used"] == "lexical_only"
 
 
-def test_vector_and_hybrid_are_refused():
-    """A6 rides along here: the P2 modes must stay 400, not silently degrade."""
-    from app.search.lexical import ModeNotAllowed
-
+def test_vector_and_hybrid_retrieve_indexed_evidence():
     for mode in ("vector", "hybrid"):
-        with pytest.raises(ModeNotAllowed):
-            lexical.search("显存", mode=mode)
+        result = lexical.search(COMMON3_TERM, mode=mode)
+        assert result["mode_used"] == mode
+        assert result["hits"]
 
 
 def test_auto_behaves_exactly_like_lexical():

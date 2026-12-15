@@ -154,6 +154,8 @@ def build(items: int = 2000, chunks_per_item: int = 20, seed: int = 42,
             ) as cp:
                 for row in chunk_rows:
                     cp.write_row(row)
+            # Planner assertions run immediately, before autovacuum sees the COPY.
+            cur.execute("ANALYZE bdf.chunks")
         c.commit()
 
     return {"items": items, "chunks": len(chunk_rows), **stats()}

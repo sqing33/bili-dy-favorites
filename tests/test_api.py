@@ -48,11 +48,12 @@ def test_search_api(seeded):
     assert {"chunk_id", "item_id", "title", "platform", "url", "snippet", "score"} <= set(h)
 
 
-def test_search_rejects_p2_modes(seeded):
+def test_search_supports_semantic_modes(seeded):
     for mode in ("vector", "hybrid"):
         r = client.get("/api/v1/search", params={"q": "显存", "mode": mode})
-        assert r.status_code == 400
-        assert r.json()["detail"]["code"] == "p2_not_implemented"
+        assert r.status_code == 200
+        assert r.json()["hits"]
+    assert client.get("/api/v1/search", params={"q": "显存", "mode": "bad"}).status_code == 400
 
 
 

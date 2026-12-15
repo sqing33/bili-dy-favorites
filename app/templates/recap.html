@@ -91,7 +91,7 @@
 
   <section id="schedule">
     {{ ui.sec('定时增量同步', timezone, 'b') }}
-    <p class="rc-muted">按平台每天最多触发一次。已有同步进行时跳过，登录失效时暂停。抖音采集窗口为 {{ window }}。<a class="rc-link" href="/collect">去采集页登录或同步收藏夹</a></p>
+    <p class="rc-muted">按平台每天最多触发一次。已有同步进行时跳过，登录失效时暂停。<a class="rc-link" href="/collect">去采集页登录或同步收藏夹</a></p>
     {% if not scheduler_enabled %}{{ ui.notice('调度器已关闭。设置可以保存，启用 SCHEDULER_ENABLED 后才会执行。') }}{% endif %}
     <div class="rc-plans">
     {% for plan in schedules %}
@@ -100,8 +100,12 @@
       <form class="rc-plan" data-platform="{{ p }}">
         <div class="rc-row">{{ ui.plat(p) }}
           <label><input type="checkbox" name="enabled" {% if plan.enabled %}checked{% endif %}> 开启每日同步</label>
-          <label>时间 <input name="run_at" type="time" value="{{ plan.run_at }}" required></label>
+          <label>时间（{{ timezone }}） <input name="run_at" type="time" value="{{ plan.run_at }}" required></label>
         </div>
+        {% if p == 'douyin' %}
+        <p class="rc-muted">抖音采集窗口为{{ plan.window }}。启用时按下次触发时间校验，运行时超出窗口会跳过。</p>
+        {% if plan.window_warning %}<p class="rc-status" data-window-warning>{{ plan.window_warning }}</p>{% endif %}
+        {% endif %}
         {% if plan.paused %}<p class="rc-status">{{ plan.paused }}，定时同步暂停。</p>{% endif %}
         <label><input type="radio" name="scope" value="all" {% if plan.folder_ids is none %}checked{% endif %}> 全部收藏夹（含以后新增）</label>
         <label><input type="radio" name="scope" value="selected" {% if plan.folder_ids is not none %}checked{% endif %}> 仅同步勾选的收藏夹</label>
@@ -129,8 +133,10 @@ async function recapPost(url, body, button, output) {
     const response = await fetch(url, {method: 'POST', headers: {'Content-Type':'application/json', 'X-CSRF-Token':bdfCsrf()}, body:JSON.stringify(body)});
     const data = await response.json();
     if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : '请检查输入后重试');
-    if (output) output.textContent = '已保存';
-    else location.href = '/recap?kind=' + body.kind + '&period=' + data.period;
+    if (output) {
+      output.textContent = '已保存';
+      output.closest('form').querySelector('[data-window-warning]')?.remove();
+    } else location.href = '/recap?kind=' + body.kind + '&period=' + data.period;
   } catch (error) {
     if (output) output.textContent = error.message;
     else bdfFlash(button, '请求失败，请重试');

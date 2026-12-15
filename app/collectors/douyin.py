@@ -41,11 +41,11 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
-from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
+from ..collect_window import SHANGHAI, in_collect_window, parse_collect_window as parse_collect_window
 from ..config import get_settings
 from ..models import NormalizedItem
 from ..store import repo
@@ -77,8 +77,6 @@ def _require_internal_token(
             or not hmac.compare_digest(x_internal_token.encode(), expected.encode())):
         raise HTTPException(status_code=401, detail="unauthorized")
 
-
-SHANGHAI = ZoneInfo("Asia/Shanghai")
 
 # ---------------------------------------------------------------- 页面与接口
 COLLECT_URL = ("https://www.douyin.com/user/self"
@@ -957,33 +955,6 @@ def normalize_aweme_detail(detail: Mapping[str, Any], *, aweme_id: str | None = 
         stats=stats,
         extra=extra,
     )
-
-
-# ---------------------------------------------------------------- 采集窗口
-def parse_collect_window(spec: str | None = None) -> tuple[tuple[int, int], tuple[int, int]]:
-    """`COLLECT_WINDOW=08:30-23:30` → ((8,30),(23,30))。解析不了就全天。"""
-    raw = (spec if spec is not None else _s.collect_window) or ""
-    m = re.match(r"^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$", raw)
-    if not m:
-        return (0, 0), (24, 0)
-    a = (int(m.group(1)), int(m.group(2)))
-    b = (int(m.group(3)), int(m.group(4)))
-    return a, b
-
-
-def in_collect_window(now: datetime | None = None) -> bool:
-    """窗口外不发页面 API（§7.2.5）。跨零点窗口（22:00-06:00）也支持。"""
-    now = now or datetime.now(SHANGHAI)
-    local = now.astimezone(SHANGHAI) if now.tzinfo else now.replace(tzinfo=SHANGHAI)
-    (sh, sm), (eh, em) = parse_collect_window()
-    cur = local.hour * 60 + local.minute
-    start = sh * 60 + sm
-    end = eh * 60 + em
-    if start == end:
-        return True
-    if start < end:
-        return start <= cur < end
-    return cur >= start or cur < end
 
 
 # ---------------------------------------------------------------- 存储层（repo 优先，spool 兜底）

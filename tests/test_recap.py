@@ -1,6 +1,7 @@
 """Offline regressions for /recap, shared report jobs and scheduled incremental sync."""
 from datetime import date, datetime, time
 from unittest.mock import Mock, call
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import HTTPException
@@ -84,6 +85,49 @@ def test_save_schedule_deduplicates_and_can_disable(client, monkeypatch):
         data = dict(PLAN, folder_ids=ids, enabled=enabled)
         assert client.post("/api/v1/sync-schedules", json=data).status_code == 200
         assert save.call_args.args[1] == ("bilibili", enabled, time(9), ["42"] if ids else None)
+
+
+@pytest.mark.parametrize("zone,window,allowed,blocked", [
+    ("Asia/Shanghai", "08:30-23:30", ["08:30", "23:29"], ["08:29", "23:30"]),
+    ("Asia/Shanghai", "22:00-06:00", ["22:00", "05:59"], ["21:59", "06:00"]),
+    ("UTC", "08:30-23:30", ["00:30", "15:29"], ["00:29", "15:30"]),
+])
+def test_douyin_schedule_window(client, clock, monkeypatch, zone, window, allowed, blocked):
+    clock.tz = ZoneInfo(zone)
+    monkeypatch.setattr(scheduler.get_settings(), "collect_window", window)
+    save = Mock()
+    monkeypatch.setattr(db, "execute", save)
+    url = "/api/v1/sync-schedules"
+    for at in blocked:
+        body = dict(platform="douyin", enabled=True, run_at=at)
+        res = client.post(url, json=body)
+        assert res.status_code == 422 and "上海时间" in res.json()["detail"]
+        save.assert_not_called()
+    for at in allowed:
+        assert client.post(url, json=dict(body, run_at=at)).is_success
+        assert save.call_args.args[1] == ("douyin", True, time.fromisoformat(at), None)
+    assert client.post(url, json=dict(body, enabled=False)).is_success
+    assert client.post(url, json=dict(body, platform="bilibili")).is_success
+
+
+def test_changed_window_skips_old_plan_and_explains_why(client, clock, monkeypatch):
+    clock.tz = ZoneInfo("UTC")
+    monkeypatch.setattr(scheduler.get_settings(), "collect_window", "22:00-06:00")
+    plan = dict(platform="douyin", enabled=True, run_at=time(1), folder_ids=None,
+                last_triggered=MONDAY, last_result="WINDOW_CLOSED", last_run_id=None)
+    fetch = Mock(side_effect=[[plan], [], [], [plan]])
+    monkeypatch.setattr(db, "fetch_all", fetch)
+    save, start = Mock(), Mock()
+    monkeypatch.setattr(db, "execute", save)
+    monkeypatch.setattr(sync_runs, "start_sync", start)
+    result = clock.sync_once(MONDAY)["douyin"]
+    assert fetch.call_args.args[1][1] == time(1)
+    assert result == {"result": "WINDOW_CLOSED", "run_id": None, "jobs_created": 0}
+    assert save.call_args.args[1][:3] == ("WINDOW_CLOSED", None, 0)
+    start.assert_not_called()
+    html = client.get("/recap").text
+    assert "上海时间 22:00（含）至次日 06:00（不含）" in html
+    assert "所选时间对应上海时间 09:00" in html and "超出抖音采集窗口，已跳过" in html
 
 
 def test_claim_once_and_skip_active_run(clock, monkeypatch):

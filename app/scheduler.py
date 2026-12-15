@@ -43,6 +43,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 
+from .collect_window import in_collect_window
 from .config import get_settings
 
 log = logging.getLogger("bdf.scheduler")
@@ -325,7 +326,8 @@ class Scheduler:
 
         # Commit the claim before touching the queue. A crash must not replay a
         # partially submitted sync. last_triggered stores scheduler-local wall time.
-        local = now.replace(tzinfo=None, second=0, microsecond=0)
+        scheduled = now.astimezone(self.tz) if now.tzinfo else now.replace(tzinfo=self.tz)
+        local = scheduled.replace(tzinfo=None, second=0, microsecond=0)
         due = fetch_all(
             """UPDATE bdf.sync_schedules
                SET last_triggered=%s, last_result='starting', last_run_id=NULL, jobs_created=0
@@ -339,6 +341,9 @@ class Scheduler:
                 state = (repo.get_account_state(platform) or {}).get("state")
                 if state in PAUSED_STATES:
                     result = state
+                elif platform == "douyin" and not in_collect_window(scheduled):
+                    # An older plan or changed window must not leave a blocked sync in the queue.
+                    result = "WINDOW_CLOSED"
                 elif folders is not None and not set(folders).issubset(
                         c["platform_collection_id"] for c in repo.list_collections(platform)):
                     result = "invalid_folders"

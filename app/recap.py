@@ -1,7 +1,7 @@
 """Owner-facing sync schedules and daily / weekly report archive."""
 from __future__ import annotations
 
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from . import db, scheduler
-from .config import get_settings
+from .collect_window import SHANGHAI, in_collect_window, window_label
 from .pipeline import report
 from .store import repo
 
@@ -32,8 +32,24 @@ class ScheduleBody(BaseModel):
     folder_ids: list[str] | None = Field(default=None, min_length=1)
 
 
+def _window_warning(run_at: time, clock: scheduler.Scheduler) -> str | None:
+    now = clock.now()
+    trigger = datetime.combine(now.date(), run_at, tzinfo=clock.tz)
+    if trigger < now.replace(second=0, microsecond=0):
+        trigger += timedelta(days=1)
+    if not in_collect_window(trigger):
+        return (f"所选时间对应上海时间 {trigger.astimezone(SHANGHAI):%H:%M}，"
+                f"超出抖音采集窗口。请在{window_label()}内设置同步时间。")
+    return None
+
+
 @router.post("/api/v1/sync-schedules")
 def save_schedule(body: ScheduleBody, _: bool = Depends(_owner)):
+    run_at = time.fromisoformat(body.run_at)
+    if body.platform == "douyin" and body.enabled:
+        warning = _window_warning(run_at, scheduler.get_scheduler())
+        if warning:
+            raise HTTPException(422, warning)
     ids = list(dict.fromkeys(body.folder_ids)) if body.folder_ids else None
     if ids is not None:
         available = {c["platform_collection_id"] for c in repo.list_collections(body.platform)}
@@ -44,7 +60,7 @@ def save_schedule(body: ScheduleBody, _: bool = Depends(_owner)):
            VALUES (%s,%s,%s,%s)
            ON CONFLICT (platform) DO UPDATE SET enabled=excluded.enabled,
              run_at=excluded.run_at, folder_ids=excluded.folder_ids""",
-        (body.platform, body.enabled, time.fromisoformat(body.run_at), ids))
+        (body.platform, body.enabled, run_at, ids))
     return {"ok": True}
 
 
@@ -63,6 +79,9 @@ def schedules():
         row = rows.get(platform) or {"platform": platform, "enabled": False, "run_at": time(9),
                                      "folder_ids": None, "last_triggered": None, "last_result": None,
                                      "last_run_id": None, "jobs_created": 0}
+        if platform == "douyin":
+            row["window"] = window_label()
+            row["window_warning"] = _window_warning(row["run_at"], clock) if row["enabled"] else None
         row["run_at"] = row["run_at"].strftime("%H:%M")
         row["paused"] = scheduler.PAUSED_STATES.get(accounts.get(platform))
         stats = counts.get(str(row.get("last_run_id")))
@@ -134,8 +153,9 @@ def page_recap(request: Request, kind: Kind = "daily", period: date | None = Non
         "period": start, "history": history[:PAGE_SIZE], "has_more": len(history) > PAGE_SIZE,
         "offset": offset, "page_size": PAGE_SIZE, "jobs": jobs, "report": current,
         "stats": stats, "sources": {it["item_id"]: it for it in stats.get("items", [])},
-        "folders": folders, "window": get_settings().collect_window, **schedules(),
+        "folders": folders, **schedules(),
         "results": {**scheduler.PAUSED_STATES, "starting": "正在提交", "submitted": "已提交",
+                    "WINDOW_CLOSED": "超出抖音采集窗口，已跳过",
                     "skipped": "已有同步，已跳过", "failed": "失败", "invalid_folders": "收藏夹不可用",
                     "queued": "排队中", "running": "同步中", "partial": "部分完成", "done": "完成"},
     })

@@ -14,7 +14,7 @@ uv pip install -r docker/requirements.txt -r docker/requirements-douyin.txt
 cp -n config/local.env.example config/local.env
 ~~~
 
-在 `config/local.env` 中填写 PGHOST、PGPORT、PGDATABASE、PGUSER、REDIS_URL。示例使用本机 5432 和 6379 端口。数据库密码通过本机 PostgreSQL 密码文件或本地环境变量 PGPASSWORD 提供。配置文件、数据目录和密钥不提交。
+在 `config/local.env` 中填写 PGHOST、PGPORT、PGDATABASE、PGUSER、REDIS_URL。示例使用本机 5432 和 6379 端口。数据库密码通过本机 PostgreSQL 密码文件或本地环境变量 PGPASSWORD 提供。配置文件、数据目录和密钥不提交。无桌面 Linux 请先按下文准备抖音登录和采集所需的显示环境，再启动统一入口。
 
 ~~~bash
 uv run --no-project --python .venv --env-file config/local.env python -m app.local
@@ -43,23 +43,23 @@ uv run --no-project --python .venv --env-file config/local.env python -m app.loc
 4. 在 [收藏列表](http://127.0.0.1:8088/items) 翻页并筛选。进入检索或问答后可沿用范围。在检索结果中查看命中原句、时间与来源。B 站支持时间跳转，抖音保留原链接及时间标签。转写时间精度取决于字幕段或音频分片。
 5. [回顾](http://127.0.0.1:8088/recap) 可生成和下载昨日及上周的回顾，按首次入库时间统计。定时采集默认关闭，可分平台设置每日同步时间。调度器随 API 运行，到点时需服务在线且账号可用。自动回顾可另设 REPORT_CRON，周一同时生成上周回顾。
 
+[定时设置](http://127.0.0.1:8088/recap#schedule) 的时间按 `SCHEDULER_TZ` 输入，默认 `Asia/Shanghai`。抖音采集窗口 `COLLECT_WINDOW` 固定按上海时间判断，默认从 08:30（含）到 23:30（不含），最晚可选 23:29。建议给排队和翻页留足时间。启用时会换算下次触发时间，越界则拒绝保存，仍可关闭原计划。若窗口改变或时区偏移变化，调度器到点会重新判断，越界时记录 `WINDOW_CLOSED` 并跳过。手动或已开始的采集同样受窗口限制。API 和采集器须使用相同的配置，支持 `22:00-06:00` 等跨午夜窗口。此限制不影响 B 站。
+
 ### 验收边界
 
-`tests/test_sync_flow.py` 使用模拟平台列表、FFmpeg 合成音视频、预设字幕及转写、模拟 OCR 和真实 PostgreSQL。它覆盖两边各 5 个作品、各新增 1 个、跨夹去重、再次同步、失败恢复、限定问答和新增原话检索。合成音轨是测试音，不能证明人声识别效果。
+`tests/test_sync_flow.py` 使用模拟平台列表、FFmpeg 合成音视频、预设字幕及转写、模拟 OCR 和真实 PostgreSQL。两平台首批各 5 个作品，各新增 1 个。B 站有 1 个两分 P 作品，共核对 7 个 B 站条目和 6 个抖音条目。每个条目都有独有原话和非零起点，逐条比对转写分段及关键词、语义、混合检索返回的条目 ID、原文和时间。测试还覆盖跨夹去重、重复同步、失败恢复和限定问答。音轨为合成测试音，抖音分片时长和转写均为模拟值，不能证明人声识别效果。
 
 真实验收需要本人正常登录、允许处理的样本和可用转写服务。分别选取两平台各 5 条有语音的作品，核对原句、来源和时间，随后由本人各新增 1 条，再确认每端只新处理 1 条且可按新原话检索。不要用历史演示条目代替真实平台结果。
 
 ## 网络访问
 
-上面的 `app.local` 只监听本机。单独使用 Linux 的 `scripts/run-api.sh` 并显式设置 `APP_BIND=0.0.0.0` 后，同一网段 / Tailscale 的设备可以直接打开
-`http://<服务器IP>:8088`。非 loopback 的写接口需要先登录（session cookie 或
+`app.local` 固定监听 `127.0.0.1`。Linux 单独运行 `scripts/run-api.sh` 则固定用 `--host 0.0.0.0` 监听所有 IPv4 网卡，端口由 `APP_PORT` 指定，默认 8088。两个入口都不使用 `APP_BIND` 切换监听地址。需要局域网访问时，请先限制网络访问范围并完成主人密码设置，再通过 `http://<服务器IP>:8088` 访问。非 loopback 的写接口需要先登录（session cookie 或
 `Authorization: Bearer <secrets/internal/internal_token>`），loopback 本机请求默认信任。
 
 如果还想再加一层网段白名单，打开 `LAN_MODE=1` 并配置 `ALLOWED_CIDRS`；开了 `LAN_MODE`
 却不给白名单时，除 loopback 外一律 403（fail-closed）：
 
 ```
-APP_BIND=0.0.0.0
 LAN_MODE=1
 ALLOWED_CIDRS=192.168.1.0/24,100.64.0.0/10,fd7a:115c:a1e0::/48
 ALLOWED_HOSTS=localhost,127.0.0.1,192.168.1.102,100.107.245.70
@@ -146,29 +146,36 @@ python -m app.cli backup             # pg_dump -Fc
 
 ---
 
-## Linux 的抖音 noVNC 登录（可选）
+## 无桌面 Linux 的抖音登录与采集（可选）
 
-需要 headed Chrome + Xvfb + noVNC 扫码，产出的 `secrets/douyin/state.json` 被采集器只读使用。
-容器化流程见 `docker/entrypoint-douyin.sh`；本机直接跑用脚本（Xvfb + x11vnc + websockify 一起拉起）：
+以下按本机脚本和进程环境核对，未在无桌面 Linux 实机完成扫码和采集。容器部署另见 `docker/entrypoint-douyin.sh`。Windows 桌面直接使用上面的扫码命令，无需设置显示号。
 
-```bash
-./scripts/run-douyin-login.sh start     # 起 Xvfb :99、x11vnc 5900、noVNC 6081、headed Chrome
-./scripts/run-douyin-login.sh status    # 看进程与 login_status.json
-./scripts/run-douyin-login.sh stop      # 关登录流程与 noVNC
+1. 在 Linux 上准备 Chrome、Xvfb、xdpyinfo、x11vnc、noVNC 和 websockify。脚本使用项目内的 `.venv/bin/python`，脚本和 `config/local.env` 使用 LF 换行。先限制 6081 端口仅本人可信设备可达。websockify 默认监听 `0.0.0.0:6081`，连接到只监听本机的 5900 端口。VNC 未设置密码，不要暴露到公网或不受信任的网络。
+2. 在 `config/local.env` 同时设置以下两项。登录脚本读取 `DOUYIN_DISPLAY`，采集器从启动环境继承 `DISPLAY`。登录脚本无法修改已运行的采集器或上级终端的环境。
 
-# 扫码页（把 <服务器IP> 换成局域网或 Tailscale 地址）：
-# http://<服务器IP>:6081/vnc.html?autoconnect=1&resize=scale
-```
+   ~~~bash
+   DOUYIN_DISPLAY=:99
+   DISPLAY=:99
+   ~~~
 
-noVNC 的 6081 绑 `0.0.0.0`，局域网 / Tailscale 可直接访问；原始 VNC 5900 仍只绑回环，
-只让同机 websockify 连接。
+3. 从项目根目录先启动登录流程。脚本会复用已有 X Server，也可在指定显示号启动 Xvfb。确认显示可用后，由本人打开 `http://<服务器IP>:6081/vnc.html?autoconnect=1&resize=scale` 完成扫码，查看状态后关闭登录和 noVNC。
 
-登录进程会盯着浏览器窗口：关掉窗口后几秒内会自动重开抖音首页，不会留下空桌面；如果
-`douyin-login` 本身退出（扫码超时/崩溃），在 `/collect` 的抖音卡片点「重启登录」即可
-（本机直跑模式会调用上面的脚本；compose 模式请重启 `douyin-login` 服务）。扫码成功后
-`/collect` 每 3 秒轮询一次登录态，会自动从「等待扫码」翻成「已登录」，不用手动刷新。
+   ~~~bash
+   ./scripts/run-douyin-login.sh start
+   DISPLAY=:99 xdpyinfo >/dev/null
+   # 本人完成扫码后执行
+   ./scripts/run-douyin-login.sh status
+   ./scripts/run-douyin-login.sh stop
+   ~~~
 
-**没有登录态时任务会 `blocked`（`AUTH_MISSING`），不会假装成功。**
+4. 采集期间保持 X Server 可用。`stop` 不会关闭 Xvfb 和 x11vnc。启动前再次检查显示，已运行但缺少正确 `DISPLAY` 的统一入口须先停止，再用同一配置启动。若更换显示号，以下命令也要同步修改。单独启动抖音采集器时同样要传入 `DISPLAY`。
+
+   ~~~bash
+   DISPLAY=:99 xdpyinfo >/dev/null && \
+     DISPLAY=:99 uv run --no-project --python .venv --env-file config/local.env python -m app.local
+   ~~~
+
+主机重启后须重新准备显示环境。没有登录态时，采集任务会阻塞并显示 `AUTH_MISSING`。
 
 ---
 

@@ -1,18 +1,12 @@
-{% extends "base.html" %}
+{% extends "items.html" %}
 {%- import "_ui.html" as ui %}
 {% block title %}检索 · 收藏夹知识库{% endblock %}
-{% block content %}
-
-{{ ui.head('检索', '中文子串匹配，结果为原文片段，不做摘要。') }}
-
-<form class="searchbar" method="get" action="/search">
+{% block library_head %}{{ ui.head('检索', '按关键词或语义查找收藏里的原文片段，混合检索会结合两种结果。') }}{% endblock %}
+{% block query %}
+<div class="searchbar">
   {{ ui.field('q', q, '输入关键词，例如「显存 占用」', 'search', true) }}
-  <button class="btn btn-md btn-primary" type="submit" style="padding-left:20px;padding-right:20px">搜索</button>
-</form>
-
-{%- if err %}{{ ui.notice(err) }}{% endif %}
-
-{#- 结果区是独立片段，可被局部替换 -#}
-{% include "_search_results.html" %}
-
+  <button class="btn btn-md btn-primary" type="submit">搜索</button>
+</div>
+<span class="htmx-indicator" role="status">正在检索收藏…</span>
 {% endblock %}
+{% block results %}{% include "_search_results.html" %}{% endblock %}

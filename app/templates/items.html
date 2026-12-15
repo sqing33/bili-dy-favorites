@@ -2,24 +2,116 @@
 {%- import "_ui.html" as ui %}
 {% block title %}条目 · 收藏夹知识库{% endblock %}
 {% block content %}
-
-{% call ui.head('条目', '共 ' ~ (items | length) ~ ' 条 · 按入库时间倒序，点任意一条进入详情') %}
-  <a class="btn btn-sm{{ ' btn-primary' if not platform }}" href="/items">全部</a>
-  <a class="btn btn-sm{{ ' btn-primary' if platform == 'bilibili' }}" href="/items?platform=bilibili">B站</a>
-  <a class="btn btn-sm{{ ' btn-primary' if platform == 'douyin' }}" href="/items?platform=douyin">抖音</a>
+<link rel="stylesheet" href="/static/library.css?v={{ asset_version }}">
+{% block library_head %}
+{% call ui.head('条目', '按入库时间倒序 · 同一条目收进多个收藏夹也只计一次') %}
+  {{ ui.btn('在此范围检索', filters.url('/search'), small=true) }}
+  {{ ui.btn('在此范围提问', filters.url('/ask'), small=true) }}
 {% endcall %}
+{% endblock %}
 
-<div class="filterbar">
-  <span class="mk">{{ items | length }} 条</span>
-  <span class="hand">{{ '全部平台' if not platform else ('B站' if platform == 'bilibili' else '抖音') }}</span>
-</div>
+{# 检索和问答复用同一份筛选表单。常规 GET 在没有 HTMX 时也能用。 #}
+<form class="library-form" action="/{{ page }}" method="get"
+      {% if page != 'items' %}hx-get="/{{ page }}" hx-push-url="true" hx-sync="this:replace"
+      hx-target="{{ '#answer' if page == 'ask' else '#search-results' }}" hx-swap="outerHTML"
+      hx-on::after-request="if (event.detail.failed) this.querySelector('[role=alert]').hidden = false"
+      hx-on::before-request="this.querySelector('[role=alert]').hidden = true"{% endif %}>
+  {% call ui.sheet(seed='c', cls='library-filters') %}
+    <div class="library-fields">
+      <label>平台
+        <select name="platform">
+          <option value="">全部平台</option>
+          {% for key, label in PLAT_LABEL.items() %}<option value="{{ key }}"{% if filters.platform == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="library-folder">收藏夹 · 已入库
+        <select name="collection_id">
+          <option value="">全部收藏夹</option>
+          {% set current = namespace(found=false) %}
+          {% for folder in folders %}
+          {% set selected = filters.collection_id == folder.id|string %}
+          {% if selected %}{% set current.found = true %}{% endif %}
+          <option value="{{ folder.id }}"{% if selected %} selected{% endif %}>{{ PLAT_LABEL.get(folder.platform, folder.platform) }} · {{ folder.name }}（{{ folder.total }}）</option>
+          {% endfor %}
+          {% if filters.collection_id and not current.found %}<option value="{{ filters.collection_id }}" selected>收藏夹不可用，请重新选择</option>{% endif %}
+        </select>
+      </label>
+      {% if page == 'items' %}
+      <label>处理状态
+        <select name="state">
+          <option value="">全部状态</option>
+          {% for key, label in states.items() %}<option value="{{ key }}"{% if filters.state == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      {% else %}
+      <label>检索方式
+        <select name="mode">
+          {% for key, label in modes.items() %}<option value="{{ key }}"{% if filters.mode == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <label>标签<input name="tag" value="{{ filters.tag }}" placeholder="完整标签名"></label>
+      <label>发布自（含）<input type="date" name="date_from" value="{{ filters.date_from }}"></label>
+      <label>发布至（不含）<input type="date" name="date_to" value="{{ filters.date_to }}"></label>
+    </div>
+    <div class="library-actions">
+      {% if page == 'items' %}
+      {% if filters.mode != 'lexical' %}<input type="hidden" name="mode" value="{{ filters.mode }}">{% endif %}
+      <label>每页 <input name="page_size" type="number" min="1" max="100" value="{{ filters.page_size }}"> 条</label>
+      <button class="btn btn-sm btn-primary" type="submit">应用筛选</button>
+      {% else %}
+      {% if filters.state %}<input type="hidden" name="state" value="{{ filters.state }}">{% endif %}
+      {% if filters.page > 1 %}<input type="hidden" name="page" value="{{ filters.page }}">{% endif %}
+      {% if filters.page_size != 24 %}<input type="hidden" name="page_size" value="{{ filters.page_size }}">{% endif %}
+      <span>只检索已就绪或部分就绪的内容，列表状态筛选不生效。</span>
+      {% endif %}
+      <a class="wavy" href="/{{ page }}">全部重置</a>
+    </div>
+  {% endcall %}
+  {% block query %}{% endblock %}
+  <p role="alert" hidden>请求未完成，请稍后重新提交。</p>
+</form>
 
-{%- if items %}
-<div class="grid-cards">
-  {%- for it in items %}{{ ui.item_card(it, loop.index0) }}{% endfor %}
-</div>
-{%- else %}
-{{ ui.empty_box('没有条目。') }}
-{%- endif %}
-
+{% block results %}
+{% if err %}
+  {{ ui.notice(err) }}
+{% elif items %}
+  <div class="filterbar">
+    <span class="mk">共 {{ total }} 条</span>
+    <span class="hand">第 {{ offset + 1 }}–{{ offset + items|length }} 条</span>
+    <span class="hand">第 {{ filters.page }} / {{ pages }} 页</span>
+  </div>
+  <div class="grid-cards library-cards">
+    {% for it in items %}
+    {% call ui.sheet(rot=loop.cycle(-0.4, 0.35), seed=loop.cycle('a','b','c'), lift=true,
+                     cls='item-card', href=filters.url('/items/' ~ it.item_id)) %}
+      <div class="ic-top">
+        {{ ui.plat(it.platform) }}
+        <span class="ic-dur">{{ states.get(it.state, it.state) }}</span>
+        <span class="hand ic-dur">{{ it.duration_ms | ms if it.duration_ms else '' }}</span>
+        {{ ui.icon('arrow-right', 'ic-arrow') }}
+      </div>
+      <div class="ic-title">{{ it.card_title or it.title or '未命名条目' }}</div>
+      {% if it.card_summary %}<div class="ic-sum">{{ it.card_summary }}</div>{% endif %}
+      {% if it.tags %}<div class="ic-tags">{% for t in it.tags|unique|list %}{{ ui.tag(t) }}{% endfor %}</div>{% endif %}
+      {% if it.folders %}<div class="library-folders">{{ ui.icon('layers', 'ico-13') }} {{ it.folders|join(' · ') }}</div>{% endif %}
+      <div class="ic-foot"><span>{{ it.author_name or '未知作者' }}</span><span class="hand">{{ it.collected_at | date }}</span></div>
+    {% endcall %}
+    {% endfor %}
+  </div>
+  {% if pages > 1 %}
+  <nav class="library-pager" aria-label="条目分页">
+    {% if filters.page > 1 %}<a class="btn btn-sm" rel="prev" href="{{ filters.url('/items', page=filters.page-1) }}">上一页</a>{% endif %}
+    {% for n in page_numbers %}
+      {% if loop.previtem is defined and n > loop.previtem+1 %}<span>…</span>{% endif %}
+      {% if n == filters.page %}<span class="mk" aria-current="page">{{ n }}</span>
+      {% else %}<a class="btn btn-sm" href="{{ filters.url('/items', page=n) }}">{{ n }}</a>{% endif %}
+    {% endfor %}
+    {% if filters.page < pages %}<a class="btn btn-sm" rel="next" href="{{ filters.url('/items', page=filters.page+1) }}">下一页</a>{% endif %}
+  </nav>
+  {% endif %}
+{% else %}
+  {{ ui.empty_box('共 0 条 · 没有符合条件的条目，试试重置筛选。' if filters.state or filters.platform or filters.collection_id or filters.tag or filters.date_from or filters.date_to else '共 0 条 · 还没有条目，去采集页导入收藏。') }}
+{% endif %}
+{% endblock %}
 {% endblock %}

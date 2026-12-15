@@ -1,34 +1,41 @@
 {%- import "_ui.html" as ui %}
-<div id="search-results">
-  {%- if res %}
+<div id="search-results" aria-live="polite">
   <div class="filterbar">
-    <span class="mk">{{ res.hits | length }} 条命中</span>
-    <span class="hand">关键词「{{ q or '—' }}」</span>
-    <span class="hand" style="margin-left:auto">mode={{ res.mode_used }}</span>
+    {{ ui.btn('返回条目', filters.url('/items'), small=true) }}
+    {{ ui.btn('用此范围提问', filters.url('/ask'), small=true) }}
+    {% if res %}
+    <span class="mk">{{ '前 ' if res.has_more }}{{ res.hits | length }} 条结果</span>
+    <span class="hand">「{{ q }}」 · {{ modes.get(res.mode_used, '关键词' if res.mode_used == 'lexical_only' else res.mode_used) }}</span>
+    {% endif %}
   </div>
-  {% call ui.sheet(rot=-0.2, seed='a') %}
-    <div class="hitlist">
-      {%- for h in res.hits %}
-      <div class="hit">
-        <div class="hit-meta">
-          {{ ui.plat(h.platform) }}
-          {%- if h.time_label %}<span class="t hand">{{ h.time_label }}</span><span class="sep">·</span>{% endif %}
-          <span class="dt">{{ h.doc_type }}</span>
-          <span class="sc hand">score {{ '%.3f' % h.score }}</span>
+  {% if err %}
+    {{ ui.notice(err) }}
+  {% elif res %}
+    {% if res.degraded %}{{ ui.notice('原检索方式暂不可用，已切换到可用方式。') }}{% endif %}
+    {% if res.hits %}
+    {% call ui.sheet(rot=-0.2, seed='a') %}
+      <div class="hitlist">
+        {% for h in res.hits %}
+        <div class="hit">
+          <div class="hit-meta">
+            {{ ui.plat(h.platform) }}
+            {% if h.time_label %}<span class="t hand">{{ h.time_label }}</span>{% endif %}
+            <span class="dt">{{ h.doc_type or '' }}</span>
+            {% set source = source_url(h.timestamp_url or h.url) %}
+            {% if source %}<a class="wavy" href="{{ source }}" target="_blank" rel="noreferrer">{{ '跳到原片' if h.timestamp_url else '打开原文' }} {{ ui.icon('external-link', 'ico-12') }}</a>{% endif %}
+            {% if h.score is number %}<span class="sc hand">相关度 {{ '%.3f' % h.score }}</span>{% endif %}
+          </div>
+          <div class="hit-title"><a href="{{ filters.url('/items/' ~ h.item_id, q=q) }}">{{ h.title or '查看条目' }}</a></div>
+          <p class="hit-snip">{{ ui.highlight(h.snippet or '', q) }}</p>
         </div>
-        <div class="hit-title"><a href="/items/{{ h.item_id }}">{{ h.title }}</a></div>
-        <p class="hit-snip">{{ ui.highlight(h.snippet, q) }}</p>
+        {% if not loop.last %}{{ ui.rule() }}{% endif %}
+        {% endfor %}
       </div>
-      {%- if not loop.last %}{{ ui.rule() }}{% endif %}
-      {%- else %}
-      {{ ui.empty_plain('没有匹配的内容') }}
-      {%- endfor %}
-    </div>
-  {% endcall %}
-  {%- elif q %}
-  {{ ui.sec('结果', '0 条') }}
-  {{ ui.empty_box('没有匹配的内容') }}
-  {%- else %}
-  {{ ui.empty_box('输入关键词开始检索，结果会显示原文片段') }}
-  {%- endif %}
+    {% endcall %}
+    {% else %}
+      {{ ui.empty_box('没有匹配的内容，试试更短的关键词或放宽筛选范围。') }}
+    {% endif %}
+  {% else %}
+    {{ ui.empty_box('输入关键词开始检索，结果会显示原文片段。') }}
+  {% endif %}
 </div>

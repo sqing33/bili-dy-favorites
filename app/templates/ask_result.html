@@ -1,47 +1,63 @@
 {%- import "_ui.html" as ui %}
-{%- if err %}{{ ui.notice('问答失败：' ~ err) }}{% endif %}
-
-{%- if result %}
-<div class="msg">
-  <div class="avatar me"><span class="who hand">我</span><span aria-hidden="true" class="ring ring-p"></span></div>
-  <div class="msg-body">
-    {% call ui.sheet(rot=0.3, seed='b', cls='msg-q') %}
-      <p>{{ question }}</p>
-    {% endcall %}
+<div id="answer" aria-live="polite">
+  <div class="filterbar">
+    {{ ui.btn('返回条目', filters.url('/items'), small=true) }}
+    {{ ui.btn('检索原文', filters.url('/search', q=question), small=true) }}
   </div>
-</div>
-
-<div class="msg">
-  <div class="avatar"><span class="bg" aria-hidden="true"></span><span class="who hand">AI</span><span aria-hidden="true" class="ring ring-y"></span></div>
-  <div class="msg-body">
-    <div class="msg-a">
-      {{ ui.vrule('vrule', '#4a90d9', 1.6) }}
-      {%- for para in result.answer_md.split('\n\n') %}
-      {%- if para.strip() %}<p>{{ para }}</p>{% endif %}
-      {%- endfor %}
-
-      {%- if result.citations %}
-      <div class="cites">
-        {%- for c in result.citations %}
-        <a class="cite" href="/items/{{ c.item_id }}">
-          {{ ui.frame('b', 'soft') }}
-          {% call ui.ring('b') %}<span class="n hand">{{ c.n }}</span>{% endcall %}
-          <span class="t">{{ c.title }}</span>
-          <span class="tm hand">{{ c.time_label }}</span>
-          {{ ui.icon('chevron-right', 'ico-13') }}
-        </a>
-        {%- endfor %}
-      </div>
-      {%- else %}
-      <div class="nocite">{{ ui.frame('c', 'soft dash') }}<i></i><span>无出处 · 资料里没有</span></div>
-      {%- endif %}
-
-      <div class="ask-meta">confidence={{ result.confidence }} · grounded={{ result.grounded }}{% if result.degraded %} · degraded={{ result.degraded }}{% endif %}{% if result.model %} · model={{ result.model }}{% endif %}</div>
+  {% if err %}
+    {{ ui.notice(err) }}
+  {% elif result %}
+  <div class="msg">
+    <div class="avatar me"><span class="who hand">我</span><span aria-hidden="true" class="ring ring-p"></span></div>
+    <div class="msg-body">
+      {% call ui.sheet(rot=0.3, seed='b', cls='msg-q') %}<p>{{ question }}</p>{% endcall %}
     </div>
   </div>
+  <div class="msg">
+    <div class="avatar"><span class="bg" aria-hidden="true"></span><span class="who hand">AI</span><span aria-hidden="true" class="ring ring-y"></span></div>
+    <div class="msg-body">
+      <div class="msg-a">
+        {{ ui.vrule('vrule', '#4a90d9', 1.6) }}
+        {% for para in result.answer_md.split('\n\n') if para.strip() %}
+        <p>{% for part, n in citation_parts(para, result.citations) %}{% if n %}<a class="library-ref" href="#cite-{{ n }}" aria-label="查看出处 {{ n }}">{{ part }}</a>{% else %}{{ part }}{% endif %}{% endfor %}</p>
+        {% endfor %}
+        {% if result.citations %}
+        <div class="cites">
+          {% for c in result.citations %}
+          <article id="cite-{{ c.n }}" class="library-citation">
+            <a class="cite" href="{{ filters.url('/items/' ~ c.item_id) }}" target="_blank" rel="noopener">
+              {{ ui.frame('b', 'soft') }}
+              {% call ui.ring('b') %}<span class="n hand">{{ c.n }}</span>{% endcall %}
+              <span class="t">{{ c.title or '查看条目' }}</span>
+              <span class="tm hand">{{ c.time_label or '' }}</span>
+              {{ ui.icon('chevron-right', 'ico-13') }}
+            </a>
+            {% if c.quote %}<blockquote>{{ c.quote }}</blockquote>{% endif %}
+            {% set source = source_url(c.timestamp_url or c.url) %}
+            {% if source %}<a class="wavy" href="{{ source }}" target="_blank" rel="noreferrer">{{ '跳到原片 ' ~ c.time_label if c.timestamp_url and c.time_label else '在原站打开' }} {{ ui.icon('external-link', 'ico-12') }}</a>{% endif %}
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="nocite">{{ ui.frame('c', 'soft dash') }}<i></i><span>当前范围内没有可核对的出处，试试放宽筛选。</span></div>
+        {% endif %}
+        <div class="ask-meta">
+          {% if result.retrieval %}{{ modes.get(result.retrieval.mode, '关键词' if result.retrieval.mode == 'lexical_only' else result.retrieval.mode) }} · {% endif %}
+          {{ '有引用依据' if result.grounded else '缺少引用依据' }}
+          {% if result.confidence in ('high', 'medium') %} · 置信度{{ '高' if result.confidence == 'high' else '中' }}{% endif %}
+          {% if result.degraded %} · {{ '仅展示原文片段' if result.degraded == 'extractive' else '已使用备用方式' }}{% endif %}
+          {% if result.model %} · {{ result.model }}{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+    <div class="chips library-examples">
+      <span class="hand">试试</span>
+      {% for example in ['显存不够先做什么', '碰撞检测怎么写', '雾效和湿地面怎么调'] %}
+      <a class="tag" href="{{ filters.url('/ask', question=example) }}">{{ example }}</a>
+      {% endfor %}
+    </div>
+    {{ ui.empty_box('输入问题，在所选收藏中寻找答案。') }}
+  {% endif %}
 </div>
-{%- elif question %}
-{{ ui.empty_box('没有找到可用的资料') }}
-{%- else %}
-{{ ui.empty_box('问点什么 —— 答案只会来自你的收藏夹，每段都标出处') }}
-{%- endif %}

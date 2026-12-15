@@ -2,13 +2,15 @@
 {%- import "_ui.html" as ui %}
 {% block title %}{{ (card.title if card else item.title) }} · 收藏夹知识库{% endblock %}
 {% block content %}
+<link rel="stylesheet" href="/static/library.css?v={{ asset_version }}">
 
 {%- set dur = item.duration_ms | ms if item.duration_ms else '' %}
 {%- set title = card.title if card else item.title %}
 {%- set summary = (card.summary if card else '') or '' %}
 
 {% call ui.head(title, summary) %}
-  <a class="btn btn-md" href="/items">返回</a>
+  {% if q %}{{ ui.btn('返回检索结果', filters.url('/search', q=q), small=true) }}{% endif %}
+  {{ ui.btn('返回条目', filters.url('/items'), small=true) }}
 {% endcall %}
 
 <div class="detail">
@@ -72,9 +74,10 @@
         {{ ui.frame('c', 'soft') }}
         {{ ui.icon('quote', 'ico-30 ico-fill qmark') }}
         <blockquote>{{ q.text }}</blockquote>
-        {%- if q.start_ms is not none %}
+        {%- if q.start_ms is number %}
         <figcaption class="hand">—
-          <a class="wavy wavy-p" href="{{ item.url }}{% if item.platform == 'bilibili' %}?t={{ (q.start_ms // 1000) }}{% endif %}" target="_blank" rel="noreferrer">{{ q.start_ms | ms }}</a>
+          {% set source = source_url(item.url, item.platform, q.start_ms) %}
+          {% if source %}<a class="wavy wavy-p" href="{{ source }}" target="_blank" rel="noreferrer">{{ q.start_ms | ms }}</a>{% else %}{{ q.start_ms | ms }}{% endif %}
           {%- if q.quote_verified is defined and not q.quote_verified %} · 模糊匹配{% endif %}
         </figcaption>
         {%- endif %}
@@ -121,7 +124,7 @@
                        ('作者', item.author_name or ''),
                        ('时长', dur),
                        ('收藏于', item.collected_at | date),
-                       ('状态', item.state),
+                       ('状态', states.get(item.state, item.state)),
                        ('卡片', card.quality_status if card else '未生成')] %}
         {%- for k, v in kvs %}
         <div class="kv"><span class="k">{{ k }}</span><span class="v">{{ v }}</span></div>
@@ -134,12 +137,14 @@
     {% call ui.sheet(rot=-0.3, seed='c') %}
       <div class="tags-sheet">
         <div class="hd">{{ ui.tick('y') }}<span>标签</span></div>
-        <div class="bd">{% for t in item.tags %}{{ ui.tag(t) }}{% endfor %}</div>
+        <div class="bd">{% for t in item.tags|unique %}<a class="tag" href="{{ filters.url('/items', tag=t, page=1) }}">{{ t }}</a>{% endfor %}</div>
       </div>
     {% endcall %}
     {%- endif %}
 
+    {% if source_url(item.url) %}
     <a class="btn btn-md btn-block {{ 'btn-blue' if item.platform == 'bilibili' else 'btn-red' }}" href="{{ item.url }}" target="_blank" rel="noreferrer">在原站打开 {{ ui.icon('external-link', 'ico-12') }}</a>
+    {% endif %}
     <a class="btn btn-md btn-block" href="/api/v1/items/{{ item.item_id }}/transcript?format=srt">下载 SRT</a>
   </aside>
 </div>

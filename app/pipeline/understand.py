@@ -15,7 +15,9 @@ import json
 import logging
 import os
 import random
+import re
 import shutil
+import tempfile
 import time
 from pathlib import Path
 
@@ -25,7 +27,7 @@ from ..gateway.client import Gateway, GatewayError, RetryableGatewayError, parse
 from ..models import sha256_hex
 from ..prompts import vision_prompt
 from ..store import assets, repo
-from . import media
+from . import authorized_media, media
 
 log = logging.getLogger("bdf.pipeline.understand")
 _s = get_settings()
@@ -55,37 +57,99 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
-def run(item_id: str) -> None:
+def _douyin_revision(item_id: str, row: dict) -> int:
+    revision = repo.start_build_revision(item_id)
+    collected = repo.list_blocks(item_id, revision, ["description", "comment"])
+    if not collected and row["published_revision"]:
+        # Manual retry with a local file has no preceding collector job.
+        for block in repo.list_blocks(item_id, row["published_revision"], ["comment"]):
+            repo.insert_block(item_id, revision, "comment", block["ordinal"], block["text"],
+                              producer=block["producer"], lang=block.get("lang"), meta=block.get("meta"))
+    if row.get("description") and not any(b["kind"] == "description" for b in collected):
+        repo.insert_block(item_id, revision, "description", 0, row["description"][:8000],
+                          producer="platform", lang="zh")
+    return revision
+
+
+def _queue_card(item_id: str, platform: str, revision: int, payload: dict) -> None:
+    from .. import queue as q
+    from ..sync_runs import attach_job
+
+    key = f"card:{item_id}:{revision}"
+    card_payload = {"item_id": item_id, "revision": revision}
+    if payload.get("run_id"):
+        card_payload["run_id"] = payload["run_id"]
+    card_job = repo.create_job(
+        dedupe_key=key, type_="card.build", queue="index", platform=platform,
+        item_id=item_id, stage="card", payload=card_payload, max_attempts=2,
+    )
+    attach_job(payload.get("run_id"), item_id, "card", card_job, key)
+    if card_job:
+        q.enqueue_job(card_job)
+
+
+def run(item_id: str, payload: dict | None = None) -> None:
+    payload = payload or {}
     row = fetch_one("SELECT * FROM bdf.items WHERE id=%s", (item_id,))
     if not row:
         raise KeyError(item_id)
     platform = row["platform"]
     item_uid = row["item_uid"]
     storage = item_uid.replace(":", "_")
-    revision = repo.start_build_revision(item_id)
+    douyin = platform == "douyin"
+    if douyin and not re.fullmatch(r"[A-Za-z0-9_-]+", storage):
+        raise ValueError("invalid_storage_key")
     repo.ensure_stage_state(item_id, platform)
-    state = repo.stage_state(item_id, platform) or {}
 
     media_dir = _s.data_dir / "media" / platform / storage
     raw_dir = _s.data_dir / "raw" / platform / storage
-    statuses = []
+    intake = None
     source: Path | None = None
     frames: list[media.Frame] = []
     understood = False
     try:
         # --- stage 0: probe ---
-        source = _find_source(media_dir)
-        probe = media.probe(source) if source else media.Probe(error="no_media")
+        if douyin:
+            if media_dir.resolve() != _s.data_dir.resolve() / "media" / platform / storage:
+                raise ValueError("invalid_storage_path")
+            intake = authorized_media.acquire(media_dir, row, payload)
+            source, probe = intake.source, intake.probe
+            ok = bool(source or intake.images)
+            issue = intake.error
+            repo.set_stage(item_id, "media", "ok" if ok else "unavailable", error_code=issue,
+                           error_detail={"msg": authorized_media.HINTS[issue]} if issue else {},
+                           metrics={"images": len(intake.images), "has_video": probe.has_video,
+                                    "has_audio": probe.has_audio, "duration_ms": probe.duration_ms})
+            if not ok and row.get("published_revision"):
+                # A retry with missing/expired media must never replace published evidence.
+                return
+            revision = _douyin_revision(item_id, row)
+            if source:
+                assets.register_asset(item_id, "video", source, revision=revision, width=probe.width,
+                                      height=probe.height, duration_ms=probe.duration_ms,
+                                      ephemeral=intake.public and not _keep_video())
+            if intake.images:
+                first = intake.images[0]
+                probe = media.Probe(ok=True, width=first.width, height=first.height)
+            elif not source:
+                probe = media.Probe(error=issue)
+        else:
+            revision = repo.start_build_revision(item_id)
+            source = _find_source(media_dir)
+            probe = media.probe(source) if source else media.Probe(error="no_media")
         _write_json(media_dir / "probe.json", {"ok": probe.ok, "duration_ms": probe.duration_ms,
                                                "width": probe.width, "height": probe.height,
                                                "has_video": probe.has_video,
                                                "has_audio": probe.has_audio, "mean_volume_db": probe.mean_volume_db,
                                                "error": probe.error})
-        repo.set_stage(item_id, "detail" if probe.ok else "media", "ok" if probe.ok else "skipped",
-                       error_code=None if probe.ok else probe.error,
-                       metrics={"duration_ms": probe.duration_ms, "has_audio": probe.has_audio,
-                                "has_video": probe.has_video})
+        if not douyin:
+            repo.set_stage(item_id, "detail" if probe.ok else "media", "ok" if probe.ok else "skipped",
+                           error_code=None if probe.ok else probe.error,
+                           metrics={"duration_ms": probe.duration_ms, "has_audio": probe.has_audio,
+                                    "has_video": probe.has_video})
         extra = dict(row.get("extra") or {})
+        if douyin:
+            extra = {k: extra[k] for k in ("meta", "screen_recording") if k in extra}
         no_speech = (probe.mean_volume_db or 0) < -40
         if probe.ok:
             extra["meta"] = {**(extra.get("meta") or {}),
@@ -99,12 +163,22 @@ def run(item_id: str) -> None:
         _update_extra(item_id, extra)
 
         # --- stage 1/2: subtitle then ASR ---
-        _transcribe(item_id, row, revision, media_dir, raw_dir, probe, extra)
+        speech_ok = True
+        if douyin:
+            # Always derive fresh audio. A retry may have a different local source.
+            with tempfile.TemporaryDirectory(dir=media_dir) as work:
+                speech_ok = _transcribe(item_id, row, revision, Path(work), raw_dir, probe, extra,
+                                        source=source if probe.has_audio else None)
+        else:
+            _transcribe(item_id, row, revision, media_dir, raw_dir, probe, extra)
 
         # --- stage 3/4: frames + OCR ---
         ocr_blocks = 0
         ocr_result: media.OcrResult | None = None
-        if probe.ok and probe.has_video and source:
+        if intake and intake.images:
+            frames = intake.images
+            ocr_blocks, ocr_result = _image_ocr(item_id, revision, media_dir, frames)
+        elif probe.ok and probe.has_video and source:
             ocr_blocks, frames, ocr_result = _frames_and_ocr(item_id, revision, media_dir, source,
                                                              probe, extra)
         else:
@@ -116,23 +190,23 @@ def run(item_id: str) -> None:
 
         # --- stage 7: transcripts + publish ---
         blocks = repo.list_blocks(item_id, revision)
+        complete = bool(ocr_blocks or _has_speech(blocks))
+        if intake:
+            complete = (complete and not intake.error and speech_ok and ocr_result is not None
+                        and ocr_result.available and not ocr_result.partial and not ocr_result.skipped)
         if not blocks:
-            repo.set_stage(item_id, "card", "pending")
-            repo.publish_revision(item_id, revision, "partial")
-        else:
-            repo.publish_revision(item_id, revision, "ready" if ocr_blocks or _has_speech(blocks) else "partial")
-            # enqueue card job on index queue
-            from .. import queue as q
-
-            card_job = repo.create_job(
-                dedupe_key=f"card:{item_id}:{revision}", type_="card.build", queue="index",
-                platform=platform, item_id=item_id, stage="card",
-                payload={"item_id": item_id, "revision": revision}, max_attempts=2,
-            )
-            if card_job:
-                q.enqueue_job(card_job)
-        understood = True
+            repo.set_stage(item_id, "card", "skipped" if douyin else "pending",
+                           error_code="no_evidence" if douyin else None)
+        repo.publish_revision(item_id, revision, "ready" if complete else "partial")
+        if blocks:
+            _queue_card(item_id, platform, revision, payload)
+        understood = not douyin or complete
     except Exception as e:
+        if douyin:
+            log.error("understand failed item=%s", item_id)
+            repo.set_stage(item_id, "media", "failed", error_code="UNDERSTAND_FAILED",
+                           error_detail={"msg": "媒体处理失败，请检查素材后重试。"})
+            raise RuntimeError("UNDERSTAND_FAILED") from None
         log.exception("understand failed item=%s", item_id)
         repo.set_stage(item_id, "detail", "failed", error_code="UNDERSTAND_FAILED", error_detail={"msg": str(e)[:300]})
         if row.get("published_revision"):
@@ -147,10 +221,11 @@ def run(item_id: str) -> None:
         #
         # 失败时保留源视频，代价是磁盘上多留一个文件；M2.5 的 TTL 清理会按
         # WORK_RETENTION_DAYS 收走，不至于无限增长。
-        if source and understood and not _keep_video():
+        # source.mp4 is user supplied on either platform. Only collector-owned files expire.
+        downloaded = intake.public if intake else (platform == "bilibili" and source == media_dir / "video.mp4")
+        if source and understood and downloaded and not _keep_video():
             try:
-                if source.name.endswith(".mp4"):
-                    source.unlink(missing_ok=True)
+                source.unlink(missing_ok=True)
             except OSError:
                 pass
 
@@ -246,7 +321,7 @@ def _has_speech(blocks: list[dict]) -> bool:
 
 
 def _update_extra(item_id: str, extra: dict) -> None:
-    fetch_one("UPDATE bdf.items SET extra=%s, updated_at=now() WHERE id=%s RETURNING id",
+    fetch_one("UPDATE bdf.items SET extra=extra || %s::jsonb, updated_at=now() WHERE id=%s RETURNING id",
               (json.dumps(extra, ensure_ascii=False), item_id))
 
 
@@ -256,6 +331,36 @@ def _write_json(path: Path, data: dict) -> None:
 
 
 # ---------------------------------------------------------------- frames + OCR
+def _image_ocr(item_id: str, revision: int, media_dir: Path,
+               frames: list[media.Frame]) -> tuple[int, media.OcrResult]:
+    # Album pages have positions, not timestamps. Do not merge similar adjacent pages.
+    for fr in frames:
+        assets.register_asset(item_id, "image", fr.path, revision=revision, width=fr.width,
+                              height=fr.height, meta={"index": fr.index})
+    output = media_dir / "ocr.jsonl"
+    ocr = media.ocr_frames(frames, out_path=output)
+    count = 0
+    for page in ocr.rows:
+        text = (page.get("text") or "").strip()
+        if text:
+            index = page["frame_id"]
+            repo.insert_block(item_id, revision, "ocr", index - 1, text,
+                              image_index=index, producer="rapidocr")
+            count += 1
+    code = None
+    if not ocr.available:
+        code = "ocr_unavailable"
+    elif ocr.partial or ocr.skipped:
+        code = "ocr_budget_exhausted"
+    elif not count:
+        code = "ocr_no_text"
+    repo.set_stage(item_id, "ocr", "ok" if count else "skipped", error_code=code,
+                   metrics={"images": len(frames), "with_text": count, "skipped": ocr.skipped})
+    if output.exists():
+        assets.register_asset(item_id, "document", output, revision=revision, meta={"role_hint": "ocr_jsonl"})
+    return count, ocr
+
+
 def _frames_and_ocr(item_id: str, revision: int, media_dir: Path, source: Path,
                     probe: media.Probe, extra: dict) -> tuple[int, list[media.Frame], media.OcrResult | None]:
     """Sample frames, register them as assets, OCR under the §8.5 budget, write blocks."""
@@ -306,7 +411,7 @@ def _frames_and_ocr(item_id: str, revision: int, media_dir: Path, source: Path,
                               image_index=sp.get("image_index"), producer="rapidocr",
                               meta={"frame_ids": sp.get("frame_ids"), "frames": sp.get("frames")})
             ocr_blocks += 1
-        repo.set_stage(item_id, "ocr", "partial" if ocr.partial else "ok",
+        repo.set_stage(item_id, "ocr", "ok",
                        error_code="ocr_budget_exhausted" if ocr.partial else None,
                        metrics={"frames": len(frames), "full_ocr_frames": ocr.full_frames,
                                 "gate_frames": ocr.gate_frames, "skipped": ocr.skipped,
@@ -351,7 +456,7 @@ def _asr_chunk(gw: Gateway, chunk: Path, *, attempts: int = ASR_CHUNK_ATTEMPTS) 
 
 
 def _transcribe(item_id: str, row: dict, revision: int, media_dir: Path, raw_dir: Path,
-                probe: media.Probe, extra: dict) -> None:
+                probe: media.Probe, extra: dict, *, source: Path | None = None) -> bool:
     """Platform subtitles first; ASR only if coverage is insufficient."""
     sub_blocks = [b for b in repo.list_blocks(item_id, revision, ["cc", "ai_subtitle"])]
     duration = probe.duration_ms or row.get("duration_ms") or 0
@@ -360,31 +465,30 @@ def _transcribe(item_id: str, row: dict, revision: int, media_dir: Path, raw_dir
     chars = sum(len(b["text"]) for b in sub_blocks)
     chars_per_min = (chars / (duration / 60000)) if duration else 0
     if sub_blocks and coverage >= 0.60 and chars_per_min >= 30:
-        source = "platform_cc"
-        repo.save_transcript(item_id, revision, source=source, language="zh", coverage=coverage,
+        repo.save_transcript(item_id, revision, source="platform_cc", language="zh", coverage=coverage,
                              timestamp_precision="segment", asr_status="skipped", asr_model=None,
                              asr_chunks=0, asr_errors=[], text_chars=chars)
         repo.set_stage(item_id, "subtitle", "ok", metrics={"coverage": coverage, "chars": chars})
         repo.set_stage(item_id, "asr", "skipped")
-        return
+        return True
     # 有没有音频，看音频文件本身，不看 video 的 probe（见 _audio_source 的说明）。
-    audio_src = _audio_source(media_dir)
+    audio_src = source if row.get("platform") == "douyin" else _audio_source(media_dir)
     if audio_src is None:
         repo.save_transcript(item_id, revision, source="none", language=None, coverage=coverage,
                              timestamp_precision="none", asr_status="skipped", asr_model=None,
                              asr_chunks=0, asr_errors=[], text_chars=chars)
         repo.set_stage(item_id, "asr", "skipped", error_code="no_audio")
-        return
+        return True
     # ASR path
     audio = media_dir / "audio.norm.mp3"
-    if not audio.exists():
-        media.extract_audio(audio_src, audio)
-    if not audio.exists():
+    if not audio.exists() and not media.extract_audio(audio_src, audio):
+        audio.unlink(missing_ok=True)
+    if not audio.exists() or not audio.stat().st_size:
         repo.set_stage(item_id, "asr", "failed", error_code="no_audio_file")
         repo.save_transcript(item_id, revision, source="none", language=None, coverage=coverage,
                              timestamp_precision="none", asr_status="failed", asr_model=None,
                              asr_chunks=0, asr_errors=[{"code": "no_audio_file"}], text_chars=chars)
-        return
+        return False
     # 切片条件不能只看体积：网关对单次请求的音频**时长**也有限制。
     # 实测一条 844s 的视频，norm.mp3 只有 3.3MB（远低于 asr_max_bytes），于是整条
     # 当成一个 chunk 发过去，被网关 400 拒掉，ASR 直接 asr_partial 失败。
@@ -393,7 +497,7 @@ def _transcribe(item_id: str, row: dict, revision: int, media_dir: Path, raw_dir
     need_split = (audio.stat().st_size > _s.asr_max_bytes
                   or (probe.duration_ms or row.get("duration_ms") or 0) > chunk_s * 1000)
     chunks = media.split_audio(audio, media_dir / "audio.parts", chunk_s) if need_split else [audio]
-    errors: list[dict] = []
+    errors: list[dict] = [] if chunks else [{"code": "audio_split_failed"}]
     offset = 0
     ok_chunks = 0
     total_chars = 0
@@ -424,7 +528,7 @@ def _transcribe(item_id: str, row: dict, revision: int, media_dir: Path, raw_dir
                     prev_text = text
                     bad_streak = 0
             except Exception as e:
-                errors.append({"chunk": i, "code": getattr(e, "code", "error"), "msg": str(e)[:200],
+                errors.append({"chunk": i, "code": getattr(e, "code", "error"),
                                "start_ms": start_ms, "duration_ms": dur})
                 bad_streak += 1
             finally:
@@ -440,7 +544,7 @@ def _transcribe(item_id: str, row: dict, revision: int, media_dir: Path, raw_dir
     repo.save_transcript(item_id, revision, source="asr_gateway", language="zh", coverage=coverage,
                          timestamp_precision="chunk", asr_status=asr_status, asr_model=_s.asr_model,
                          asr_chunks=len(chunks), asr_errors=errors, text_chars=total_chars or chars)
-    repo.set_stage(item_id, "asr", asr_status,
+    repo.set_stage(item_id, "asr", "ok" if asr_status == "partial" else asr_status,
                    error_code=None if not errors else ("asr_aborted" if aborted else "asr_partial"),
                    error_detail={"errors": errors[:10]},
                    metrics={"chunks": len(chunks), "ok": ok_chunks, "aborted": aborted,
@@ -453,6 +557,7 @@ def _transcribe(item_id: str, row: dict, revision: int, media_dir: Path, raw_dir
     # for verbose_json, so "no segments" is the common case and would double ASR cost.
     if ok_chunks == 0 and _env_bool("ASR_SLICE_FALLBACK", False):
         _transcribe_slices(item_id, revision, audio, errors)
+    return asr_status == "ok"
 
 
 def _transcribe_slices(item_id: str, revision: int, audio: Path, errors: list[dict]) -> int:
@@ -476,7 +581,7 @@ def _transcribe_slices(item_id: str, revision: int, audio: Path, errors: list[di
             try:
                 data = _asr_chunk(gw, part)
             except Exception as e:
-                errors.append({"slice": i, "code": getattr(e, "code", "error"), "msg": str(e)[:200]})
+                errors.append({"slice": i, "code": getattr(e, "code", "error")})
                 continue
             text = (data.get("text") or "").strip()
             if not text:
@@ -490,7 +595,8 @@ def _transcribe_slices(item_id: str, revision: int, audio: Path, errors: list[di
         repo.save_transcript(item_id, revision, source="asr_gateway", language="zh", coverage=None,
                              timestamp_precision="slice", asr_status="partial", asr_model=_s.asr_model,
                              asr_chunks=written, asr_errors=errors, text_chars=0)
-        repo.set_stage(item_id, "asr", "partial", metrics={"slices": len(slices), "ok": written})
+        repo.set_stage(item_id, "asr", "ok", error_code="asr_partial",
+                       metrics={"slices": len(slices), "ok": written})
     return written
 
 
@@ -582,8 +688,8 @@ def _vision(item_id: str, row: dict, revision: int, media_dir: Path, extra: dict
             try:
                 res = gw.vision(prompt, [fr.path], json_mode=True, max_tokens=900)
                 out.append(parse_json_object(res.text) | {"image_index": fr.index, "pts_ms": fr.pts_ms})
-            except Exception as e:
-                log.info("vision frame %s failed: %s", fr.index, e)
+            except Exception:
+                log.info("vision frame %s failed", fr.index)
                 continue
     if out:
         for i, v in enumerate(out):

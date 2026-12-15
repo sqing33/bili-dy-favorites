@@ -103,7 +103,7 @@ def have(binary: str) -> bool:
 
 def run(cmd: list[str], *, timeout: int = 300) -> tuple[int, str, str]:
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
         return p.returncode, p.stdout, p.stderr
     except subprocess.TimeoutExpired:
         return 124, "", "timeout"
@@ -140,10 +140,11 @@ def probe(path: Path) -> Probe:
     if not have("ffprobe"):
         return Probe(error="ffprobe_missing")
     code, out, err = run(
-        ["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)], timeout=60
+        ["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-print_format", "json",
+         "-show_format", "-show_streams", str(path)], timeout=60
     )
     if code != 0:
-        return Probe(error=(err or "ffprobe_failed")[:200])
+        return Probe(error="ffprobe_failed")
     try:
         data = json.loads(out)
     except json.JSONDecodeError:
@@ -163,7 +164,7 @@ def probe(path: Path) -> Probe:
     )
     if p.has_audio:
         code, _, err = run(
-            ["ffmpeg", "-nostdin", "-i", str(path), "-af", "volumedetect", "-f", "null", "-"], timeout=120
+            ["ffmpeg", "-nostdin", "-protocol_whitelist", "file", "-i", str(path), "-af", "volumedetect", "-f", "null", "-"], timeout=120
         )
         for line in err.splitlines():
             if "mean_volume:" in line:
@@ -178,12 +179,12 @@ def probe(path: Path) -> Probe:
 def extract_audio(src: Path, out: Path, *, bitrate: str = "32k") -> bool:
     out.parent.mkdir(parents=True, exist_ok=True)
     code, _, err = run(
-        ["ffmpeg", "-nostdin", "-y", "-i", str(src), "-vn", "-sn", "-dn", "-ac", "1", "-ar", "16000",
+        ["ffmpeg", "-nostdin", "-y", "-protocol_whitelist", "file", "-i", str(src), "-vn", "-sn", "-dn", "-ac", "1", "-ar", "16000",
          "-c:a", "libmp3lame", "-b:a", bitrate, "-map_metadata", "-1", str(out)],
         timeout=900,
     )
     if code != 0:
-        log.warning("ffmpeg extract_audio failed: %s", (err or "")[-300:])
+        log.warning("ffmpeg extract_audio failed (exit=%s)", code)
     return code == 0 and out.exists()
 
 
@@ -206,11 +207,22 @@ def split_audio(src: Path, out_dir: Path, seconds: int = 480) -> list[Path]:
 def audio_duration_ms(path: Path) -> int:
     """§8.3: per-chunk ffprobe duration. This is the *only* legal source of chunk offsets."""
     code, out, _ = run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)], timeout=30
+        ["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "a:0",
+         "-show_entries", "format=duration:stream=codec_name,sample_rate,start_time", "-of", "json", str(path)],
+        timeout=30,
     )
     try:
-        return int(float(out.strip()) * 1000)
-    except (ValueError, AttributeError):
+        data = json.loads(out)
+        seconds = float(data["format"]["duration"])
+        stream = (data.get("streams") or [{}])[0]
+        # Some builds report only LAME's 576 encoder-delay samples at start,
+        # leaving the 529 decoder-delay samples in our 16 kHz MP3 duration.
+        # Builds reporting the complete 1105-sample delay need no correction.
+        if (stream.get("codec_name") == "mp3" and stream.get("sample_rate") == "16000"
+                and round(float(stream.get("start_time") or 0) * 16000) == 576):
+            return max(0, round((seconds - 529 / 16000) * 1000))
+        return int(seconds * 1000)
+    except (ValueError, KeyError, TypeError, OverflowError):
         return 0
 
 
@@ -439,6 +451,24 @@ def frame_metrics(path: Path) -> dict:
     }
 
 
+def prepare_image(src: Path, dest: Path) -> bool:
+    """Decode one bounded still and strip metadata before OCR, vision or serving it."""
+    if _PILImage is None:
+        return False
+    try:
+        from PIL import ImageOps
+
+        with _PILImage.open(src, formats=("JPEG", "PNG", "WEBP")) as image:
+            if image.width * image.height > 24_000_000 or getattr(image, "is_animated", False):
+                return False
+            image.thumbnail((2048, 2048))
+            clean = ImageOps.exif_transpose(image).convert("RGB")
+            clean.save(dest, "JPEG", quality=92)
+        return True
+    except (OSError, ValueError, _PILImage.DecompressionBombError):
+        return False
+
+
 def resize_jpeg(src: Path, dest: Path, long_edge: int) -> Path | None:
     """Downscale to `long_edge` for the cheap change-detection gate (§8.5.1)."""
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -563,7 +593,7 @@ def sample_frames(
     # ---- pass A: scene detection (pts from showinfo) ----
     scene_pattern = str(out_dir / "scene_%04d.jpg")
     _, _, err = run(
-        ["ffmpeg", "-nostdin", "-y", "-i", str(src),
+        ["ffmpeg", "-nostdin", "-y", "-protocol_whitelist", "file", "-i", str(src),
          "-vf", f"select='gt(scene,{scene_threshold})',showinfo,scale='min({edge},iw)':-2",
          "-fps_mode", "vfr", "-frames:v", str(max_frames), "-q:v", "3", scene_pattern],
         timeout=900,
@@ -580,7 +610,7 @@ def sample_frames(
     step = max(1, int(interval_s))
     interval_pattern = str(out_dir / "interval_%04d.jpg")
     _, _, err = run(
-        ["ffmpeg", "-nostdin", "-y", "-i", str(src),
+        ["ffmpeg", "-nostdin", "-y", "-protocol_whitelist", "file", "-i", str(src),
          "-vf", f"fps=1/{step},showinfo,scale='min({edge},iw)':-2",
          "-frames:v", str(max_frames), "-q:v", "3", interval_pattern],
         timeout=900,
@@ -597,7 +627,7 @@ def sample_frames(
     if not candidates:
         fb_pattern = str(out_dir / "fb_%04d.jpg")
         _, _, err = run(
-            ["ffmpeg", "-nostdin", "-y", "-i", str(src),
+            ["ffmpeg", "-nostdin", "-y", "-protocol_whitelist", "file", "-i", str(src),
              "-vf", f"fps=1/2,showinfo,scale='min({edge},iw)':-2", "-frames:v", str(max_frames),
              "-q:v", "3", fb_pattern],
             timeout=900,
@@ -872,7 +902,7 @@ def ocr_frames(
     try:
         for i, fr in enumerate(items):
             elapsed = time.monotonic() - started
-            over_budget = elapsed > budget
+            over_budget = elapsed >= budget
             if over_budget:
                 res.partial = True
                 res.skipped += 1

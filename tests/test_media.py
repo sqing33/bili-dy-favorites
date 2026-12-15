@@ -410,6 +410,25 @@ def _run_transcribe(monkeypatch, chunks, gateway, tmp_path):
     return repo
 
 
+@pytest.mark.parametrize("start,reported", [("0.036000", "12.378063"), ("0.069063", "12.345000")])
+def test_normalized_mp3_duration_excludes_decoder_delay_once(monkeypatch, start, reported):
+    probe = {"streams": [{"codec_name": "mp3", "sample_rate": "16000", "start_time": start}],
+             "format": {"duration": reported}}
+    monkeypatch.setattr(media, "run", lambda *a, **kw: (0, json.dumps(probe), ""))
+    assert media.audio_duration_ms(Path("audio.norm.mp3")) == 12_345
+
+
+def test_asr_irregular_chunk_offsets_include_failed_and_empty_durations(monkeypatch, tmp_path):
+    durations = [479_913, 480_012, 479_975, 23_427]
+    chunks = [tmp_path / f"audio_{i:03}.mp3" for i in range(len(durations))]
+    monkeypatch.setattr(media, "audio_duration_ms", dict(zip(chunks, durations)).__getitem__)
+    gw = _FakeGateway(fail_indices={1}, text_for=lambda i: "" if i == 2 else f"口播 {i}")
+    result = _run_transcribe(monkeypatch, chunks, gw, tmp_path)
+    assert [(b["start_ms"], b["end_ms"]) for b in result.blocks] == [
+        (0, 479_913), (1_439_900, 1_463_327)]
+    assert [e["start_ms"] for e in result.transcript["asr_errors"]] == [479_913, 959_925]
+
+
 @needs_ffmpeg
 def test_asr_offset_advances_past_a_failed_chunk(monkeypatch, asr_chunks, tmp_path):
     """M1.6 / §8.3: a failed middle chunk must NOT shift later chunks earlier.

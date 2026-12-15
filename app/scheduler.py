@@ -9,8 +9,8 @@ Three responsibilities, all of them "the api owns the clock":
 * **maintenance** (every `MAINTENANCE_INTERVAL_S`): enqueue one `maintenance` job on the
   index queue. `repo.create_job` dedupes on the active dedupe_key, so a slow maintenance
   run never stacks up.
-* **cron**: `BACKUP_CRON` (runs `app.cli backup` in a worker thread — `bdf.jobs.type` has
-  no 'backup' value, so a dump is not a job), `REPORT_CRON` (report.generate daily, plus
+* **cron**: opt-in daily incremental sync, `BACKUP_CRON` (backup job),
+  `REPORT_CRON` (report.generate daily, plus
   weekly on Mondays) and `OVERVIEW_CRON` (report.overview). 5-field cron, evaluated in
   `SCHEDULER_TZ` (default Asia/Shanghai), Vixie dom/dow semantics.
 
@@ -37,7 +37,7 @@ import logging
 import os
 import signal
 import sys
-from datetime import datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -50,6 +50,8 @@ log = logging.getLogger("bdf.scheduler")
 # 'BDFS' as an int; any stable constant works as long as nothing else in the DB uses it.
 LOCK_KEY = 0x42444653
 
+PAUSED_STATES = {"AUTH_EXPIRED": "登录已过期", "AUTH_MISSING": "尚未登录",
+                 "PAUSED_NEEDS_HUMAN": "需要人工确认", "DISABLED": "账号已停用"}
 DEFAULT_TZ = "Asia/Shanghai"
 DEFAULT_DISPATCH_INTERVAL_S = 15.0
 DEFAULT_REBUILD_AGE_S = 60          # §10.4: rebuild the queue from PG after ~60s
@@ -202,7 +204,8 @@ class Scheduler:
             self.tz = ZoneInfo(tz)
         except Exception:
             log.warning("unknown timezone %r, falling back to %s", tz, DEFAULT_TZ)
-            self.tz = ZoneInfo(DEFAULT_TZ)
+            from .pipeline.report import SHANGHAI
+            self.tz = SHANGHAI
         self.lock = AdvisoryLock()
         self._stop = asyncio.Event()
         self._next_dispatch = 0.0
@@ -259,26 +262,23 @@ class Scheduler:
         q.enqueue_job(job)
         return {"created": True, "job_id": str(job["id"])}
 
-    def enqueue_report(self, kind: str) -> dict:
+    def enqueue_report(self, kind: str, *, anchor: date | None = None,
+                       force: bool = False, source: str = "scheduler") -> dict:
         from . import queue as q
+        from .pipeline.report import find_report, idempotency_key, resolve_period
         from .store import repo
 
-        try:
-            from .pipeline.report import idempotency_key, resolve_period
-
-            start, end = resolve_period(kind, {})
-            key = idempotency_key(kind, start)
-            payload = {"kind": kind, "period_start": start.isoformat(),
-                       "period_end": end.isoformat(), "source": "scheduler"}
-        except Exception as e:  # report module unavailable: still dedupe by date
-            log.warning("report period helpers unavailable (%s); using fallback key", e)
-            anchor = (self.now() - timedelta(days=1 if kind == "daily" else 7)).date()
-            key = f"report:{kind}:{anchor.isoformat()}"
-            payload = {"kind": kind, "source": "scheduler"}
+        start, end = resolve_period(kind, {"date": anchor})
+        key = idempotency_key(kind, start)
+        if not force and (saved := find_report(kind, start, end)):
+            return {"created": False, "kind": kind, "report_id": str(saved["id"]),
+                    "reason": "already generated"}
+        payload = {"kind": kind, "period_start": start.isoformat(),
+                   "period_end": end.isoformat(), "source": source, "force": force}
         job = repo.create_job(dedupe_key=key, type_="report.generate", queue="index",
                               payload=payload)
         if not job:
-            return {"created": False, "kind": kind, "reason": "already exists"}
+            return {"created": False, "kind": kind, "reason": "already active"}
         q.enqueue_job(job)
         return {"created": True, "kind": kind, "job_id": str(job["id"]), "dedupe_key": key}
 
@@ -308,6 +308,9 @@ class Scheduler:
         scheduler ran pg_dump in its own thread, where a failure was invisible and
         never retried.
         """
+        from . import queue as q
+        from .store import repo
+
         job = repo.create_job(dedupe_key=f"backup:{minute_key}", type_="backup",
                               queue="index", payload={"source": "scheduler"})
         if not job:
@@ -315,11 +318,58 @@ class Scheduler:
         q.enqueue_job(job)
         return {"created": True, "job_id": str(job["id"])}
 
+    def sync_once(self, now: datetime) -> dict:
+        """Claim each platform once per local day, including across leader changes."""
+        from .db import execute, fetch_all
+        from .store import repo
+
+        # Commit the claim before touching the queue. A crash must not replay a
+        # partially submitted sync. last_triggered stores scheduler-local wall time.
+        local = now.replace(tzinfo=None, second=0, microsecond=0)
+        due = fetch_all(
+            """UPDATE bdf.sync_schedules
+               SET last_triggered=%s, last_result='starting', last_run_id=NULL, jobs_created=0
+               WHERE enabled AND run_at=%s AND (last_triggered IS NULL OR last_triggered::date < %s)
+               RETURNING platform, folder_ids""", (local, local.time(), local.date()))
+        results = {}
+        for row in due:
+            platform, folders = row["platform"], row["folder_ids"]
+            run_id, jobs = None, 0
+            try:
+                state = (repo.get_account_state(platform) or {}).get("state")
+                if state in PAUSED_STATES:
+                    result = state
+                elif folders is not None and not set(folders).issubset(
+                        c["platform_collection_id"] for c in repo.list_collections(platform)):
+                    result = "invalid_folders"
+                else:
+                    from .sync_runs import start_sync
+
+                    run = start_sync(platform, folders, mode="incremental", scheduled=True)
+                    if run.get("skipped") or not run.get("run_id"):
+                        result = "skipped"
+                    else:
+                        run_id, jobs = run["run_id"], run["jobs_created"]
+                        result = "submitted"
+            except Exception:
+                log.exception("scheduled sync failed for %s", platform)
+                result = "failed"
+            execute("""UPDATE bdf.sync_schedules SET last_result=%s, last_run_id=%s, jobs_created=%s
+                       WHERE platform=%s AND last_triggered=%s""", (result, run_id, jobs, platform, local))
+            results[platform] = {"result": result, "run_id": run_id, "jobs_created": jobs}
+        return results
+
     # -- cron ------------------------------------------------------------
     def cron_once(self, now: datetime) -> dict:
         out: dict = {"at": now.isoformat(timespec="seconds")}
         minute_key = now.strftime("%Y%m%dT%H%M")
 
+        try:
+            if syncs := self.sync_once(now):
+                out["sync"] = syncs
+        except Exception:
+            log.exception("sync schedules unavailable")
+            out["sync_error"] = True
         if self.backup_cron and _matches(self.backup_cron, now):
             out["backup"] = self.run_backup(minute_key)
         if self.report_cron and _matches(self.report_cron, now):

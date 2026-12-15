@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}回顾 · 收藏夹知识库{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/recap.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+{% set daily = kind == 'daily' %}
+{% set label = '日报' if daily else '周报' %}
+{% call ui.head('回顾', '按首次入库时间统计，日报看昨天，周报看上周一到周日（北京时间）。') %}
+  <a href="#schedule" class="btn btn-md">{{ ui.icon('clock') }} 定时同步</a>
+  <button type="button" class="btn btn-md btn-primary" data-generate="{{ latest }}">生成{{ '昨日' if daily else '上周' }}回顾</button>
+{% endcall %}
+<div class="recap">
+  <div class="rc-row">
+    {% for key, name in [('daily', '日报'), ('weekly', '周报')] %}
+    <a href="/recap?kind={{ key }}" class="btn btn-md{{ ' btn-blue' if key == kind }}" {% if key == kind %}aria-current="page"{% endif %}>{{ name }}</a>
+    {% endfor %}
+    <span class="rc-muted">{% if not scheduler_enabled %}调度器已关闭，仅支持手动生成。{% elif report_cron %}自动生成时间为 {{ report_cron }}（{{ timezone }}），周一同时生成周报。{% else %}未开启自动回顾，可通过 REPORT_CRON 设置。{% endif %}</span>
+  </div>
+  <p class="rc-muted">生成或重试会通过已配置的模型网关发送本期统计、最多 120 条收藏的标题、编号、平台、时长、收藏夹和标签。模型建议仅供参考，模型不可用时保留统计版。阅读与下载不调用模型。</p>
+  {% for job in jobs %}
+  <div class="rc-row rc-status">
+    <span>{{ job.period }} {{ label }} · {{ {'failed':'生成失败', 'queued':'排队中', 'running':'生成中', 'retry_wait':'等待重试', 'blocked':'已暂停'}.get(job.status, job.status) }}</span>
+    {% if job.status == 'failed' %}<button type="button" class="btn btn-sm" data-generate="{{ job.period }}" data-force>重试</button>
+    {% elif job.status == 'blocked' %}<a class="btn btn-sm" href="/tasks">查看任务</a>
+    {% else %}<a class="btn btn-sm" href="/recap?kind={{ kind }}&period={{ job.period }}">刷新结果</a>{% endif %}
+  </div>
+  {% endfor %}
+  <div class="rc-grid">
+    <aside>
+      {{ ui.sec('往期' ~ label) }}
+      {% for entry in history %}
+      <a class="rc-entry" href="/recap?kind={{ kind }}&period={{ entry.period_start }}&offset={{ offset }}#reading" {% if entry.period_start == period %}aria-current="page"{% endif %}>
+        <strong>{{ entry.period_start }}{% if not daily %} 至 {{ entry.period_end }}{% endif %}</strong>
+        <span class="rc-muted">新增 {{ entry.new_count or 0 }} 条{{ ' · 统计版' if entry.degraded }}</span>
+      </a>
+      {% else %}{{ ui.empty_plain('暂无' ~ label) }}{% endfor %}
+      <div class="rc-row">
+        {% if offset %}<a class="btn btn-sm" href="/recap?kind={{ kind }}&offset={{ [0, offset-page_size]|max }}">较新</a>{% endif %}
+        {% if has_more %}<a class="btn btn-sm" href="/recap?kind={{ kind }}&offset={{ offset+page_size }}">更早</a>{% endif %}
+      </div>
+    </aside>
+    <article id="reading">
+    {% if report %}
+      {% set narration = stats.get('narration') or {} %}
+      {% call ui.sheet(seed='b', tape='y', cls='rc-paper') %}
+        <div class="rc-row">
+          <small>{{ report.period_start }}{% if not daily %} 至 {{ report.period_end }}{% endif %} · {{ label }} · {{ '统计版' if report.degraded else '模型辅助' }}</small>
+          <a class="btn btn-sm" href="/api/v1/reports/{{ report.id }}.md" download="{{ kind }}-{{ period }}.md">下载 Markdown</a>
+          {% if period <= latest %}<button type="button" class="btn btn-sm" data-generate="{{ period }}" data-force>{{ '重试生成' if report.degraded else '重新生成' }}</button>{% endif %}
+        </div>
+        <h2>{{ stats.title or label }}</h2>
+        {% if report.degraded %}<p class="rc-muted">模型暂不可用，已保留本期统计。重试后会更新这一期。</p>{% endif %}
+        {% if 'items' not in stats %}
+        <pre class="rc-original">{{ report.content_md }}</pre>
+        {% else %}
+        {% if narration.overview %}<p>{{ narration.overview }}</p>{% endif %}
+        <div class="rc-row rc-totals">
+          <span>新增 <b>{{ stats.new_count or 0 }}</b> 条</span><span>总时长 <b>{{ stats.duration_hours or 0 }}</b> 小时</span>
+          <span>已生成卡片 <b>{{ stats.card_count or 0 }}</b> 条</span>
+        </div>
+        {% if stats.compare %}<p class="rc-muted">比上周新增数变化 {{ stats.compare.new_count_delta }} 条，时长变化 {{ stats.compare.duration_delta }} 分钟。</p>{% endif %}
+        {% if sources %}
+          {{ ui.sec('值得回看', tone='b') }}
+          {% for h in narration.highlights or stats.top_items or [] if h.item_id in sources %}
+          <p><a class="rc-link" href="/items/{{ h.item_id }}">{{ sources[h.item_id].title or '未命名条目' }}</a> {{ h.why or '' }}</p>
+          {% else %}<p class="rc-muted">本期暂无推荐。</p>{% endfor %}
+          {{ ui.sec('主题分布') }}
+          {% for theme in narration.themes or [] %}<p><b>{{ theme.name }}</b> {{ theme.note }}</p>
+          {% else %}{% for tag in stats.top_tags or [] %}{{ ui.tag(tag.tag ~ ' · ' ~ tag.count) }} {% else %}暂无主题{% endfor %}{% endfor %}
+          {{ ui.sec('新增条目', sources|length ~ ' 条') }}
+          <div class="rc-sources">
+          {% for iid, item in sources.items() %}
+            <div class="rc-row">{{ ui.plat(item.platform) }}
+              <a class="rc-link" href="/items/{{ iid }}">{{ item.title or '未命名条目' }}</a>
+              {% if item.folder %}<small>{{ item.folder }}</small>{% endif %}
+              {% if item.url and item.url.startswith(('https://', 'http://')) %}<a class="btn btn-sm" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">看原文 {{ ui.icon('external-link') }}</a>{% endif %}
+            </div>
+          {% endfor %}
+          </div>
+        {% else %}{{ ui.empty_box('本期没有新增条目。可前往采集页同步收藏，或查看其他日期。') }}{% endif %}
+        {{ ui.sec('采集异常', tone='r') }}
+        <p>{{ stats.failed_job_count or 0 }} 个任务失败，{{ stats.failed_items or 0 }} 条新增收藏处理异常。<a class="rc-link" href="/tasks">查看任务</a></p>
+        {% if narration.actions %}{{ ui.sec('下周建议') }}{% for action in narration.actions %}<p>{{ action }}</p>{% endfor %}{% endif %}
+        {% endif %}
+      {% endcall %}
+    {% else %}
+      {{ ui.empty_box('还没有这期' ~ label ~ '。点击上方生成按钮，或等待定时任务完成后刷新。') }}
+    {% endif %}
+    </article>
+  </div>
+
+  <section id="schedule">
+    {{ ui.sec('定时增量同步', timezone, 'b') }}
+    <p class="rc-muted">按平台每天最多触发一次。已有同步进行时跳过，登录失效时暂停。抖音采集窗口为 {{ window }}。<a class="rc-link" href="/collect">去采集页登录或同步收藏夹</a></p>
+    {% if not scheduler_enabled %}{{ ui.notice('调度器已关闭。设置可以保存，启用 SCHEDULER_ENABLED 后才会执行。') }}{% endif %}
+    <div class="rc-plans">
+    {% for plan in schedules %}
+      {% set p = plan.platform %}
+      {% call ui.sheet(cls='rc-paper') %}
+      <form class="rc-plan" data-platform="{{ p }}">
+        <div class="rc-row">{{ ui.plat(p) }}
+          <label><input type="checkbox" name="enabled" {% if plan.enabled %}checked{% endif %}> 开启每日同步</label>
+          <label>时间 <input name="run_at" type="time" value="{{ plan.run_at }}" required></label>
+        </div>
+        {% if plan.paused %}<p class="rc-status">{{ plan.paused }}，定时同步暂停。</p>{% endif %}
+        <label><input type="radio" name="scope" value="all" {% if plan.folder_ids is none %}checked{% endif %}> 全部收藏夹（含以后新增）</label>
+        <label><input type="radio" name="scope" value="selected" {% if plan.folder_ids is not none %}checked{% endif %}> 仅同步勾选的收藏夹</label>
+        <div class="rc-folders">
+        {% for fid, name in folders[p].items() %}
+          <label><input type="checkbox" name="folder" value="{{ fid }}" {% if fid in (plan.folder_ids or []) %}checked{% endif %}> {{ name }}</label>
+        {% else %}<small>尚未同步到本地收藏夹，可先选择全部。</small>{% endfor %}
+        {% for fid in plan.folder_ids or [] if fid not in folders[p] %}<small>原收藏夹 {{ fid }} 不可用，请重新选择。</small>{% endfor %}
+        </div>
+        <p class="rc-muted">上次触发 · {% if plan.last_triggered %}{{ (plan.last_triggered|dt)[:16] }} · {{ results.get(plan.last_result, '未知') }}
+          {% if plan.counts %}（完成 {{ plan.counts.done }}/{{ plan.counts.total }}，阻塞 {{ plan.counts.blocked }}）{% endif %}
+          {% if plan.last_run_id %}<a class="rc-link" href="/collect">查看进度</a>{% endif %}
+          {% else %}暂无记录{% endif %}</p>
+        <div class="rc-row"><button class="btn btn-md" type="submit">保存{{ PLAT_LABEL[p] }}设置</button><output aria-live="polite"></output></div>
+      </form>
+      {% endcall %}
+    {% endfor %}
+    </div>
+  </section>
+</div>
+<script>
+async function recapPost(url, body, button, output) {
+  button.disabled = true;
+  try {
+    const response = await fetch(url, {method: 'POST', headers: {'Content-Type':'application/json', 'X-CSRF-Token':bdfCsrf()}, body:JSON.stringify(body)});
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : '请检查输入后重试');
+    if (output) output.textContent = '已保存';
+    else location.href = '/recap?kind=' + body.kind + '&period=' + data.period;
+  } catch (error) {
+    if (output) output.textContent = error.message;
+    else bdfFlash(button, '请求失败，请重试');
+  } finally { button.disabled = false; }
+}
+document.querySelectorAll('[data-generate]').forEach(button => {
+  button.onclick = () => recapPost('/api/v1/reports/generate', {kind:'{{ kind }}', period:button.dataset.generate, force:button.hasAttribute('data-force')}, button);
+});
+document.querySelectorAll('.rc-plan').forEach(form => {
+  const output = form.querySelector('output');
+  form.onchange = event => {
+    output.textContent = '未保存';
+    if (event.target.name === 'folder') form.elements.scope.value = 'selected';
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const ids = data.get('scope') === 'all' ? null : data.getAll('folder');
+    if (ids && !ids.length) { output.textContent = '请至少选择一个收藏夹'; return; }
+    recapPost('/api/v1/sync-schedules', {platform:form.dataset.platform, enabled:data.has('enabled'), run_at:data.get('run_at'), folder_ids:ids}, form.querySelector('button'), output);
+  };
+});
+</script>
+{% endblock %}

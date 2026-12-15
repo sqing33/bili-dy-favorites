@@ -1,0 +1,36 @@
+.recap { font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
+.recap p { margin: 10px 0; }
+.rc-muted, .recap small { color: var(--ink-soft); font-size: 13px; }
+.rc-link { text-decoration: underline; text-decoration-color: var(--marker-b); text-underline-offset: 3px; }
+.rc-link:hover { background: var(--marker); }
+.rc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.rc-row > * { min-width: 0; }
+.rc-grid, .rc-plans { display: grid; gap: 24px; margin: 26px 0 36px; align-items: start; }
+.rc-grid { grid-template-columns: minmax(200px, 24%) minmax(0, 1fr); }
+.rc-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rc-paper { padding: clamp(16px, 2vw, 28px); }
+.rc-paper h2 { margin-top: 18px; font: 700 23px/1.45 var(--serif); }
+.rc-paper .sec { margin: 22px 0 8px; }
+.rc-original { white-space: pre-wrap; font: inherit; }
+.rc-entry { display: grid; gap: 2px; padding: 9px 12px; border-bottom: 1px dashed var(--rule); }
+.rc-entry[aria-current], .rc-totals { background: #ffe06655; }
+.rc-entry:hover, .rc-status { background: #4a90d919; }
+.rc-entry + .rc-row { margin-top: 12px; }
+.rc-status, .rc-totals { padding: 9px 12px; margin: 8px 0; }
+.rc-totals b { font: bold 20px var(--hand); }
+.rc-sources, .rc-folders { max-height: 24rem; overflow-y: auto; padding: 4px; }
+.rc-sources .rc-row { padding: 9px 2px; border-bottom: 1px dashed var(--rule); }
+.rc-sources .rc-link { flex: 1 1 12rem; }
+.rc-plan, .rc-folders { display: grid; gap: 10px; }
+.rc-plan label { cursor: pointer; }
+.rc-plan input { accent-color: var(--marker-b); vertical-align: middle; }
+.rc-plan input[type=time] { border: 1px solid var(--pencil); padding: 4px 8px; background: var(--paper); }
+.rc-folders { max-height: 10rem; padding-inline: 22px; background: var(--paper); }
+#schedule, #reading { scroll-margin-top: 76px; }
+@media (max-width: 940px) {
+  .rc-plans { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .rc-grid { grid-template-columns: minmax(0, 1fr); }
+  .rc-grid aside { max-height: 13rem; overflow-y: auto; }
+}

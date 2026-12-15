@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}收藏夹知识库{% endblock %}</title>
 <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}">
+{% block styles %}{% endblock %}
 <script src="/static/htmx.min.js" defer></script>
 </head>
 <body>
@@ -51,6 +52,7 @@
                      ('search', '检索', 'search', '/search'),
                      ('ask', '问答', 'message-square', '/ask'),
                      ('overview', '归纳', 'layers', '/overview'),
+                     ('recap', '回顾', 'clock', '/recap'),
                      ('collect', '采集', 'download', '/collect'),
                      ('tasks', '任务', 'refresh-cw', '/tasks')] %}
       {%- for key, label, ic, href in nav %}
